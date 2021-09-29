@@ -15,7 +15,7 @@ void WaveshareDustSensor::setup() {
 #endif
 }
 void WaveshareDustSensor::dump_config() {
-  LOG_SENSOR("", "Waveshare Dust Sensor", this);
+  LOG_SENSOR(TAG, "Waveshare Dust Sensor", this);
   ESP_LOGCONFIG(TAG, "  ADC Pin: %u", this->adc_pin_);
   LOG_PIN("  ILED Pin:", this->iled_pin_);
   LOG_UPDATE_INTERVAL(this);
