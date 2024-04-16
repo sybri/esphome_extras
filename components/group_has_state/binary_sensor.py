@@ -29,7 +29,7 @@ def validate_can_have_state(value):
 CONFIG_SCHEMA = binary_sensor.binary_sensor_schema(GroupHasState).extend({
         cv.GenerateID(): cv.declare_id(GroupHasState),
         cv.Required(CONF_SENSORS): cv.All(cv.ensure_list(validate_can_have_state), cv.Length(min=1)),
-        cv.Optional(CONF_TIMEOUT): cv.positive_time_period,
+        cv.Optional(CONF_TIMEOUT): cv.positive_time_period_milliseconds,
     }).extend(cv.polling_component_schema("1s"))
 
 
