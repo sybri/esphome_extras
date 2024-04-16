@@ -23,6 +23,7 @@ text_sensor:
 binary_sensor:
   - platform: group_has_state
     id: ready
+    timeout: 2s
     sensors:
       - scan_results
       - version_string

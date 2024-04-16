@@ -29,7 +29,7 @@ def validate_can_have_state(value):
 CONFIG_SCHEMA = binary_sensor.binary_sensor_schema(GroupHasState).extend({
         cv.GenerateID(): cv.declare_id(GroupHasState),
         cv.Required(CONF_SENSORS): cv.All(cv.ensure_list(validate_can_have_state), cv.Length(min=1)),
-        cv.Optional(CONF_TIMEOUT): cv.positive_time_period_milliseconds,
+        cv.Optional(CONF_TIMEOUT): cv.positive_time_period,
     }).extend(cv.polling_component_schema("1s"))
 
 
@@ -38,6 +38,6 @@ async def to_code(config):
     for e in config[CONF_SENSORS]:
         cg.add(var.monitor_state(await cg.get_variable(e)))
     if CONF_TIMEOUT in config:
-        cg.add(var.set_timeout(config[CONF_TIMEOUT]))
+        cg.add(var.set_timeout(int(config[CONF_TIMEOUT].total_microseconds)))
     await cg.register_component(var, config)
     return var
