@@ -31,7 +31,7 @@ class GroupHasState : public binary_sensor::BinarySensorInitiallyOff, public Pol
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
   void update() override;
-
+  void setup() override;
   void monitor_state(binary_sensor::BinarySensor *s) { this->binary_sensors_.push_back(s); }
   std::vector<binary_sensor::BinarySensor *> binary_sensors_;
 
@@ -54,6 +54,10 @@ class GroupHasState : public binary_sensor::BinarySensorInitiallyOff, public Pol
   void monitor_state(number::Number *s) { this->number_sensors_.push_back(s); }
   std::vector<number::Number *> number_sensors_;
 #endif
+
+  void set_timeout(uint32_t timeout) {timeout_ = timeout; }
+  uint32_t timeout_ = 0;
+
 };
 
 }  // namespace group_has_state

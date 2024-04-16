@@ -7,6 +7,9 @@
 void esphome::group_has_state::GroupHasState::dump_config() {
   ESP_LOGCONFIG(TAG, "Setup group_has_state tracker");
   LOG_UPDATE_INTERVAL(this);
+  if(this->timeout_) {
+    ESP_LOGCONFIG(TAG, "timeout after %dms", this->timeout_);
+  }
   ESP_LOGCONFIG(TAG, "%d binary sensors", this->binary_sensors_.size());
   for (auto s : this->binary_sensors_) {
     LOG_BINARY_SENSOR("   ", "Binary sensor", s);
@@ -48,8 +51,22 @@ void esphome::group_has_state::GroupHasState::dump_config() {
   ESP_LOGCONFIG(TAG, "No numbers added");
 #endif
 }
+void esphome::group_has_state::GroupHasState::setup() {
+  if (timeout_ > 0) {
+    set_timeout(this->get_object_id(), timeout_, [this](){
+      if (!this->state) {
+        status_set_error("Wait for states timed out");
+        this->publish_state(true);
+      }
+    });
+  }
+}
 
 void esphome::group_has_state::GroupHasState::update() {
+  if (this->state) {
+    return;
+  }
+  
   int ready = 0;
   int total = 0;
   bool is_ok = true;
@@ -95,4 +112,7 @@ void esphome::group_has_state::GroupHasState::update() {
 #endif
   ESP_LOGV(TAG, "%d of %d ready, all ready %d", ready, total, is_ok);
   this->publish_state(is_ok);
+  if (is_ok) {
+    cancel_timeout(this->get_object_id());
+  }
 }
