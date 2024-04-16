@@ -55,7 +55,7 @@ class GroupHasState : public binary_sensor::BinarySensorInitiallyOff, public Pol
   std::vector<number::Number *> number_sensors_;
 #endif
 
-  void set_timeout(uint32_t timeout) {timeout_ = timeout; }
+  void set_wait_timeout(uint32_t timeout) {timeout_ = timeout; }
   uint32_t timeout_ = 0;
 
 };
