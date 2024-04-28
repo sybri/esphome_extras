@@ -1,10 +1,10 @@
-#ifndef CTX_FONT_Cousine_Regular
+#ifndef CTX_FONT_cousine_regular
 /* glyph index: 
  !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghi
   jklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔ
   ÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿŁπ“”•…€™←↑→↓−≈▼♠♣♥♦ﬁﬂ  */
 static const struct __attribute__ ((packed)) {uint8_t code; uint32_t a; uint32_t b;}
-ctx_font_Cousine_Regular[]={
+ctx_font_cousine_regular[]={
 {15, 0x00000000, 0x0000135e},/* length:4958 CTX_SUBDIV:8 CTX_BAKE_FONT_SIZE:160 */
 {'(', 0x00000011, 0x00000002},/* Cousine Regular*/
 {32, 0x73756f43, 0x20656e69},
@@ -4965,5 +4965,5 @@ ctx_font_Cousine_Regular[]={
 {'l', 0x00000000, 0x42ccb08d},
 {'l', 0xc1469ee8, 0x00000000},
 };
-#define ctx_font_Cousine_Regular_name "Cousine Regular"
+#define ctx_font_cousine_regular_name "Cousine Regular"
 #endif
