@@ -1,29 +1,27 @@
 import esphome.config_validation as cv
 import esphome.codegen as cg
-from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, CONF_PATH, DEFAULT_GLYPHS, validate_weight_name, validate_glyphs, validate_truetype_file
-from esphome.const import CONF_ID, CONF_WEIGHT
+from esphome.const import  CONF_ID
+from esphome.components.display import DisplayBuffer
+from .. import ctx_font 
 
 DEPENDENCIES = ["display"]
 MULTI_CONF = True
 
-ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
-RendererComponent = ctx_graphics_ns.class_("RendererComponent", cg.Component)
-Font = ctx_graphics_ns.class_("Font")
+CONF_FONTS = "fonts"
+CONF_DISPLAY = "display"
 
-FONT_SCHEMA = cv.Schema({
-    cv.Required(CONF_ID): cv.declare_id(Font),
-    cv.Optional(CONF_WEIGHT, default="regular"): cv.Any(
-        cv.int_, validate_weight_name
-    ),
-    cv.Optional(CONF_ITALIC, default=False): cv.boolean,
-    cv.Optional(CONF_GLYPHS, default=DEFAULT_GLYPHS): validate_glyphs,
-    cv.Required(CONF_PATH): validate_truetype_file,
-})
+ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
+CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Component)
 
 CONFIG_SCHEMA = cv.Schema({
-    cv.GenerateID(): cv.declare_id(RendererComponent),
+    cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
+    cv.Required(CONF_FONTS): cv.All(cv.ensure_list(cv.use_id(ctx_font.Font)), cv.Length(min=1))
 }).extend(cv.COMPONENT_SCHEMA)
 
 # Generate fonts at top of impl
 # #define CTX_STATIC_FONT(font) ctx_load_font_ctx(ctx_font_##font##_name, ctx_font_##font, sizeof(ctx_font_##font))
 # #define CTX_FONT_1 CTX_STATIC_FONT(name)
+async def to_code(config):
+    glyph_to_font_map = {}
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)

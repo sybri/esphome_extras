@@ -1,0 +1,37 @@
+esphome:
+  name: ctxtest
+  platform: ESP32
+  board: esp-wrover-kit
+external_components:
+  - source: components
+
+wifi:
+  networks:
+    - ssid: "MySSID"
+      password: "password1"
+
+font:
+  - file: "3rdparty/tiny.ttf"
+    id: text_normal
+
+ctx_font:
+    - file: "gfonts://Roboto"
+      id: roboto_20
+
+ctx_graphics:
+  id: gui_1
+  fonts: 
+    - roboto_20
+
+
+i2c:
+  sda: 26
+  scl: 32
+
+display:
+  - platform: ssd1306_i2c
+    model: "SSD1306 128x64"
+    reset_pin: 27
+    address: 0x3C
+    lambda: |-
+      id(gui_1)->draw();

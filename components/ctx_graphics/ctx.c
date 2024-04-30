@@ -74,43 +74,27 @@
 #define DISPLAY_HEIGHT 240
 
 #include <stdint.h>
+#include "Roboto-Regular.h"
+#include "Cousine-Regular.h"
 
 #define _CTX_INTERNAL_FONT_
 
-#include "Arimo-Regular.h"
-#include "Cousine-Regular.h"
-#include "ctx-font-ascii.h"
-#include "ctx-font-mono.h"
 #define CTX_STATIC_FONT(font) ctx_load_font_ctx(ctx_font_##font##_name, ctx_font_##font, sizeof(ctx_font_##font))
 
-#define CTX_FONT_1 CTX_STATIC_FONT(Arimo_Regular)
-#define CTX_FONT_2 CTX_STATIC_FONT(Cousine_Regular)
-#define CTX_FONT_3 CTX_STATIC_FONT(ctx_font_ascii)
-#define CTX_FONT_4 CTX_STATIC_FONT(ctx_font_mono)
+#define CTX_FONT_1 CTX_STATIC_FONT(roboto_regular)
+#define CTX_FONT_2 CTX_STATIC_FONT(cousine_regular)
+//#define CTX_FONT_3 CTX_STATIC_FONT(ctx_font_ascii)
+//#define CTX_FONT_4 CTX_STATIC_FONT(ctx_font_mono)
 
 #define CTX_IMPLEMENTATION
 #include "ctx.h"
-static uint8_t scratch[SCRATCH_BUF_BYTES];
 
-void ctx_set_pixels(Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf) {
-  uint8_t *pixels = (uint8_t *) buf;
-}
+/*
+Ctx *init_ctx(void *user_data) {
 
-static int frame_done_ctx(Ctx *ctx, void *user_data) {
-  // flush
-
-  return 0;
-}
-
-Ctx *ctx_host(void *user_data) {
-  static Ctx *ctx = NULL;
-  if (ctx)
-    return ctx;
-
-  ctx = ctx_new_cb(DISPLAY_WIDTH, DISPLAY_HEIGHT, CTX_FORMAT_RGB565_BYTESWAPPED, ctx_set_pixels, user_data,
-                   frame_done_ctx, user_data, sizeof(scratch), scratch,
-                   // CTX_FLAG_HASH_CACHE|CTX_FLAG_LOWFI
-                   CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
+  Ctx *ctx = ctx_new_cb(DISPLAY_WIDTH, DISPLAY_HEIGHT, CTX_FORMAT_RGB565_BYTESWAPPED, ctx_set_pixels, user_data, frame_done_ctx, user_data, sizeof(scratch), scratch, CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
+  // load fonts
 
   return ctx;
 }
+*/
