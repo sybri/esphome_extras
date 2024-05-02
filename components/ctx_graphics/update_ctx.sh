@@ -1,19 +1,16 @@
 #!/bin/bash -x
 SCRATCH=$(mktemp -d)
 export PKG_CONFIG_PATH=${1}/installed/x64-linux/lib/pkgconfig
-curl "https://gitlab.com/geiseri/ctx.graphics/-/archive/dev/ctx.graphics-dev.tar" | tar -xvf - -C ${SCRATCH} || exit 1
-pushd ${SCRATCH}/ctx.graphics-dev
+
+pushd ${SCRATCH}/
+git clone "https://gitlab.com/geiseri/ctx.graphics.git"  || exit 1
+cd ${SCRATCH}/ctx.graphics
 ./configure.sh --disable-all --enable-stb_image --enable-tinyvg || exit 1
 make ctx.h || exit 1
+make tools/ctx-fontheaders
 popd
-cp ${SCRATCH}/ctx.graphics-dev/ctx.h .
+cp ${SCRATCH}/ctx.graphics/ctx.h .
 
-rm -f ctx-fontgen
-upx --ultra-brute --preserve-build-id -o ctx-fontgen ${SCRATCH}/ctx.graphics-dev/tools/ctx-fontgen || exit 1
-
-for F in ${SCRATCH}/ctx.graphics-dev/fonts/ttf/*.ttf
-do
-    OUT=$(basename -s .ttf ${F})
-    NAME=$(echo ${OUT}| sed -e 's/-/_/g' -e 's:.*/::' -e 's/\(.*\)/\L\1/')
-    ./ctx-fontgen ${F} ${NAME} latin1-extras > ${OUT}.h
-done
+rm -f ../ctx_font/ctx-fontheaders
+upx --ultra-brute --preserve-build-id -o ../ctx_font/ctx-fontheaders ${SCRATCH}/ctx.graphics/tools/ctx-fontheaders || exit 1
+#cp ${SCRATCH}/ctx.graphics/tools/ctx-fontheaders  ctx-fontheaders || exit 1

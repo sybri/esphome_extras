@@ -1,6 +1,7 @@
 #pragma once
 #include "esphome/core/component.h"
 #include "esphome/components/display/display.h"
+#include "ctx_config.h"
 #include "ctx.h"
 
 namespace esphome::ctx_graphics
@@ -14,7 +15,7 @@ namespace esphome::ctx_graphics
   public:
     CtxGraphicsComponent(/* args */);
     ~CtxGraphicsComponent();
-
+    Ctx *ctx() { return ctx_;};
     void setup() override;
 
     void draw();

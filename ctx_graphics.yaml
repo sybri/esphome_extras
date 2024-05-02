@@ -20,6 +20,7 @@ ctx_font:
 
 ctx_graphics:
   id: gui_1
+  display: disp1
   fonts: 
     - roboto_20
 
@@ -30,6 +31,7 @@ i2c:
 
 display:
   - platform: ssd1306_i2c
+    id: disp1
     model: "SSD1306 128x64"
     reset_pin: 27
     address: 0x3C

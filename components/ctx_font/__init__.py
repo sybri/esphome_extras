@@ -1,12 +1,20 @@
 import esphome.config_validation as cv
 import esphome.codegen as cg
-from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, DEFAULT_GLYPHS, GFONTS_SCHEMA, LOCAL_SCHEMA, TYPE_GFONTS, TYPE_LOCAL, TYPE_WEB, WEB_FONT_SCHEMA, validate_file_shorthand, validate_weight_name, validate_glyphs
-from esphome.const import CONF_FILE, CONF_ID, CONF_WEIGHT
+from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, DEFAULT_GLYPHS, GFONTS_SCHEMA, LOCAL_SCHEMA, TYPE_GFONTS, TYPE_LOCAL, TYPE_WEB, WEB_FONT_SCHEMA, get_font_path, validate_file_shorthand, validate_weight_name, validate_glyphs
+from esphome.const import CONF_FILE, CONF_ID, CONF_PATH, CONF_TYPE, CONF_WEIGHT
+from esphome.core import CORE
+import shlex
+import logging
+
+from esphome.util import run_external_process
+
+_LOGGER = logging.getLogger(__name__)
 
 MULTI_CONF = True
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
-Font = ctx_graphics_ns.class_("Font", cg.Component)
+CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Component)
+Font = ctx_graphics_ns.class_("Font", cg.Component, cg.Parented.template(CtxGraphicsComponent))
 
 TYPED_FILE_SCHEMA = cv.typed_schema({
         TYPE_LOCAL: LOCAL_SCHEMA,
@@ -29,7 +37,25 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Required(CONF_FILE): FILE_SCHEMA,
 }).extend(cv.COMPONENT_SCHEMA)
 
+def get_font_local_path(file):
+        ftype = file[CONF_TYPE]
+        if ftype == TYPE_LOCAL:
+            return CORE.relative_config_path(file[CONF_PATH])
+        elif ftype in (TYPE_GFONTS, TYPE_WEB):
+            return get_font_path(file, ftype)
+        else:
+            raise cv.Invalid(f"Could not load font: unknown type: {ftype}")
+        
 async def to_code(config):
-    glyph_to_font_map = {}
+    
     var = cg.new_Pvariable(config[CONF_ID])
+    path = get_font_local_path(config[CONF_FILE])
+    
+    escaped_glyphs = shlex.quote("".join(config[CONF_GLYPHS]))
+    _LOGGER.debug(f"Found {path} {config[CONF_ID]} {escaped_glyphs}")
+    code = run_external_process("/esphome_extras/components/ctx_font/ctx-fontheaders", str(path.absolute()), "-", f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
+    _LOGGER.debug(f" wrote \n{code}")
+    cg.add(cg.RawExpression(code))
+    cg.add(var.set_id(cg.RawExpression(f"\"{config[CONF_ID]}\"")))
+    cg.add(var.set_glyphs(cg.RawExpression(f"&ctx_font_{config[CONF_ID]}, sizeof(ctx_font_{config[CONF_ID]})")))
     await cg.register_component(var, config)
