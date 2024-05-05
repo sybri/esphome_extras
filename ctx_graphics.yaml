@@ -17,12 +17,16 @@ font:
 ctx_font:
     - file: "gfonts://Roboto"
       id: roboto_20
+    - file: "gfonts://Material+Symbols+Outlined"
+      id: icons_50
+      glyphs: ["\U0000e425","\U0000eac9", "\U0000e89f"] # mdi-timer
 
 ctx_graphics:
   id: gui_1
   display: disp1
   fonts: 
     - roboto_20
+    - icons_50
 
 
 i2c:

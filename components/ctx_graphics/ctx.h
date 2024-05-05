@@ -1,4 +1,4 @@
-/* ctx git commit: 6c23874a */
+/* ctx git commit: 34ede6d0 */
 /* 
  * ctx.h is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -1115,7 +1115,7 @@ float ctx_glyph_width   (Ctx *ctx, int unichar);
 
 int   ctx_load_font_ttf (const char *name, const void *ttf_contents, int length);
 int   ctx_load_font_hb (const char *name, const void *path, int length_ignored);
-
+int   ctx_load_font_ctx (const char *name, const void *data, int length);
 int   ctx_load_font_ttf_file (const char *name, const char *path);
 
 /**

@@ -53,7 +53,7 @@ async def to_code(config):
     
     escaped_glyphs = shlex.quote("".join(config[CONF_GLYPHS]))
     _LOGGER.debug(f"Found {path} {config[CONF_ID]} {escaped_glyphs}")
-    code = run_external_process("/esphome_extras/components/ctx_font/ctx-fontheaders", str(path.absolute()), "-", f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
+    code = run_external_process("/esphome_extras/components/ctx_font/ctx-fontdef", str(path.absolute()), "-", f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
     _LOGGER.debug(f" wrote \n{code}")
     cg.add(cg.RawExpression(code))
     cg.add(var.set_id(cg.RawExpression(f"\"{config[CONF_ID]}\"")))

@@ -7,10 +7,10 @@ git clone "https://gitlab.com/geiseri/ctx.graphics.git"  || exit 1
 cd ${SCRATCH}/ctx.graphics
 ./configure.sh --disable-all --enable-stb_image --enable-tinyvg || exit 1
 make ctx.h || exit 1
-make tools/ctx-fontheaders
+make tools/ctx-fontdef
 popd
 cp ${SCRATCH}/ctx.graphics/ctx.h .
 
-rm -f ../ctx_font/ctx-fontheaders
-upx --ultra-brute --preserve-build-id -o ../ctx_font/ctx-fontheaders ${SCRATCH}/ctx.graphics/tools/ctx-fontheaders || exit 1
-#cp ${SCRATCH}/ctx.graphics/tools/ctx-fontheaders  ctx-fontheaders || exit 1
+rm -f ../ctx_font/ctx-fontdef
+upx --ultra-brute --preserve-build-id -o ../ctx_font/ctx-fontdef ${SCRATCH}/ctx.graphics/tools/ctx-fontdef || exit 1
+#cp ${SCRATCH}/ctx.graphics/tools/ctx-fontdef  ctx-fontdef || exit 1
