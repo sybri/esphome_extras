@@ -1,7 +1,6 @@
 #pragma once
 #include "esphome/core/component.h"
 #include "esphome/components/display/display.h"
-#include "ctx_config.h"
 #include "ctx.h"
 
 namespace esphome::ctx_graphics

@@ -1,3 +1,4 @@
+from esphome.components import number
 import esphome.config_validation as cv
 import esphome.codegen as cg
 from esphome.const import  CONF_ID
@@ -10,6 +11,7 @@ MULTI_CONF = True
 CONF_FONTS = "fonts"
 CONF_DISPLAY = "display"
 CONF_TEXTURES = "textures"
+CONF_MAX_SCANLINE_LENGTH = "max_scanline_length"
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Component)
@@ -18,7 +20,8 @@ CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
     cv.Required(CONF_DISPLAY): cv.use_id(DisplayBuffer),
     cv.Required(CONF_FONTS): cv.All(cv.ensure_list(cv.use_id(ctx_font.Font)), cv.Length(min=1)),
-    cv.Optional(CONF_TEXTURES): cv.All(cv.ensure_list(cv.use_id(ctx_texture.Texture)), cv.Length(min=1))
+    cv.Optional(CONF_TEXTURES): cv.All(cv.ensure_list(cv.use_id(ctx_texture.Texture)), cv.Length(min=1)),
+    cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
 }).extend(cv.COMPONENT_SCHEMA)
 
 # Generate fonts at top of impl
@@ -55,9 +58,8 @@ async def to_code(config):
     cg.add_define("CTX_TILED",0)
     cg.add_define("CTX_BAREMETAL",1)
     cg.add_define("CTX_ONE_FONT_ENGINE",1)
-    cg.add_define("CTX_MAX_SCANLINE_LENGTH",480)
-    cg.add_define("CTX_MAX_FRAMEBUFFER_WIDTH", 480)
-    #cg.add_define("CTX_MAX_JOURNAL_SIZE (1024 * 32)
+    cg.add_define("CTX_MAX_SCANLINE_LENGTH", config[CONF_MAX_SCANLINE_LENGTH])
+    cg.add_define("CTX_MAX_JOURNAL_SIZE", 32768)
     cg.add_define("CTX_MIN_EDGE_LIST_SIZE",512)
     cg.add_define("CTX_MAX_DASHES",32)
     cg.add_define("CTX_MAX_GRADIENT_STOPS",10)
@@ -68,7 +70,6 @@ async def to_code(config):
     cg.add_define("CTX_GRADIENT_CACHE_ELEMENTS",128)
     cg.add_define("CTX_RASTERIZER_MAX_CIRCLE_SEGMENTS",64)
     cg.add_define("CTX_MAX_KEYDB",16)
-    cg.add_define("CTX_MAX_TEXTURES",16)
     cg.add_define("CTX_PARSER_MAXLEN",512)
     cg.add_define("CTX_PARSER_FIXED_TEMP",1)
     cg.add_define("CTX_STRINGPOOL_SIZE",256)
@@ -83,14 +84,15 @@ async def to_code(config):
     cg.add_define("CTX_COMPOSITE_O2",1)
     cg.add_define("CTX_NATIVE_GRAYA8",0)
     cg.add_define("CTX_AVOID_CLIPPED_SUBDIVISION",0)
-
     cg.add_define("CTX_MAX_FONTS", len(config[CONF_FONTS]))
-
+    if CONF_TEXTURES in config:
+        cg.add_define("CTX_MAX_TEXTURES",len(config[CONF_TEXTURES]))
 
     var = cg.new_Pvariable(config[CONF_ID])
     for fontid in config[CONF_FONTS]:
         fnt = await cg.get_variable(fontid)
         await cg.register_parented(fnt,var)
+    
     if CONF_TEXTURES in config:
         for textid in config[CONF_TEXTURES]:
             tex = await cg.get_variable(textid)
