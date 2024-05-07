@@ -3,20 +3,25 @@
 #include "esphome/components/display/display.h"
 #include "ctx.h"
 
-namespace esphome::ctx_graphics
-{
-  class CtxGraphicsComponent : public Component
-  {
-  private:
-    Ctx *ctx_ = nullptr;
-    display::Display *disp_ = nullptr;
-    std::array<uint8_t,1024> scratch_;
-  public:
-    CtxGraphicsComponent(/* args */);
-    ~CtxGraphicsComponent();
-    Ctx *ctx() { return ctx_;};
-    void setup() override;
+namespace esphome::ctx_graphics {
 
-    void draw();
-  };
-} // namespace ctx_graphics
+struct Upcaller {
+  static void set_pixels(Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf);
+  static int update_fb(Ctx *ctx, void *user_data);
+};
+
+class CtxGraphicsComponent : public Component {
+ private:
+  Ctx *ctx_ = nullptr;
+  display::Display *disp_ = nullptr;
+  std::array<uint8_t, 1024> scratch_;
+
+ public:
+  CtxGraphicsComponent(/* args */);
+  ~CtxGraphicsComponent();
+  Ctx *ctx() { return ctx_; };
+  void setup() override;
+  void draw(display::Display &ref);
+  display::Display *current() { return disp_; }
+};
+}  // namespace esphome::ctx_graphics

@@ -18,7 +18,6 @@ CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Compone
 
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
-    cv.Required(CONF_DISPLAY): cv.use_id(DisplayBuffer),
     cv.Required(CONF_FONTS): cv.All(cv.ensure_list(cv.use_id(ctx_font.Font)), cv.Length(min=1)),
     cv.Optional(CONF_TEXTURES): cv.All(cv.ensure_list(cv.use_id(ctx_texture.Texture)), cv.Length(min=1)),
     cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
@@ -89,6 +88,7 @@ async def to_code(config):
         cg.add_define("CTX_MAX_TEXTURES",len(config[CONF_TEXTURES]))
 
     var = cg.new_Pvariable(config[CONF_ID])
+
     for fontid in config[CONF_FONTS]:
         fnt = await cg.get_variable(fontid)
         await cg.register_parented(fnt,var)

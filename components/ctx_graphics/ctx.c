@@ -1,13 +1,3 @@
-
-//#define DISPLAY_WIDTH 240
-//#define DISPLAY_HEIGHT 240
-//#include "ctx_config.h"
-//#include <stdint.h>
-//#include "Roboto-Regular.h"
-//#include "Cousine-Regular.h"
-
-//#define _CTX_INTERNAL_FONT_
-
 //#define CTX_STATIC_FONT(font) ctx_load_font_ctx(ctx_font_##font##_name, ctx_font_##font, sizeof(ctx_font_##font))
 
 //#define CTX_FONT_1 CTX_STATIC_FONT(roboto_regular)

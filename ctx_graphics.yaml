@@ -23,7 +23,6 @@ ctx_font:
 
 ctx_graphics:
   id: gui_1
-  display: disp1
   fonts: 
     - roboto_20
     - icons_50
@@ -40,4 +39,4 @@ display:
     reset_pin: 27
     address: 0x3C
     lambda: |-
-      id(gui_1)->draw();
+      id(gui_1)->draw(it);
