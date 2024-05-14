@@ -15,7 +15,7 @@ class CtxGraphicsComponent : public Component {
   Ctx *ctx_ = nullptr;
   display::Display *disp_ = nullptr;
   std::array<uint8_t, 1024> scratch_;
-
+  std::function<std::string()> commands_;
  public:
   CtxGraphicsComponent(/* args */);
   ~CtxGraphicsComponent();
@@ -23,5 +23,6 @@ class CtxGraphicsComponent : public Component {
   void setup() override;
   void draw(display::Display &ref);
   display::Display *current() { return disp_; }
+  void set_draw_commands(const std::function<std::string()> &&commands) {commands_ = std::move(commands);}
 };
 }  // namespace esphome::ctx_graphics

@@ -1,8 +1,10 @@
-from esphome.components import number
+from esphome.components import display, color, text_sensor, image, text_sensor, sensor, binary_sensor, select, number
 import esphome.config_validation as cv
 import esphome.codegen as cg
 from esphome.const import  CONF_ID
 from esphome.components.display import DisplayBuffer
+from esphome.core import Lambda
+from esphome.helpers import cpp_string_escape
 from .. import ctx_font, ctx_texture
 
 DEPENDENCIES = ["display"]
@@ -12,13 +14,27 @@ CONF_FONTS = "fonts"
 CONF_DISPLAY = "display"
 CONF_TEXTURES = "textures"
 CONF_MAX_SCANLINE_LENGTH = "max_scanline_length"
+CONF_DRAW_COMMAND_TEMPLATE = "draw_command_template"
+CONF_DRAW_COMMAND_ARGS = "draw_command_args"
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Component)
 
+def validate_is_text_source(value):
+    return cv.Any(
+        cv.use_id(text_sensor.TextSensor),
+        cv.use_id(sensor.Sensor),
+        cv.use_id(binary_sensor.BinarySensor),
+        cv.use_id(select.Select),
+        cv.use_id(number.Number),
+    )(value)
+
+
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
     cv.Required(CONF_FONTS): cv.All(cv.ensure_list(cv.use_id(ctx_font.Font)), cv.Length(min=1)),
+    cv.Required(CONF_DRAW_COMMAND_TEMPLATE): cv.string,
+    cv.Optional(CONF_DRAW_COMMAND_ARGS): cv.All(cv.ensure_list(validate_is_text_source), cv.Length(min=1)),
     cv.Optional(CONF_TEXTURES): cv.All(cv.ensure_list(cv.use_id(ctx_texture.Texture)), cv.Length(min=1)),
     cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
 }).extend(cv.COMPONENT_SCHEMA)
@@ -27,6 +43,9 @@ CONFIG_SCHEMA = cv.Schema({
 # #define CTX_STATIC_FONT(font) ctx_load_font_ctx(ctx_font_##font##_name, ctx_font_##font, sizeof(ctx_font_##font))
 # #define CTX_FONT_1 CTX_STATIC_FONT(name)
 async def to_code(config):
+    cg.add_library("fmtlib/fmt", "8.1.1")
+    cg.add_global(cg.RawStatement('#undef B1'))
+    cg.add_global(cg.RawStatement('#include <fmt/format.h>'))    
     cg.add_define("CTX_ESP",1)
     cg.add_define("CTX_TINYVG",1)
     cg.add_define("CTX_VT",1)
@@ -97,4 +116,12 @@ async def to_code(config):
         for textid in config[CONF_TEXTURES]:
             tex = await cg.get_variable(textid)
             await cg.register_parented(tex,var)
+
+    if CONF_DRAW_COMMAND_ARGS in config:
+        args = ",".join([f"{var}->get_state()" for var in config[CONF_DRAW_COMMAND_ARGS]])
+        cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])},{args});")
+    else:
+        cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])});")
+    formatter = await cg.process_lambda(cd, [],"=", cg.std_string)
+    cg.add(var.set_draw_commands(formatter))
     await cg.register_component(var, config)

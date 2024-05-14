@@ -26,7 +26,56 @@ ctx_graphics:
   fonts: 
     - roboto_20
     - icons_50
+  draw_command_template: |
+    linearGradient 0 0 80% 0
+    gradientAddStop 0 0 0 0 1
+    gradientAddStop 0.5 0.5 0.5 0.5 1
+    rectangle 0 0 100% 100%
+    fill
 
+    _ rgba 1 0 0 0.5
+    moveTo 50% 0%
+    lineTo 50% 100%
+    lineWidth 2%
+    stroke
+
+
+    rgb 1 1 1
+
+    fontSize 1.5@
+    moveTo 50% 20%
+    textAlign start
+    text "start"
+
+    moveTo 50% 37%
+
+    textAlign center
+    text "{}"
+
+    moveTo 50% 60%
+    textAlign end
+    text "end"
+
+    moveTo 50% 77%
+    textAlign left
+    text "left"
+
+    moveTo 50% 95%
+    textAlign=right
+    text "right"
+
+  draw_command_args:
+    - version_string
+
+text_sensor:
+  - platform: wifi_info
+    scan_results:
+      name: "Scan Results"
+      id: scan_results
+  - platform: version
+    name: "ESPHome Version No Timestamp"
+    id: version_string
+    hide_timestamp: True
 
 i2c:
   sda: 26
