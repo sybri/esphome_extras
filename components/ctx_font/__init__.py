@@ -63,8 +63,16 @@ async def to_code(config):
             for f in files:
                 _LOGGER.info('{}{}'.format(subindent, f))
 
-    list_files(CORE.relative_build_path('.'))    
+    _LOGGER.info(f"look in internal {CORE.relative_internal_path('./components/ctx_font/')}")
+    list_files(CORE.relative_internal_path('./components/ctx_font/'))    
+    _LOGGER.info(f"look in config {CORE.relative_config_path('./components/ctx_font/')}")
     list_files(CORE.relative_config_path('./components/ctx_font/'))
+    _LOGGER.info(f"look in src {CORE.relative_src_path('./components/ctx_font/')}")
+    list_files(CORE.relative_src_path('./components/ctx_font/'))
+    _LOGGER.info(f"look in build {CORE.relative_build_path('./components/ctx_font/')}")
+    list_files(CORE.relative_build_path('./components/ctx_font/'))
+    _LOGGER.info(f"look in pwd {os.getcwd()}")
+    list_files(os.getcwd())    
 
     _LOGGER.debug(f"Found {path} {config[CONF_ID]} {escaped_glyphs}")
     code = run_external_process(CORE.relative_config_path("./components/ctx_font/ctx-fontdef"), str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
