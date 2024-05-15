@@ -63,8 +63,8 @@ async def to_code(config):
             for f in files:
                 _LOGGER.info('{}{}'.format(subindent, f))
 
-    _LOGGER.info(f"look in internal {CORE.relative_internal_path('/')}")
-    list_files(CORE.relative_internal_path('/'))    
+    _LOGGER.info(f"look in internal {CORE.relative_internal_path('/data')}")
+    list_files(CORE.relative_internal_path('/data'))    
     _LOGGER.info(f"look in config {CORE.relative_config_path('./components/ctx_font/')}")
     list_files(CORE.relative_config_path('./components/ctx_font/'))
     _LOGGER.info(f"look in src {CORE.relative_src_path('./components/ctx_font/')}")
