@@ -5,6 +5,7 @@ from esphome.const import CONF_FILE, CONF_ID, CONF_PATH, CONF_TYPE, CONF_WEIGHT
 from esphome.core import CORE
 import shlex
 import logging
+import os 
 
 from esphome.util import run_external_process
 
@@ -61,6 +62,9 @@ async def to_code(config):
             subindent = ' ' * 4 * (level + 1)
             for f in files:
                 _LOGGER.info('{}{}'.format(subindent, f))
+
+    list_files(CORE.relative_build_path('.'))    
+    list_files(CORE.relative_config_path('./components/ctx_font/'))
 
     _LOGGER.debug(f"Found {path} {config[CONF_ID]} {escaped_glyphs}")
     code = run_external_process(CORE.relative_config_path("./components/ctx_font/ctx-fontdef"), str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
