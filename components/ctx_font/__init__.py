@@ -52,9 +52,18 @@ async def to_code(config):
     path = get_font_local_path(config[CONF_FILE])
     
     escaped_glyphs = shlex.quote("".join(config[CONF_GLYPHS]))
+
+    def list_files(startpath):
+        for root, dirs, files in os.walk(startpath):
+            level = root.replace(startpath, '').count(os.sep)
+            indent = ' ' * 4 * (level)
+            _LOGGER.info('{}{}/'.format(indent, os.path.basename(root)))
+            subindent = ' ' * 4 * (level + 1)
+            for f in files:
+                _LOGGER.info('{}{}'.format(subindent, f))
+
     _LOGGER.debug(f"Found {path} {config[CONF_ID]} {escaped_glyphs}")
-    code = run_external_process("/esphome_extras/components/ctx_font/ctx-fontdef", str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
-    _LOGGER.debug(f" wrote \n{code}")
+    code = run_external_process(CORE.relative_config_path("./components/ctx_font/ctx-fontdef"), str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
     cg.add(cg.RawExpression(code))
     cg.add(var.set_id(cg.RawExpression(f"\"{config[CONF_ID]}\"")))
     cg.add(var.set_glyphs(cg.RawExpression(f"&ctx_font_{config[CONF_ID]}, sizeof(ctx_font_{config[CONF_ID]})")))
