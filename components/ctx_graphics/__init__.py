@@ -1,11 +1,15 @@
+import logging
 from esphome.components import display, color, text_sensor, image, text_sensor, sensor, binary_sensor, select, number
 import esphome.config_validation as cv
 import esphome.codegen as cg
 from esphome.const import  CONF_ID
 from esphome.components.display import DisplayBuffer
 from esphome.core import Lambda
+from esphome.cpp_types import EntityBase
 from esphome.helpers import cpp_string_escape
 from .. import ctx_font, ctx_texture
+
+_LOGGER = logging.getLogger(__name__)
 
 DEPENDENCIES = ["display"]
 MULTI_CONF = True
@@ -20,21 +24,11 @@ CONF_DRAW_COMMAND_ARGS = "draw_command_args"
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Component)
 
-def validate_is_text_source(value):
-    return cv.Any(
-        cv.use_id(text_sensor.TextSensor),
-        cv.use_id(sensor.Sensor),
-        cv.use_id(binary_sensor.BinarySensor),
-        cv.use_id(select.Select),
-        cv.use_id(number.Number),
-    )(value)
-
-
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
     cv.Required(CONF_FONTS): cv.All(cv.ensure_list(cv.use_id(ctx_font.Font)), cv.Length(min=1)),
     cv.Required(CONF_DRAW_COMMAND_TEMPLATE): cv.string,
-    cv.Optional(CONF_DRAW_COMMAND_ARGS): cv.All(cv.ensure_list(validate_is_text_source), cv.Length(min=1)),
+    cv.Optional(CONF_DRAW_COMMAND_ARGS): cv.All(cv.ensure_list(cv.use_id(cg.EntityBase)), cv.Length(min=1)),
     cv.Optional(CONF_TEXTURES): cv.All(cv.ensure_list(cv.use_id(ctx_texture.Texture)), cv.Length(min=1)),
     cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
 }).extend(cv.COMPONENT_SCHEMA)
