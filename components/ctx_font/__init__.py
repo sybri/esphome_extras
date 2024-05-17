@@ -1,3 +1,4 @@
+import importlib
 import esphome.config_validation as cv
 import esphome.codegen as cg
 from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, DEFAULT_GLYPHS, GFONTS_SCHEMA, LOCAL_SCHEMA, TYPE_GFONTS, TYPE_LOCAL, TYPE_WEB, WEB_FONT_SCHEMA, get_font_path, validate_file_shorthand, validate_weight_name, validate_glyphs
@@ -48,26 +49,13 @@ def get_font_local_path(file):
             raise cv.Invalid(f"Could not load font: unknown type: {ftype}")
         
 async def to_code(config):
-    
+    _LOGGER.info(f"res f{importlib.resources.files(__package__)}")
     var = cg.new_Pvariable(config[CONF_ID])
     path = get_font_local_path(config[CONF_FILE])
     
     escaped_glyphs = shlex.quote("".join(config[CONF_GLYPHS]))
 
-    def list_files(startpath):
-        for root, dirs, files in os.walk(startpath):
-            path = root.split(os.sep)
-            #_LOGGER.info(f"{(len(path) - 1) * '---'} [{os.path.basename(root)}]")
-            for file in files:
-                if file == 'ctx-fontdef':
-                    _LOGGER.info(f"{len(path) * '---'} {file} {root}")
-
-    _LOGGER.info(f"look in pwd {os.getcwd()}")
-    list_files(os.getcwd())    
-    _LOGGER.info(f"look in root /")
-    list_files('/')    
-    _LOGGER.debug(f"Found {path} {config[CONF_ID]} {escaped_glyphs}")
-    code = run_external_process(CORE.relative_config_path("./components/ctx_font/ctx-fontdef"), str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
+    code = run_external_process(f"{importlib.resources.files(__package__)}/ctx-fontdef", str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
     cg.add(cg.RawExpression(code))
     cg.add(var.set_id(cg.RawExpression(f"\"{config[CONF_ID]}\"")))
     cg.add(var.set_glyphs(cg.RawExpression(f"&ctx_font_{config[CONF_ID]}, sizeof(ctx_font_{config[CONF_ID]})")))
