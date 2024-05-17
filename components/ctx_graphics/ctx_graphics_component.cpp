@@ -1,15 +1,23 @@
 #include "ctx_graphics_component.h"
+#include "esphome/core/log.h"
+
+static const char *TAG = "ctx_graphics";
 
 void esphome::ctx_graphics::Upcaller::set_pixels(Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf) {
+  ESP_LOGD(TAG,  "Starting draw callback with %d,%d %dx%d.", x, y, w, h);
   uint8_t *pixels = (uint8_t *) buf;
   auto graphics = static_cast<CtxGraphicsComponent *>(user_data);
   if (graphics->current() != nullptr) {
     graphics->current()->draw_pixels_at(x, y, w, h, pixels, esphome::display::COLOR_ORDER_RGB,
                                         esphome::display::COLOR_BITNESS_565, false);
   }
+  ESP_LOGD(TAG,  "Finished draw callback");
 }
 
-int esphome::ctx_graphics::Upcaller::update_fb(Ctx *ctx, void *user_data) { return 0; }
+int esphome::ctx_graphics::Upcaller::update_fb(Ctx *ctx, void *user_data) { 
+  ESP_LOGD(TAG,  "Update FB");
+  return 0; 
+}
 
 namespace esphome::ctx_graphics {
 CtxGraphicsComponent::CtxGraphicsComponent(/* args */) {}
@@ -17,6 +25,7 @@ CtxGraphicsComponent::CtxGraphicsComponent(/* args */) {}
 CtxGraphicsComponent::~CtxGraphicsComponent() {}
 
 void CtxGraphicsComponent::setup() {
+  ESP_LOGCONFIG(TAG, "Setting up ctx_graphics...");
   ctx_ = ctx_new_cb(
         width_, 
         height_, 
@@ -25,14 +34,17 @@ void CtxGraphicsComponent::setup() {
         Upcaller::update_fb, this, 
         scratch_.size(), scratch_.data(), 
         CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
+  ESP_LOGCONFIG(TAG, "Finished with ctx_graphics...");
 }
 
 void CtxGraphicsComponent::draw(display::Display &ref) {
+  ESP_LOGD(TAG,  "Starting draw on display.");
   disp_ = &ref;
   ctx_start_frame(ctx_);
   ctx_parse(ctx_, commands_().c_str());
   ctx_end_frame(ctx_);
   disp_ = nullptr;
+  ESP_LOGD(TAG,  "Finished draw on display.");
 }
 
 }  // namespace esphome::ctx_graphics
