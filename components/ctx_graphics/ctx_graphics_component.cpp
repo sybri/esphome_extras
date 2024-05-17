@@ -18,8 +18,8 @@ CtxGraphicsComponent::~CtxGraphicsComponent() {}
 
 void CtxGraphicsComponent::setup() {
   ctx_ = ctx_new_cb(
-        disp_->get_width(), 
-        disp_->get_height(), 
+        width_, 
+        height_, 
         CTX_FORMAT_RGB565_BYTESWAPPED, 
         Upcaller::set_pixels, this,
         Upcaller::update_fb, this, 

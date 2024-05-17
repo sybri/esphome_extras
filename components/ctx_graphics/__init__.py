@@ -12,7 +12,7 @@ from .. import ctx_font, ctx_texture
 _LOGGER = logging.getLogger(__name__)
 
 DEPENDENCIES = ["display"]
-MULTI_CONF = True
+MULTI_CONF = False
 
 CONF_FONTS = "fonts"
 CONF_DISPLAY = "display"
@@ -31,6 +31,7 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_DRAW_COMMAND_ARGS): cv.All(cv.ensure_list(cv.use_id(cg.EntityBase)), cv.Length(min=1)),
     cv.Optional(CONF_TEXTURES): cv.All(cv.ensure_list(cv.use_id(ctx_texture.Texture)), cv.Length(min=1)),
     cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
+    cv.GenerateID(CONF_DISPLAY): cv.use_id(display.Display),
 }).extend(cv.COMPONENT_SCHEMA)
 
 # Generate fonts at top of impl
@@ -105,7 +106,9 @@ async def to_code(config):
     for fontid in config[CONF_FONTS]:
         fnt = await cg.get_variable(fontid)
         await cg.register_parented(fnt,var)
-    
+    disp = await cg.get_variable(config[CONF_DISPLAY])
+    cg.add(var.set_height(disp.get_height()))
+    cg.add(var.set_width(disp.get_width()))
     if CONF_TEXTURES in config:
         for textid in config[CONF_TEXTURES]:
             tex = await cg.get_variable(textid)

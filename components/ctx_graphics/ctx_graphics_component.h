@@ -16,11 +16,16 @@ class CtxGraphicsComponent : public Component {
   display::Display *disp_ = nullptr;
   std::array<uint8_t, 1024> scratch_;
   std::function<std::string()> commands_;
+  int width_ = 0;
+  int height_  = 0;
+
  public:
   CtxGraphicsComponent(/* args */);
   ~CtxGraphicsComponent();
   Ctx *ctx() { return ctx_; };
   void setup() override;
+  void set_height(int height) { height_ = height;}
+  void set_width(int width) { width_ = width;}
   void draw(display::Display &ref);
   display::Display *current() { return disp_; }
   void set_draw_commands(const std::function<std::string()> &&commands) {commands_ = std::move(commands);}

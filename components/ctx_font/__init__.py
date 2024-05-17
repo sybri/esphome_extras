@@ -12,6 +12,7 @@ from esphome.util import run_external_process
 
 _LOGGER = logging.getLogger(__name__)
 
+DEPENDENCIES = ["ctx_graphics"]
 MULTI_CONF = True
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
