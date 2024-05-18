@@ -17,13 +17,14 @@ class CtxGraphicsComponent : public Component {
  private:
   Ctx *ctx_ = nullptr;
   display::Display *disp_ = nullptr;
-  std::array<uint8_t, 1024> scratch_;
+  uint8_t *scratch_;
   std::function<std::string()> commands_;
   int width_ = 0;
   int height_  = 0;
   std::vector<Font*> fonts_;
   std::vector<Texture*> textures_;
   bool test_screen_ = false;
+  size_t scratch_size_ = 1024;
 
  public:
   CtxGraphicsComponent(/* args */);
@@ -38,5 +39,6 @@ class CtxGraphicsComponent : public Component {
   void add_resource(Texture *tx) { textures_.push_back(tx);}
   void add_resource(Font *f) { fonts_.push_back(f);}
   void set_test_screen(bool test_screen) {test_screen_ = test_screen;}
+  void set_scratch_size(size_t size) {scratch_size_ = size;}
 };
 }  // namespace esphome::ctx_graphics

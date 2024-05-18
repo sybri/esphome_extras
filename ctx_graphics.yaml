@@ -28,6 +28,7 @@ image:
 ctx_graphics:
   id: gui_1
   display: dsp1 
+  scratch_size: 4k
   resources:
     - font:
         file: "gfonts://Roboto"
