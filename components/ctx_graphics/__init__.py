@@ -1,7 +1,7 @@
 import importlib
 import logging
 import shlex
-from esphome.components import display, color, text_sensor, image, text_sensor, sensor, binary_sensor, select, number
+from esphome.components import display, color, text, text_sensor, image, text_sensor, sensor, binary_sensor, select, number
 from esphome.config import Config
 import esphome.config_validation as cv
 import esphome.codegen as cg
@@ -127,14 +127,10 @@ CONFIG_SCHEMA = cv.Schema({
 
 }).extend(cv.COMPONENT_SCHEMA)
 
-
-# Generate fonts at top of impl
-# #define CTX_STATIC_FONT(font) ctx_load_font_ctx(ctx_font_##font##_name, ctx_font_##font, sizeof(ctx_font_##font))
-# #define CTX_FONT_1 CTX_STATIC_FONT(name)
 async def to_code(config):
     cg.add_library("fmtlib/fmt", "8.1.1")
     cg.add_global(cg.RawStatement('#undef B1'))
-    cg.add_global(cg.RawStatement('#include <fmt/format.h>'))    
+    cg.add_global(cg.RawStatement('#include <fmt/format.h>')) 
     cg.add_define("CTX_ESP",0)
     cg.add_define("CTX_TINYVG",1)
     cg.add_define("CTX_VT",0)
@@ -213,9 +209,24 @@ async def to_code(config):
     if CONF_SCRATCH_SIZE in config:
         cg.add(var.set_scratch_size(config[CONF_SCRATCH_SIZE]))
 
+    async def state_extractor(id):
+        obj = await cg.get_variable(id)
+        if obj.inherits_from(text_sensor.TextSensor):
+            return f"fmt::arg(\"{id}\", {id}->get_state())"
+        if obj.inherits_from(sensor.Sensor):
+            return f"fmt::arg(\"{id}\", {id}->get_state())"
+        if obj.inherits_from(binary_sensor.BinarySensor):
+            return f"fmt::arg(\"{id}\", {id}->state)"
+        if obj.inherits_from(number.Number):
+            return f"fmt::arg(\"{id}\", {id}->state)"
+        if obj.inherits_from(select.Select):
+            return f"fmt::arg(\"{id}\", {id}->state)"
+        if obj.inherits_from(text.Text):
+            return f"fmt::arg(\"{id}\", {id}->state)"        
+        
     if CONF_DRAW_COMMAND_ARGS in config:
-        args = ",".join([f"{var}->get_state()" for var in config[CONF_DRAW_COMMAND_ARGS]])
-        cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])},{args});")
+        args = [await state_extractor(var) for var in config[CONF_DRAW_COMMAND_ARGS]]
+        cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])},{','.join(args)});")
     else:
         cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])});")
     formatter = await cg.process_lambda(cd, [],"=", cg.std_string)

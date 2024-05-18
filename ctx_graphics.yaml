@@ -65,7 +65,7 @@ ctx_graphics:
     moveTo 50% 37%
 
     textAlign center
-    text "{}"
+    text "{scan_results}"
 
     moveTo 50% 60%
     textAlign end
@@ -73,7 +73,7 @@ ctx_graphics:
 
     moveTo 50% 77%
     textAlign left
-    text "{}f"
+    text "{${devicename}_battery}f"
 
     moveTo 50% 95%
     textAlign=right
