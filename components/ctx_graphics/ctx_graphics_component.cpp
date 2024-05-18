@@ -60,6 +60,7 @@ void CtxGraphicsComponent::draw(display::Display &ref) {
     ctx_logo(ctx_, ctx_width(ctx_) / 2, ctx_height(ctx_) / 2, ctx_height(ctx_) * 0.7);
     ctx_end_frame(ctx_);
   } else {
+    ESP_LOGD(TAG, "Render:\n %s", commands_().c_str());
     ctx_start_frame(ctx_);
     ctx_save(ctx_);
     ctx_rectangle(ctx_, 0, 0, ctx_width(ctx_), ctx_height(ctx_));
