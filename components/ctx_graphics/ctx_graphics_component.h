@@ -23,6 +23,7 @@ class CtxGraphicsComponent : public Component {
   int height_  = 0;
   std::vector<Font*> fonts_;
   std::vector<Texture*> textures_;
+  bool test_screen_ = false;
 
  public:
   CtxGraphicsComponent(/* args */);
@@ -36,5 +37,6 @@ class CtxGraphicsComponent : public Component {
   void set_draw_commands(const std::function<std::string()> &&commands) {commands_ = std::move(commands);}
   void add_resource(Texture *tx) { textures_.push_back(tx);}
   void add_resource(Font *f) { fonts_.push_back(f);}
+  void set_test_screen(bool test_screen) {test_screen_ = test_screen;}
 };
 }  // namespace esphome::ctx_graphics

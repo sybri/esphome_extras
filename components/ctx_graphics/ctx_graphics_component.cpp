@@ -48,15 +48,24 @@ void CtxGraphicsComponent::setup() {
 void CtxGraphicsComponent::draw(display::Display &ref) {
   ESP_LOGD(TAG, "Starting draw on display.");
   disp_ = &ref;
-  ctx_start_frame(ctx_);
-  ctx_save(ctx_);
-  ctx_rectangle(ctx_, 0, 0, ctx_width(ctx_), ctx_height(ctx_));
-  ctx_gray(ctx_, 0.0f);
-  ctx_fill(ctx_);
-  ctx_parse(ctx_, commands_().c_str());
-  ctx_restore(ctx_);
-  ctx_restore(ctx_);
-  ctx_end_frame(ctx_);
+  if (test_screen_) {
+    ctx_start_frame(ctx_);
+    ctx_rectangle(ctx_, 0, 0, ctx_width(ctx_), ctx_height(ctx_));
+    ctx_gray(ctx_, 0);
+    ctx_fill(ctx_);
+    ctx_logo(ctx_, ctx_width(ctx_) / 2, ctx_height(ctx_) / 2, ctx_height(ctx_) * 0.7);
+    ctx_end_frame(ctx_);
+  } else {
+    ctx_start_frame(ctx_);
+    ctx_save(ctx_);
+    ctx_rectangle(ctx_, 0, 0, ctx_width(ctx_), ctx_height(ctx_));
+    ctx_gray(ctx_, 0.0f);
+    ctx_fill(ctx_);
+    ctx_parse(ctx_, commands_().c_str());
+    ctx_restore(ctx_);
+    ctx_restore(ctx_);
+    ctx_end_frame(ctx_);
+  }
   disp_ = nullptr;
   ESP_LOGD(TAG, "Finished draw on display.");
 }

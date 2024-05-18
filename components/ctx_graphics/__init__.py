@@ -26,6 +26,7 @@ CONF_DRAW_COMMAND_TEMPLATE = "draw_command_template"
 CONF_DRAW_COMMAND_ARGS = "draw_command_args"
 CONF_RESOURCES = "resources"
 CONF_IMAGE = "image"
+CONF_TEST_SCREEN = "test_screen"
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Component)
@@ -120,6 +121,7 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_DRAW_COMMAND_ARGS): cv.All(cv.ensure_list(cv.use_id(cg.EntityBase)), cv.Length(min=1)),
     cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
     cv.GenerateID(CONF_DISPLAY): cv.use_id(display.Display),
+    cv.Optional(CONF_TEST_SCREEN): cv.boolean
 }).extend(cv.COMPONENT_SCHEMA)
 
 
@@ -201,6 +203,8 @@ async def to_code(config):
     disp = await cg.get_variable(config[CONF_DISPLAY])
     cg.add(var.set_height(disp.get_height()))
     cg.add(var.set_width(disp.get_width()))
+    if CONF_TEST_SCREEN in config:
+        cg.add(var.set_test_screen(True))
 
     if CONF_DRAW_COMMAND_ARGS in config:
         args = ",".join([f"{var}->get_state()" for var in config[CONF_DRAW_COMMAND_ARGS]])
