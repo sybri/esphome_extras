@@ -25,6 +25,16 @@ image:
   - file: 3rdparty/sample.jpg
     id: image_1
 
+number:
+  - platform: template
+    id: rotation
+    optimistic: true
+    min_value: 0
+    max_value: 3.14
+    step: 0.0174533
+    on_value:
+      - component.update: dsp1
+
 ctx_graphics:
   id: gui_1
   display: dsp1 
@@ -42,6 +52,8 @@ ctx_graphics:
         image: image_1
 
   draw_command_template: |
+
+    rotate {rotation}
     linearGradient 0 0 80% 0
     gradientAddStop 0 0 0 0 1
     gradientAddStop 0.5 0.5 0.5 0.5 1
@@ -82,6 +94,7 @@ ctx_graphics:
   draw_command_args:
     - ${devicename}_battery
     - scan_results
+    - rotation
 
 text_sensor:
   - platform: wifi_info

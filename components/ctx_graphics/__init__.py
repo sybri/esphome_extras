@@ -127,6 +127,24 @@ CONFIG_SCHEMA = cv.Schema({
 
 }).extend(cv.COMPONENT_SCHEMA)
 
+async def state_extractor(id):
+    full_id, obj = await cg.get_variable_with_full_id(id)
+    _LOGGER.info(f"Get {id} {obj}")
+    if full_id.type.inherits_from(text_sensor.TextSensor):
+        return f"fmt::arg(\"{id}\", {id}->get_state())"
+    if full_id.type.inherits_from(sensor.Sensor):
+        return f"fmt::arg(\"{id}\", {id}->get_state())"
+    if full_id.type.inherits_from(binary_sensor.BinarySensor):
+        return f"fmt::arg(\"{id}\", {id}->state)"
+    if full_id.type.inherits_from(number.Number):
+        return f"fmt::arg(\"{id}\", {id}->state)"
+    if full_id.type.inherits_from(select.Select):
+        return f"fmt::arg(\"{id}\", {id}->state)"
+    if full_id.type.inherits_from(text.Text):
+        return f"fmt::arg(\"{id}\", {id}->state)"   
+    return "blah"     
+    
+
 async def to_code(config):
     cg.add_library("fmtlib/fmt", "8.1.1")
     cg.add_global(cg.RawStatement('#undef B1'))
@@ -209,23 +227,13 @@ async def to_code(config):
     if CONF_SCRATCH_SIZE in config:
         cg.add(var.set_scratch_size(config[CONF_SCRATCH_SIZE]))
 
-    async def state_extractor(id):
-        obj = await cg.get_variable(id)
-        if obj.inherits_from(text_sensor.TextSensor):
-            return f"fmt::arg(\"{id}\", {id}->get_state())"
-        if obj.inherits_from(sensor.Sensor):
-            return f"fmt::arg(\"{id}\", {id}->get_state())"
-        if obj.inherits_from(binary_sensor.BinarySensor):
-            return f"fmt::arg(\"{id}\", {id}->state)"
-        if obj.inherits_from(number.Number):
-            return f"fmt::arg(\"{id}\", {id}->state)"
-        if obj.inherits_from(select.Select):
-            return f"fmt::arg(\"{id}\", {id}->state)"
-        if obj.inherits_from(text.Text):
-            return f"fmt::arg(\"{id}\", {id}->state)"        
-        
+
     if CONF_DRAW_COMMAND_ARGS in config:
-        args = [await state_extractor(var) for var in config[CONF_DRAW_COMMAND_ARGS]]
+        args = []
+        for v in config[CONF_DRAW_COMMAND_ARGS]:
+            code = await state_extractor(v)
+            args.append(code)
+        
         cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])},{','.join(args)});")
     else:
         cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])});")
