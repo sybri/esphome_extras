@@ -28,8 +28,8 @@ CtxGraphicsComponent::~CtxGraphicsComponent() {}
 
 void CtxGraphicsComponent::setup() {
   ESP_LOGCONFIG(TAG, "Setting up ctx_graphics...");
-  ESP_LOGCONFIG(TAG "Set %dx%d screen", width_, height_);
-  ESP_LOGCONFIG(TAG "Scratch area %d bytes", scratch_size_);
+  ESP_LOGCONFIG(TAG, "Set %dx%d screen", width_, height_);
+  ESP_LOGCONFIG(TAG, "Scratch area %d bytes", scratch_size_);
   ExternalRAMAllocator<uint8_t> allocator(ExternalRAMAllocator<uint8_t>::ALLOW_FAILURE);
   scratch_ = allocator.allocate(scratch_size_);
   ctx_ = ctx_new_cb(width_, height_, CTX_FORMAT_RGB565, Upcaller::set_pixels, this, Upcaller::update_fb,
