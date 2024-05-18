@@ -10,6 +10,9 @@ struct Upcaller {
   static int update_fb(Ctx *ctx, void *user_data);
 };
 
+class Font;
+class Texture;
+
 class CtxGraphicsComponent : public Component {
  private:
   Ctx *ctx_ = nullptr;
@@ -18,6 +21,8 @@ class CtxGraphicsComponent : public Component {
   std::function<std::string()> commands_;
   int width_ = 0;
   int height_  = 0;
+  std::vector<Font*> fonts_;
+  std::vector<Texture*> textures_;
 
  public:
   CtxGraphicsComponent(/* args */);
@@ -29,5 +34,7 @@ class CtxGraphicsComponent : public Component {
   void draw(display::Display &ref);
   display::Display *current() { return disp_; }
   void set_draw_commands(const std::function<std::string()> &&commands) {commands_ = std::move(commands);}
+  void add_resource(Texture *tx) { textures_.push_back(tx);}
+  void add_resource(Font *f) { fonts_.push_back(f);}
 };
 }  // namespace esphome::ctx_graphics

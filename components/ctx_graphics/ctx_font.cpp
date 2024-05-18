@@ -1,16 +1,17 @@
 #include "ctx_font.h"
 #include "esphome/core/log.h"
 
-  static const char *TAG = "ctx_font";
+static const char *TAG = "ctx_font";
 
 namespace esphome::ctx_graphics {
-void Font::setup() {
+bool Font::setup_font(CtxGraphicsComponent *ctx) {
   ESP_LOGCONFIG(TAG, "Setting up fonts...");
-  if (parent_->ctx() == nullptr) {
+  if (ctx->ctx() == nullptr) {
     ESP_LOGE(TAG, "Ctx is not configured yet");
-    mark_failed();
+    return false;
   }
   ctx_load_font_ctx(id_, glyphs_, glyph_size);
+  return true;
 }
 
 }  // namespace esphome::ctx_graphics

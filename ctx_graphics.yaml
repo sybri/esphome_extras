@@ -1,7 +1,14 @@
+substitutions:
+  friendly_devicename: Magtag
+  devicename: magtag
+  device_id: ${devicename}
+  project: imagtag-panel
+  log_level: debug
+
 esphome:
   name: ctxtest
   platform: ESP32
-  board: esp-wrover-kit
+  board: adafruit_magtag29_esp32s2
 external_components:
   - source: components
 
@@ -10,22 +17,29 @@ wifi:
     - ssid: "MySSID"
       password: "password1"
 
-font:
-  - file: "3rdparty/tiny.ttf"
-    id: text_normal
+#font:
+#  - file: "3rdparty/tiny.ttf"
+#    id: text_normal
 
-ctx_font:
-    - file: "gfonts://Roboto"
-      id: roboto_20
-    - file: "gfonts://Material+Symbols+Outlined"
-      id: icons_50
-      glyphs: ["\U0000e425","\U0000eac9", "\U0000e89f"] # mdi-timer
+image:
+  - file: 3rdparty/sample.jpg
+    id: image_1
 
 ctx_graphics:
   id: gui_1
-  fonts: 
-    - roboto_20
-    - icons_50
+  display: dsp1 
+  resources:
+    - font:
+        file: "gfonts://Roboto"
+        id: roboto_20
+    - font:
+        file: "gfonts://Material+Symbols+Outlined"
+        id: icons_50
+        glyphs: ["\U0000e425","\U0000eac9", "\U0000e89f"] # mdi-timer
+    - texture:
+        id: sample 
+        image: image_1
+
   draw_command_template: |
     linearGradient 0 0 80% 0
     gradientAddStop 0 0 0 0 1
@@ -58,14 +72,15 @@ ctx_graphics:
 
     moveTo 50% 77%
     textAlign left
-    text "left"
+    text "{}f"
 
     moveTo 50% 95%
     textAlign=right
     text "right"
 
   draw_command_args:
-    - version_string
+    - ${devicename}_battery
+    - scan_results
 
 text_sensor:
   - platform: wifi_info
@@ -77,15 +92,28 @@ text_sensor:
     id: version_string
     hide_timestamp: True
 
-i2c:
-  sda: 26
-  scl: 32
+sensor:
+  - platform: adc
+    pin: GPIO3
+    name: ${friendly_devicename} Power
+    id: ${devicename}_battery
+    update_interval: 30s
+
+spi:
+   mosi_pin: GPIO35
+   clk_pin: GPIO36
+   miso_pin: GPIO37
 
 display:
-  - platform: ssd1306_i2c
-    id: disp1
-    model: "SSD1306 128x64"
-    reset_pin: 27
-    address: 0x3C
+  - platform: waveshare_epaper
+    id: dsp1
+    cs_pin: GPIO8
+    dc_pin: GPIO7
+    busy_pin: GPIO5
+    reset_pin: GPIO6
+    model: gdey029t94
+    reset_duration: 200ms
+    update_interval: 60s
     lambda: |-
+      ESP_LOGI("display", "Updating display");
       id(gui_1)->draw(it);

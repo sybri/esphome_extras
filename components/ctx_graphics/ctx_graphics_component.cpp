@@ -1,5 +1,7 @@
 #include "ctx_graphics_component.h"
 #include "esphome/core/log.h"
+#include "ctx_font.h"
+#include "ctx_texture.h"
 
 static const char *TAG = "ctx_graphics";
 
@@ -35,6 +37,18 @@ void CtxGraphicsComponent::setup() {
         scratch_.size(), scratch_.data(), 
         CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
   ESP_LOGCONFIG(TAG, "Finished with ctx_graphics...");
+  for(auto *tx : textures_) {
+    if (!tx->setup_texture(this)) {
+      mark_failed();
+      return;
+    }
+  }
+    for(auto *ft : fonts_) {
+    if (!ft->setup_font(this)) {
+      mark_failed();
+      return;
+    }
+  }
 }
 
 void CtxGraphicsComponent::draw(display::Display &ref) {
