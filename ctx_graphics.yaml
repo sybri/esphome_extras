@@ -52,40 +52,40 @@ ctx_graphics:
         image: image_1
 
   lambda: |
-
+    
     ctx.rotate(id(rotation).state)
-    .linearGradient( 0, 0, ctx.x_pct(80), 0)
-    .gradientAddStop( 0, 0, 0, 0, 1)
-    .gradientAddStop( 0.5, 0.5, 0.5, 0.5, 1)
-    .rectangle( 0, 0, ctx.x_pct(100), ctx.y_pct(100))
+    .linearGradient( 0, 0, 80, 0)
+    .gradientAddStop( 0, Color(0, 0, 0), 1)
+    .gradientAddStop( 0.5, Color(128, 128, 128), 1)
+    .rectangle( 0, 0, 100, 100)
     .fill()
 
-    .rgbaStroke( 1, 0, 0, 0.5)
-    .moveTo( ctx.x_pct(50), ctx.y_pct(0))
-    .lineTo( ctx.x_pct(50), ctx.y_pct(100))
-    .lineWidth( ctx.x_pct(2))
+    .rgbaStroke(Color(255, 0, 0), 0.5)
+    .moveTo( 50, 0)
+    .lineTo( 50, 100)
+    .lineWidth( 2)
     .stroke()
 
-    .rgb( 1, 1, 1)
-    .fontSize( ctx.em(1.5))
-    .moveTo(ctx.x_pct(50), ctx.y_pct(20))
+    .rgba(Color(255, 255, 255))
+    .fontSize(1.5)
+    .moveTo(50, 20)
     .textAlign(CTX_TEXT_ALIGN_START)
     .text("start")
 
-    .moveTo(ctx.x_pct(50), ctx.y_pct(37))
+    .moveTo(50, 37)
 
     .textAlign(CTX_TEXT_ALIGN_CENTER)
     .text( id(scan_results)->get_state().c_str())
 
-    .moveTo(ctx.x_pct(50), ctx.y_pct(60))
+    .moveTo(50, 60)
     .textAlign(CTX_TEXT_ALIGN_END)
     .text("end")
 
-    .moveTo(ctx.x_pct(50), ctx.y_pct(77))
+    .moveTo(50, 77)
     .textAlign(CTX_TEXT_ALIGN_LEFT)
     .text("%fF", id(${devicename}_battery).state)
 
-    .moveTo(ctx.x_pct(50), ctx.y_pct(9))
+    .moveTo(50, 9)
     .textAlign(CTX_TEXT_ALIGN_RIGHT)
     .text("right");
 

@@ -23,7 +23,7 @@ class CtxGraphicsComponent : public Component {
   Ctx *ctx_ = nullptr;
   display::Display *disp_ = nullptr;
   uint8_t *scratch_;
-  std::function<void(CtxDrawing&)> commands_;
+  std::function<void(CtxDrawing &)> commands_;
   int width_ = 0;
   int height_ = 0;
   std::vector<Font *> fonts_;
@@ -40,12 +40,39 @@ class CtxGraphicsComponent : public Component {
   void set_width(int width) { width_ = width; }
   void draw(display::Display &ref);
   display::Display *current() { return disp_; }
-  void set_draw_commands(std::function<void(CtxDrawing&)> &&commands) { commands_ = std::move(commands); }
+  void set_draw_commands(std::function<void(CtxDrawing &)> &&commands) { commands_ = std::move(commands); }
   void add_resource(Texture *tx) { textures_.push_back(tx); }
   void add_resource(Font *f) { fonts_.push_back(f); }
   void set_test_screen(bool test_screen) { test_screen_ = test_screen; }
   void set_scratch_size(size_t size) { scratch_size_ = size; }
 };
+
+  template<typename T> struct CtxUnit {
+    enum class type {
+      px,
+      percent,
+      em,
+    };
+    T val_;
+    CtxUnit::type unit_;
+    CtxUnit(T val) : val_{val}, unit_{CtxUnit::type::px} {}     
+    CtxUnit(T val, CtxUnit::type unit ) : val_{val}, unit_{unit} {} 
+
+    template<typename V, typename R>
+    V to_value(R reference = 0) const {
+      if (unit_ == CtxUnit::type::px) {
+        return (V)val_;
+      }
+      if (unit_ == CtxUnit::type::percent) {
+        return (V)::esphome::clamp(val_, (T)0, (T)100) * (reference / 100.f);
+      }
+      if (unit_ == CtxUnit::type::em) {
+        return (V)val_ * 16;
+      }
+    }
+  };
+using CtxFloatUnit = CtxUnit<float>;
+using CtxUint8Unit = CtxUnit<uint8_t>;
 
 class CtxDrawing {
  private:
@@ -57,6 +84,8 @@ class CtxDrawing {
 
   float x_pct(float x) const;
   float y_pct(float y) const;
+
+
   float em(float x) const;
   float vh(float x) const;
   float wh(float x) const;
@@ -99,11 +128,7 @@ class CtxDrawing {
   CtxDrawing &lineDash(std::vector<float> dashes);
   CtxDrawing &fontSize(float x);
   CtxDrawing &font(const std::string &font);
-  CtxDrawing &shadowRgba(float r, float g, float b, float a);
-  CtxDrawing &shadowRgba(const Color &c, float alpha) {
-    return shadowRgba(c.r / 255.f, c.g / 255.f, c.b / 255.f, alpha);
-  }
-
+  CtxDrawing &shadowRgba(const Color &c, float alpha = 1.f);
   CtxDrawing &shadowBlur(float stddev_x_2);
   CtxDrawing &shadowOffsetX(float x);
   CtxDrawing &shadowOffsetY(float y);
@@ -131,33 +156,19 @@ class CtxDrawing {
   CtxDrawing &applyTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
   CtxDrawing &setTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
   CtxDrawing &sourceTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
-
-  CtxDrawing &setPixelU8(uint16_t x, uint16_t y, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+  CtxDrawing &setPixel(uint16_t x, uint16_t y, const Color &c, float a = 1.f);
 
   CtxDrawing &strokeSource();
-  CtxDrawing &rgbaStroke(float r, float g, float b, float a);
-  CtxDrawing &rgbStroke(const Color &c, float a = 1.0f) {
-    if (a == 1.0f) {
-      return rgbStroke(c.r / 255.f, c.g / 255.f, c.b / 255.f);
-    } else {
-      return rgbaStroke(c.r / 255.f, c.g / 255.f, c.b / 255.f, a);
-    }
-  }
-  CtxDrawing &rgbStroke(float r, float g, float b);
-  CtxDrawing &rgba8Stroke(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+  CtxDrawing &rgbaStroke(const Color &c, float a = 1.0f);
   CtxDrawing &grayStroke(float gray);
-  CtxDrawing &drgbaStroke(float r, float g, float b, float a);
-  CtxDrawing &rgba(float r, float g, float b, float a);
-  CtxDrawing &rgb(float r, float g, float b);
-  CtxDrawing &rgba8(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+  CtxDrawing &rgba(const Color &c, float a = 1.f);
   CtxDrawing &gray(float gray);
   CtxDrawing &drgba(float r, float g, float b, float a);
 
   CtxDrawing &linearGradient(float x0, float y0, float x1, float y1);
   CtxDrawing &radialGradient(float x0, float y0, float r0, float x1, float y1, float r1);
   CtxDrawing &conicGradient(float cx, float cy, float start_angle, float cycles);
-  CtxDrawing &gradientAddStop(float pos, float r, float g, float b, float a);
-  CtxDrawing &gradientAddStopU8(float pos, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+  CtxDrawing &gradientAddStop(float pos, const Color &c, float a = 1.f);
 
   CtxDrawing &texture(const std::string &eid, float x, float y);
   CtxDrawing &drawTexture(const std::string &eid, float x, float y, float w, float h);
@@ -178,5 +189,19 @@ class CtxDrawing {
   }
 };
 
+/*
+namespace literals {
+CtxFloatUnit operator""_px(long double n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::px}; }
+CtxFloatUnit operator""_px(unsigned long long n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::px}; }
+CtxFloatUnit operator""_pct(long double n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::percent}; }
+CtxFloatUnit operator""_pct(unsigned long long n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::percent}; }
+CtxFloatUnit operator""_em(long double n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::em}; }
+CtxFloatUnit operator""_em(unsigned long long n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::em}; }
+
+CtxUint8Unit operator""_px8(unsigned long long n) { return CtxUint8Unit{(uint8_t) n, CtxUint8Unit::type::px}; }
+CtxUint8Unit operator""_pct8(unsigned long long n) { return CtxUint8Unit{(uint8_t) n, CtxUint8Unit::type::percent}; }
+CtxUint8Unit operator""_em8(unsigned long long n) { return CtxUint8Unit{(uint8_t) n, CtxUint8Unit::type::em}; }
+}  // namespace literals
+*/
 }  // namespace ctx_graphics
 }  // namespace esphome

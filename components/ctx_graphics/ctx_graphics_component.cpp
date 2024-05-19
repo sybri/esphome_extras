@@ -80,7 +80,7 @@ float CtxDrawing::em(float x) const { return x * 16.f; }
 
 float CtxDrawing::vh(float x) const { return ctx_height(ctx_) * clamp(x, 0.f, 100.f); }
 
-float CtxDrawing::wh(float x) const { return ctx_width(ctx_) * clamp(x, 0.f, 100.f);}
+float CtxDrawing::wh(float x) const { return ctx_width(ctx_) * clamp(x, 0.f, 100.f); }
 
 CtxDrawing &CtxDrawing::parse(const std::string &code) {
   ctx_parse(ctx_, code.c_str());
@@ -233,10 +233,12 @@ CtxDrawing &CtxDrawing::font(const std::string &font) {
   ctx_font(ctx_, font.c_str());
   return *this;
 }
-CtxDrawing &CtxDrawing::shadowRgba(float r, float g, float b, float a) {
-  ctx_shadow_rgba(ctx_, r, g, b, a);
+
+CtxDrawing &CtxDrawing::shadowRgba(const Color &c, float alpha) {
+  ctx_shadow_rgba(ctx_, c.r / 255.f, c.g / 255.f, c.b / 255.f, alpha);
   return *this;
 }
+
 CtxDrawing &CtxDrawing::shadowBlur(float stddev_x_2) {
   ctx_shadow_blur(ctx_, stddev_x_2);
   return *this;
@@ -249,10 +251,13 @@ CtxDrawing &CtxDrawing::shadowOffsetY(float y) {
   ctx_shadow_offset_y(ctx_, y);
   return *this;
 }
-CtxDrawing &CtxDrawing::setPixelU8(uint16_t x, uint16_t y, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-  ctx_set_pixel_u8(ctx_, x, y, r, g, b, a);
+
+CtxDrawing &CtxDrawing::setPixel(uint16_t x, uint16_t y, const Color &c, float a) {
+  ctx_set_pixel_u8(ctx_, x, y, c.r, c.g, c.b, 255 * a);
+  ;
   return *this;
 }
+
 CtxDrawing &CtxDrawing::globalAlpha(float global_alpha) {
   ctx_global_alpha(ctx_, global_alpha);
   return *this;
@@ -261,36 +266,27 @@ CtxDrawing &CtxDrawing::strokeSource() {
   ctx_stroke_source(ctx_);
   return *this;
 }
-CtxDrawing &CtxDrawing::rgbaStroke(float r, float g, float b, float a) {
-  ctx_rgba_stroke(ctx_, r, g, b, a);
+
+CtxDrawing &CtxDrawing::rgbaStroke(const Color &c, float a) {
+  if (a == 1.0f) {
+    ctx_rgb_stroke(ctx_,c.r / 255.f, c.g / 255.f, c.b / 255.f);
+  } else {
+    ctx_rgba8_stroke(ctx_, c.r, c.g, c.b, a * 255);
+  }
   return *this;
 }
-CtxDrawing &CtxDrawing::rgbStroke(float r, float g, float b) {
-  ctx_rgb_stroke(ctx_, r, g, b);
-  return *this;
-}
-CtxDrawing &CtxDrawing::rgba8Stroke(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-  ctx_rgba8_stroke(ctx_, r, g, b, a);
-  return *this;
-}
+
 CtxDrawing &CtxDrawing::grayStroke(float gray) {
   ctx_gray_stroke(ctx_, gray);
   return *this;
 }
-CtxDrawing &CtxDrawing::drgbaStroke(float r, float g, float b, float a) {
-  ctx_drgba_stroke(ctx_, r, g, b, a);
-  return *this;
-}
-CtxDrawing &CtxDrawing::rgba(float r, float g, float b, float a) {
-  ctx_rgba(ctx_, r, g, b, a);
-  return *this;
-}
-CtxDrawing &CtxDrawing::rgb(float r, float g, float b) {
-  ctx_rgb(ctx_, r, g, b);
-  return *this;
-}
-CtxDrawing &CtxDrawing::rgba8(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-  ctx_rgba8(ctx_, r, g, b, a);
+
+CtxDrawing &CtxDrawing::rgba(const Color &c, float a) {
+  if (a == 1.0f) {
+    ctx_rgb(ctx_, c.r / 255.f, c.g / 255.f, c.b / 255.f);
+  } else {
+    ctx_rgba8(ctx_, c.r, c.g, c.b, a * 255);
+  }
   return *this;
 }
 CtxDrawing &CtxDrawing::gray(float gray) {
@@ -313,14 +309,13 @@ CtxDrawing &CtxDrawing::conicGradient(float cx, float cy, float start_angle, flo
   ctx_conic_gradient(ctx_, cx, cy, start_angle, cycles);
   return *this;
 }
-CtxDrawing &CtxDrawing::gradientAddStop(float pos, float r, float g, float b, float a) {
-  ctx_gradient_add_stop(ctx_, pos, r, g, b, a);
+
+CtxDrawing &CtxDrawing::gradientAddStop(float pos, const Color &c, float a) {
+  ctx_gradient_add_stop_u8(ctx_, pos, c.r, c.g, c.b, a * 255);
+
   return *this;
 }
-CtxDrawing &CtxDrawing::gradientAddStopU8(float pos, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-  ctx_gradient_add_stop_u8(ctx_, pos, r, g, b, a);
-  return *this;
-}
+
 CtxDrawing &CtxDrawing::sourceTransform(float a, float b, float c, float d, float e, float f, float g, float h,
                                         float i) {
   ctx_source_transform(ctx_, a, b, c, d, e, f, g, h, i);
