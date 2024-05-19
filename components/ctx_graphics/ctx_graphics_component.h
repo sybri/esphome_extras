@@ -1,7 +1,10 @@
 #pragma once
 #include "esphome/core/component.h"
+#include "esphome/core/color.h"
 #include "esphome/components/display/display.h"
 #include "ctx.h"
+
+#include <vector>
 
 namespace esphome {
 
@@ -14,13 +17,13 @@ struct Upcaller {
 
 class Font;
 class Texture;
-
+class CtxDrawing;
 class CtxGraphicsComponent : public Component {
  private:
   Ctx *ctx_ = nullptr;
   display::Display *disp_ = nullptr;
   uint8_t *scratch_;
-  std::function<std::string()> commands_;
+  std::function<void(CtxDrawing&)> commands_;
   int width_ = 0;
   int height_ = 0;
   std::vector<Font *> fonts_;
@@ -37,11 +40,143 @@ class CtxGraphicsComponent : public Component {
   void set_width(int width) { width_ = width; }
   void draw(display::Display &ref);
   display::Display *current() { return disp_; }
-  void set_draw_commands(const std::function<std::string()> &&commands) { commands_ = std::move(commands); }
+  void set_draw_commands(std::function<void(CtxDrawing&)> &&commands) { commands_ = std::move(commands); }
   void add_resource(Texture *tx) { textures_.push_back(tx); }
   void add_resource(Font *f) { fonts_.push_back(f); }
   void set_test_screen(bool test_screen) { test_screen_ = test_screen; }
   void set_scratch_size(size_t size) { scratch_size_ = size; }
 };
+
+class CtxDrawing {
+ private:
+  Ctx *ctx_ = nullptr;
+
+ public:
+  CtxDrawing(Ctx *ctx);
+  ~CtxDrawing();
+
+  float x_pct(float x) const;
+  float y_pct(float y) const;
+  float em(float x) const;
+  float vh(float x) const;
+  float wh(float x) const;
+
+  /*
+     Numbers can be followed by the suffixes
+     % indicating that units of percent canvas width/height
+     @ global em / cell-size.
+     ^ is equivalent to CSS vh
+     ~ vw
+  */
+  CtxDrawing &parse(const std::string &code);
+  template<typename... Args> CtxDrawing &parse(const std::string &code, Args... args) {
+    return parse(str_sprintf(code, args...));
+  }
+
+  CtxDrawing &beginPath();
+  CtxDrawing &closePath();
+
+  CtxDrawing &save();
+  CtxDrawing &restore();
+
+  CtxDrawing &startGroup();
+  CtxDrawing &endGroup();
+
+  CtxDrawing &blendMode(CtxBlend mode);
+  CtxDrawing &compositingMode(CtxCompositingMode mode);
+  CtxDrawing &fillRule(CtxFillRule fill_rule);
+  CtxDrawing &lineCap(CtxLineCap cap);
+  CtxDrawing &lineJoin(CtxLineJoin join);
+
+  CtxDrawing &clip();
+  CtxDrawing &fill();
+  CtxDrawing &stroke();
+  CtxDrawing &paint();
+
+  CtxDrawing &miterLimit(float limit);
+  CtxDrawing &lineWidth(float x);
+  CtxDrawing &lineDashOffset(float line_dash);
+  CtxDrawing &lineDash(std::vector<float> dashes);
+  CtxDrawing &fontSize(float x);
+  CtxDrawing &font(const std::string &font);
+  CtxDrawing &shadowRgba(float r, float g, float b, float a);
+  CtxDrawing &shadowRgba(const Color &c, float alpha) {
+    return shadowRgba(c.r / 255.f, c.g / 255.f, c.b / 255.f, alpha);
+  }
+
+  CtxDrawing &shadowBlur(float stddev_x_2);
+  CtxDrawing &shadowOffsetX(float x);
+  CtxDrawing &shadowOffsetY(float y);
+  CtxDrawing &globalAlpha(float global_alpha);
+
+  CtxDrawing &lineTo(float x, float y);
+  CtxDrawing &moveTo(float x, float y);
+  CtxDrawing &curveTo(float cx0, float cy0, float cx1, float cy1, float x, float y);
+  CtxDrawing &quadTo(float cx, float cy, float x, float y);
+  CtxDrawing &arc(float x, float y, float radius, float angle1, float angle2, int direction);
+  CtxDrawing &arcTo(float x1, float y1, float x2, float y2, float radius);
+  CtxDrawing &relArcTo(float x1, float y1, float x2, float y2, float radius);
+  CtxDrawing &rectangle(float x0, float y0, float w, float h);
+  CtxDrawing &roundRectangle(float x0, float y0, float w, float h, float radius);
+  CtxDrawing &relLineTo(float x, float y);
+  CtxDrawing &relMoveTo(float x, float y);
+  CtxDrawing &relCurveTo(float x0, float y0, float x1, float y1, float x2, float y2);
+  CtxDrawing &relQuadTo(float cx, float cy, float x, float y);
+
+  CtxDrawing &preserve();
+  CtxDrawing &identity();
+  CtxDrawing &scale(float x, float y);
+  CtxDrawing &translate(float x, float y);
+  CtxDrawing &rotate(float x);
+  CtxDrawing &applyTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
+  CtxDrawing &setTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
+  CtxDrawing &sourceTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
+
+  CtxDrawing &setPixelU8(uint16_t x, uint16_t y, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+
+  CtxDrawing &strokeSource();
+  CtxDrawing &rgbaStroke(float r, float g, float b, float a);
+  CtxDrawing &rgbStroke(const Color &c, float a = 1.0f) {
+    if (a == 1.0f) {
+      return rgbStroke(c.r / 255.f, c.g / 255.f, c.b / 255.f);
+    } else {
+      return rgbaStroke(c.r / 255.f, c.g / 255.f, c.b / 255.f, a);
+    }
+  }
+  CtxDrawing &rgbStroke(float r, float g, float b);
+  CtxDrawing &rgba8Stroke(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+  CtxDrawing &grayStroke(float gray);
+  CtxDrawing &drgbaStroke(float r, float g, float b, float a);
+  CtxDrawing &rgba(float r, float g, float b, float a);
+  CtxDrawing &rgb(float r, float g, float b);
+  CtxDrawing &rgba8(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+  CtxDrawing &gray(float gray);
+  CtxDrawing &drgba(float r, float g, float b, float a);
+
+  CtxDrawing &linearGradient(float x0, float y0, float x1, float y1);
+  CtxDrawing &radialGradient(float x0, float y0, float r0, float x1, float y1, float r1);
+  CtxDrawing &conicGradient(float cx, float cy, float start_angle, float cycles);
+  CtxDrawing &gradientAddStop(float pos, float r, float g, float b, float a);
+  CtxDrawing &gradientAddStopU8(float pos, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+
+  CtxDrawing &texture(const std::string &eid, float x, float y);
+  CtxDrawing &drawTexture(const std::string &eid, float x, float y, float w, float h);
+  CtxDrawing &drawTextureClipped(const std::string &eid, float x, float y, float w, float h, float sx, float sy,
+                                 float swidth, float sheight);
+
+  CtxDrawing &textAlign(CtxTextAlign align);
+  CtxDrawing &textBaseline(CtxTextBaseline baseline);
+  CtxDrawing &textDirection(CtxTextDirection direction);
+  CtxDrawing &text(const std::string &text);
+  template<typename... Args> CtxDrawing &text(const std::string &string, Args... args) {
+    return text(str_sprintf(string.c_str(), args...));
+  }
+
+  CtxDrawing &fillText(const std::string &text, float x, float y);
+  template<typename... Args> CtxDrawing &fillText(const std::string &text, float x, float y, Args... args) {
+    return fillText(str_sprintf(text.c_str(), args...), x, y);
+  }
+};
+
 }  // namespace ctx_graphics
 }  // namespace esphome

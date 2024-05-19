@@ -51,50 +51,44 @@ ctx_graphics:
         id: sample 
         image: image_1
 
-  draw_command_template: |
+  lambda: |
 
-    rotate {rotation}
-    linearGradient 0 0 80% 0
-    gradientAddStop 0 0 0 0 1
-    gradientAddStop 0.5 0.5 0.5 0.5 1
-    rectangle 0 0 100% 100%
-    fill
+    ctx.rotate(id(rotation).state)
+    .linearGradient( 0, 0, ctx.x_pct(80), 0)
+    .gradientAddStop( 0, 0, 0, 0, 1)
+    .gradientAddStop( 0.5, 0.5, 0.5, 0.5, 1)
+    .rectangle( 0, 0, ctx.x_pct(100), ctx.y_pct(100))
+    .fill()
 
-    _ rgba 1 0 0 0.5
-    moveTo 50% 0%
-    lineTo 50% 100%
-    lineWidth 2%
-    stroke
+    .rgbaStroke( 1, 0, 0, 0.5)
+    .moveTo( ctx.x_pct(50), ctx.y_pct(0))
+    .lineTo( ctx.x_pct(50), ctx.y_pct(100))
+    .lineWidth( ctx.x_pct(2))
+    .stroke()
 
+    .rgb( 1, 1, 1)
+    .fontSize( ctx.em(1.5))
+    .moveTo(ctx.x_pct(50), ctx.y_pct(20))
+    .textAlign(CTX_TEXT_ALIGN_START)
+    .text("start")
 
-    rgb 1 1 1
+    .moveTo(ctx.x_pct(50), ctx.y_pct(37))
 
-    fontSize 1.5@
-    moveTo 50% 20%
-    textAlign start
-    text "start"
+    .textAlign(CTX_TEXT_ALIGN_CENTER)
+    .text( id(scan_results)->get_state().c_str())
 
-    moveTo 50% 37%
+    .moveTo(ctx.x_pct(50), ctx.y_pct(60))
+    .textAlign(CTX_TEXT_ALIGN_END)
+    .text("end")
 
-    textAlign center
-    text "{scan_results}"
+    .moveTo(ctx.x_pct(50), ctx.y_pct(77))
+    .textAlign(CTX_TEXT_ALIGN_LEFT)
+    .text("%fF", id(${devicename}_battery).state)
 
-    moveTo 50% 60%
-    textAlign end
-    text "end"
+    .moveTo(ctx.x_pct(50), ctx.y_pct(9))
+    .textAlign(CTX_TEXT_ALIGN_RIGHT)
+    .text("right");
 
-    moveTo 50% 77%
-    textAlign left
-    text "{${devicename}_battery}f"
-
-    moveTo 50% 95%
-    textAlign=right
-    text "right"
-
-  draw_command_args:
-    - ${devicename}_battery
-    - scan_results
-    - rotation
 
 text_sensor:
   - platform: wifi_info

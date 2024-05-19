@@ -5,7 +5,7 @@ from esphome.components import display, color, text, text_sensor, image, text_se
 from esphome.config import Config
 import esphome.config_validation as cv
 import esphome.codegen as cg
-from esphome.const import  CONF_ID,CONF_FILE, CONF_ID, CONF_PATH, CONF_TYPE, CONF_TYPE_ID, CONF_WEIGHT
+from esphome.const import  CONF_ID,CONF_FILE, CONF_ID, CONF_LAMBDA, CONF_PATH, CONF_TYPE, CONF_TYPE_ID, CONF_WEIGHT
 from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, DEFAULT_GLYPHS, GFONTS_SCHEMA, LOCAL_SCHEMA, TYPE_GFONTS, TYPE_LOCAL, TYPE_WEB, WEB_FONT_SCHEMA, get_font_path, validate_file_shorthand, validate_weight_name, validate_glyphs
 from esphome.components.display import DisplayBuffer
 from esphome.core import CORE, Lambda
@@ -33,6 +33,8 @@ ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Component)
 Font = ctx_graphics_ns.class_("Font")
 Texture = ctx_graphics_ns.class_("Texture")
+CtxDrawing = ctx_graphics_ns.class_("CtxDrawing")
+CtxDrawingRef = CtxDrawing.operator("ref")
 
 TYPED_FILE_SCHEMA = cv.typed_schema({
         TYPE_LOCAL: LOCAL_SCHEMA,
@@ -118,37 +120,18 @@ validate_resources = cv.validate_registry_entry(CONF_RESOURCES, CTX_RESOURCE_REG
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
     cv.Required(CONF_RESOURCES): cv.All(cv.ensure_list(validate_resources), cv.Length(min=1)),
-    cv.Required(CONF_DRAW_COMMAND_TEMPLATE): cv.string,
-    cv.Optional(CONF_DRAW_COMMAND_ARGS): cv.All(cv.ensure_list(cv.use_id(cg.EntityBase)), cv.Length(min=1)),
+    cv.Required(CONF_LAMBDA): cv.lambda_,
     cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
     cv.GenerateID(CONF_DISPLAY): cv.use_id(display.Display),
     cv.Optional(CONF_TEST_SCREEN): cv.boolean,
     cv.Optional(CONF_SCRATCH_SIZE): cv.validate_bytes,
 
 }).extend(cv.COMPONENT_SCHEMA)
-
-async def state_extractor(id):
-    full_id, obj = await cg.get_variable_with_full_id(id)
-    _LOGGER.info(f"Get {id} {obj}")
-    if full_id.type.inherits_from(text_sensor.TextSensor):
-        return f"fmt::arg(\"{id}\", {id}->get_state())"
-    if full_id.type.inherits_from(sensor.Sensor):
-        return f"fmt::arg(\"{id}\", {id}->get_state())"
-    if full_id.type.inherits_from(binary_sensor.BinarySensor):
-        return f"fmt::arg(\"{id}\", {id}->state)"
-    if full_id.type.inherits_from(number.Number):
-        return f"fmt::arg(\"{id}\", {id}->state)"
-    if full_id.type.inherits_from(select.Select):
-        return f"fmt::arg(\"{id}\", {id}->state)"
-    if full_id.type.inherits_from(text.Text):
-        return f"fmt::arg(\"{id}\", {id}->state)"   
-    return "blah"     
     
-
 async def to_code(config):
-    cg.add_library("fmtlib/fmt", "8.1.1")
-    cg.add_global(cg.RawStatement('#undef B1'))
-    cg.add_global(cg.RawStatement('#include <fmt/format.h>')) 
+    #cg.add_library("fmtlib/fmt", "8.1.1")
+    #cg.add_global(cg.RawStatement('#undef B1'))
+    #cg.add_global(cg.RawStatement('#include <fmt/format.h>')) 
     cg.add_define("CTX_ESP",0)
     cg.add_define("CTX_TINYVG",1)
     cg.add_define("CTX_VT",0)
@@ -228,15 +211,6 @@ async def to_code(config):
         cg.add(var.set_scratch_size(config[CONF_SCRATCH_SIZE]))
 
 
-    if CONF_DRAW_COMMAND_ARGS in config:
-        args = []
-        for v in config[CONF_DRAW_COMMAND_ARGS]:
-            code = await state_extractor(v)
-            args.append(code)
-        
-        cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])},{','.join(args)});")
-    else:
-        cd = Lambda(f"return fmt::format({cpp_string_escape(config[CONF_DRAW_COMMAND_TEMPLATE])});")
-    formatter = await cg.process_lambda(cd, [],"=", cg.std_string)
+    formatter = await cg.process_lambda(config[CONF_LAMBDA], [(CtxDrawingRef, "ctx")], return_type=cg.void)
     cg.add(var.set_draw_commands(formatter))
     await cg.register_component(var, config)

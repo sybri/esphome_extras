@@ -32,8 +32,8 @@ void CtxGraphicsComponent::setup() {
   ESP_LOGCONFIG(TAG, "Scratch area %d bytes", scratch_size_);
   ExternalRAMAllocator<uint8_t> allocator(ExternalRAMAllocator<uint8_t>::ALLOW_FAILURE);
   scratch_ = allocator.allocate(scratch_size_);
-  ctx_ = ctx_new_cb(width_, height_, CTX_FORMAT_RGB565, Upcaller::set_pixels, this, Upcaller::update_fb,
-                    this, scratch_size_, (void*)scratch_, CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
+  ctx_ = ctx_new_cb(width_, height_, CTX_FORMAT_RGB565, Upcaller::set_pixels, this, Upcaller::update_fb, this,
+                    scratch_size_, (void *) scratch_, CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
   ESP_LOGCONFIG(TAG, "Finished with ctx_graphics...");
   for (auto *tx : textures_) {
     if (!tx->setup_texture(this)) {
@@ -60,19 +60,324 @@ void CtxGraphicsComponent::draw(display::Display &ref) {
     ctx_logo(ctx_, ctx_width(ctx_) / 2, ctx_height(ctx_) / 2, ctx_height(ctx_) * 0.7);
     ctx_end_frame(ctx_);
   } else {
-    ESP_LOGD(TAG, "Render:\n %s", commands_().c_str());
     ctx_start_frame(ctx_);
-    ctx_save(ctx_);
-    ctx_rectangle(ctx_, 0, 0, ctx_width(ctx_), ctx_height(ctx_));
-    ctx_gray(ctx_, 0.0f);
-    ctx_fill(ctx_);
-    ctx_parse(ctx_, commands_().c_str());
-    ctx_restore(ctx_);
-    ctx_restore(ctx_);
+    CtxDrawing dr(ctx_);
+    commands_(dr);
     ctx_end_frame(ctx_);
   }
   disp_ = nullptr;
   ESP_LOGD(TAG, "Finished draw on display.");
 }
 
+CtxDrawing::CtxDrawing(Ctx *ctx) : ctx_(ctx) {}
+CtxDrawing::~CtxDrawing() {}
+
+float CtxDrawing::x_pct(float x) const { return ctx_width(ctx_) * clamp(x, 0.f, 100.f); }
+
+float CtxDrawing::y_pct(float y) const { return ctx_height(ctx_) * clamp(y, 0.f, 100.f); }
+
+float CtxDrawing::em(float x) const { return x * 16.f; }
+
+float CtxDrawing::vh(float x) const { return ctx_height(ctx_) * clamp(x, 0.f, 100.f); }
+
+float CtxDrawing::wh(float x) const { return ctx_width(ctx_) * clamp(x, 0.f, 100.f);}
+
+CtxDrawing &CtxDrawing::parse(const std::string &code) {
+  ctx_parse(ctx_, code.c_str());
+  return *this;
+}
+
+CtxDrawing &CtxDrawing::beginPath() {
+  ctx_begin_path(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::save() {
+  ctx_save(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::restore() {
+  ctx_restore(ctx_);
+  return *this;
+}
+
+CtxDrawing &CtxDrawing::startGroup() {
+  ctx_start_group(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::endGroup() {
+  ctx_end_group(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::clip() {
+  ctx_clip(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::lineTo(float x, float y) {
+  ctx_line_to(ctx_, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::moveTo(float x, float y) {
+  ctx_move_to(ctx_, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::curveTo(float cx0, float cy0, float cx1, float cy1, float x, float y) {
+  ctx_curve_to(ctx_, cx0, cy0, cx1, cy1, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::quadTo(float cx, float cy, float x, float y) {
+  ctx_quad_to(ctx_, cx, cy, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::arc(float x, float y, float radius, float angle1, float angle2, int direction) {
+  ctx_arc(ctx_, x, y, radius, angle1, angle2, direction);
+  return *this;
+}
+CtxDrawing &CtxDrawing::arcTo(float x1, float y1, float x2, float y2, float radius) {
+  ctx_arc_to(ctx_, x1, y1, x2, y2, radius);
+  return *this;
+}
+CtxDrawing &CtxDrawing::relArcTo(float x1, float y1, float x2, float y2, float radius) {
+  ctx_rel_arc_to(ctx_, x1, y1, x2, y2, radius);
+  return *this;
+}
+CtxDrawing &CtxDrawing::rectangle(float x0, float y0, float w, float h) {
+  ctx_rectangle(ctx_, x0, y0, w, h);
+  return *this;
+}
+CtxDrawing &CtxDrawing::roundRectangle(float x0, float y0, float w, float h, float radius) {
+  ctx_round_rectangle(ctx_, x0, y0, w, h, radius);
+  return *this;
+}
+CtxDrawing &CtxDrawing::relLineTo(float x, float y) {
+  ctx_rel_line_to(ctx_, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::relMoveTo(float x, float y) {
+  ctx_rel_move_to(ctx_, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::relCurveTo(float x0, float y0, float x1, float y1, float x2, float y2) {
+  ctx_rel_curve_to(ctx_, x0, y0, x1, y1, x2, y2);
+  return *this;
+}
+CtxDrawing &CtxDrawing::relQuadTo(float cx, float cy, float x, float y) {
+  ctx_rel_quad_to(ctx_, cx, cy, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::closePath() {
+  ctx_close_path(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::fill() {
+  ctx_fill(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::stroke() {
+  ctx_stroke(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::paint() {
+  ctx_paint(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::preserve() {
+  ctx_preserve(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::identity() {
+  ctx_identity(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::scale(float x, float y) {
+  ctx_scale(ctx_, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::translate(float x, float y) {
+  ctx_translate(ctx_, x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::rotate(float x) {
+  ctx_rotate(ctx_, x);
+  return *this;
+}
+CtxDrawing &CtxDrawing::applyTransform(float a, float b, float c, float d, float e, float f, float g, float h,
+                                       float i) {
+  ctx_apply_transform(ctx_, a, b, c, d, e, f, g, h, i);
+  return *this;
+}
+CtxDrawing &CtxDrawing::setTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i) {
+  ctx_set_transform(ctx_, a, b, c, d, e, f, g, h, i);
+  return *this;
+}
+CtxDrawing &CtxDrawing::miterLimit(float limit) {
+  ctx_miter_limit(ctx_, limit);
+  return *this;
+}
+CtxDrawing &CtxDrawing::lineWidth(float x) {
+  ctx_line_width(ctx_, x);
+  return *this;
+}
+CtxDrawing &CtxDrawing::lineDashOffset(float line_dash) {
+  ctx_line_dash_offset(ctx_, line_dash);
+  return *this;
+}
+CtxDrawing &CtxDrawing::lineDash(std::vector<float> dashes) {
+  ctx_line_dash(ctx_, dashes.data(), dashes.size());
+  return *this;
+}
+CtxDrawing &CtxDrawing::fontSize(float x) {
+  ctx_font_size(ctx_, x);
+  return *this;
+}
+CtxDrawing &CtxDrawing::font(const std::string &font) {
+  ctx_font(ctx_, font.c_str());
+  return *this;
+}
+CtxDrawing &CtxDrawing::shadowRgba(float r, float g, float b, float a) {
+  ctx_shadow_rgba(ctx_, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::shadowBlur(float stddev_x_2) {
+  ctx_shadow_blur(ctx_, stddev_x_2);
+  return *this;
+}
+CtxDrawing &CtxDrawing::shadowOffsetX(float x) {
+  ctx_shadow_offset_x(ctx_, x);
+  return *this;
+}
+CtxDrawing &CtxDrawing::shadowOffsetY(float y) {
+  ctx_shadow_offset_y(ctx_, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::setPixelU8(uint16_t x, uint16_t y, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+  ctx_set_pixel_u8(ctx_, x, y, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::globalAlpha(float global_alpha) {
+  ctx_global_alpha(ctx_, global_alpha);
+  return *this;
+}
+CtxDrawing &CtxDrawing::strokeSource() {
+  ctx_stroke_source(ctx_);
+  return *this;
+}
+CtxDrawing &CtxDrawing::rgbaStroke(float r, float g, float b, float a) {
+  ctx_rgba_stroke(ctx_, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::rgbStroke(float r, float g, float b) {
+  ctx_rgb_stroke(ctx_, r, g, b);
+  return *this;
+}
+CtxDrawing &CtxDrawing::rgba8Stroke(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+  ctx_rgba8_stroke(ctx_, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::grayStroke(float gray) {
+  ctx_gray_stroke(ctx_, gray);
+  return *this;
+}
+CtxDrawing &CtxDrawing::drgbaStroke(float r, float g, float b, float a) {
+  ctx_drgba_stroke(ctx_, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::rgba(float r, float g, float b, float a) {
+  ctx_rgba(ctx_, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::rgb(float r, float g, float b) {
+  ctx_rgb(ctx_, r, g, b);
+  return *this;
+}
+CtxDrawing &CtxDrawing::rgba8(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+  ctx_rgba8(ctx_, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::gray(float gray) {
+  ctx_gray(ctx_, gray);
+  return *this;
+}
+CtxDrawing &CtxDrawing::drgba(float r, float g, float b, float a) {
+  ctx_drgba(ctx_, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::linearGradient(float x0, float y0, float x1, float y1) {
+  ctx_linear_gradient(ctx_, x0, y0, x1, y1);
+  return *this;
+}
+CtxDrawing &CtxDrawing::radialGradient(float x0, float y0, float r0, float x1, float y1, float r1) {
+  ctx_radial_gradient(ctx_, x0, y0, r0, x1, y1, r1);
+  return *this;
+}
+CtxDrawing &CtxDrawing::conicGradient(float cx, float cy, float start_angle, float cycles) {
+  ctx_conic_gradient(ctx_, cx, cy, start_angle, cycles);
+  return *this;
+}
+CtxDrawing &CtxDrawing::gradientAddStop(float pos, float r, float g, float b, float a) {
+  ctx_gradient_add_stop(ctx_, pos, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::gradientAddStopU8(float pos, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+  ctx_gradient_add_stop_u8(ctx_, pos, r, g, b, a);
+  return *this;
+}
+CtxDrawing &CtxDrawing::sourceTransform(float a, float b, float c, float d, float e, float f, float g, float h,
+                                        float i) {
+  ctx_source_transform(ctx_, a, b, c, d, e, f, g, h, i);
+  return *this;
+}
+CtxDrawing &CtxDrawing::texture(const std::string &eid, float x, float y) {
+  ctx_texture(ctx_, eid.c_str(), x, y);
+  return *this;
+}
+CtxDrawing &CtxDrawing::drawTexture(const std::string &eid, float x, float y, float w, float h) {
+  ctx_draw_texture(ctx_, eid.c_str(), x, y, w, h);
+  return *this;
+}
+CtxDrawing &CtxDrawing::drawTextureClipped(const std::string &eid, float x, float y, float w, float h, float sx,
+                                           float sy, float swidth, float sheight) {
+  ctx_draw_texture_clipped(ctx_, eid.c_str(), x, y, w, h, sx, sy, swidth, sheight);
+  return *this;
+}
+CtxDrawing &CtxDrawing::blendMode(CtxBlend mode) {
+  ctx_blend_mode(ctx_, mode);
+  return *this;
+}
+CtxDrawing &CtxDrawing::fillRule(CtxFillRule fill_rule) {
+  ctx_fill_rule(ctx_, fill_rule);
+  return *this;
+}
+CtxDrawing &CtxDrawing::lineCap(CtxLineCap cap) {
+  ctx_line_cap(ctx_, cap);
+  return *this;
+}
+CtxDrawing &CtxDrawing::lineJoin(CtxLineJoin join) {
+  ctx_line_join(ctx_, join);
+  return *this;
+}
+CtxDrawing &CtxDrawing::compositingMode(CtxCompositingMode mode) {
+  ctx_compositing_mode(ctx_, mode);
+  return *this;
+}
+CtxDrawing &CtxDrawing::textAlign(CtxTextAlign align) {
+  ctx_text_align(ctx_, align);
+  return *this;
+}
+CtxDrawing &CtxDrawing::textBaseline(CtxTextBaseline baseline) {
+  ctx_text_baseline(ctx_, baseline);
+  return *this;
+}
+CtxDrawing &CtxDrawing::textDirection(CtxTextDirection direction) {
+  ctx_text_direction(ctx_, direction);
+  return *this;
+}
+CtxDrawing &CtxDrawing::text(const std::string &string) {
+  ctx_text(ctx_, string.c_str());
+  return *this;
+}
+
+CtxDrawing &CtxDrawing::fillText(const std::string &string, float x, float y) {
+  ctx_fill_text(ctx_, string.c_str(), x, y);
+  return *this;
+}
 }  // namespace esphome::ctx_graphics
