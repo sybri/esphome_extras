@@ -96,7 +96,7 @@ class CtxDrawing {
      ~ vw
   */
   CtxDrawing &parse(const std::string &code);
-  CtxDrawing &parse(const char *code, ...) {
+  CtxDrawing &parse_template(const char *code, ...) {
     va_list arg;
     va_start(arg, code);
     auto res = str_sprintf(code,arg);
@@ -181,7 +181,7 @@ class CtxDrawing {
   CtxDrawing &textBaseline(CtxTextBaseline baseline);
   CtxDrawing &textDirection(CtxTextDirection direction);
   CtxDrawing &text(const std::string &text);
-  CtxDrawing &text(const char *txt, ...) { 
+  CtxDrawing &textf(const char *txt, ...) { 
     va_list arg;
     va_start(arg, txt);
     auto res = str_sprintf(txt,arg);
@@ -190,7 +190,7 @@ class CtxDrawing {
   }
 
   CtxDrawing &fillText(const std::string &text, float x, float y);
-  CtxDrawing &fillText(float x, float y, const char *txt, ...) {
+  CtxDrawing &fillTextf(float x, float y, const char *txt, ...) {
     va_list arg;
     va_start(arg, txt);
     auto res = str_sprintf(txt,arg);
