@@ -47,30 +47,29 @@ class CtxGraphicsComponent : public Component {
   void set_scratch_size(size_t size) { scratch_size_ = size; }
 };
 
-  template<typename T> struct CtxUnit {
-    enum class type {
-      px,
-      percent,
-      em,
-    };
-    T val_;
-    CtxUnit::type unit_;
-    CtxUnit(T val) : val_{val}, unit_{CtxUnit::type::px} {}     
-    CtxUnit(T val, CtxUnit::type unit ) : val_{val}, unit_{unit} {} 
-
-    template<typename V, typename R>
-    V to_value(R reference = 0) const {
-      if (unit_ == CtxUnit::type::px) {
-        return (V)val_;
-      }
-      if (unit_ == CtxUnit::type::percent) {
-        return (V)::esphome::clamp(val_, (T)0, (T)100) * (reference / 100.f);
-      }
-      if (unit_ == CtxUnit::type::em) {
-        return (V)val_ * 16;
-      }
-    }
+template<typename T> struct CtxUnit {
+  enum class type {
+    px,
+    percent,
+    em,
   };
+  T val_;
+  CtxUnit::type unit_;
+  CtxUnit(T val) : val_{val}, unit_{CtxUnit::type::px} {}
+  CtxUnit(T val, CtxUnit::type unit) : val_{val}, unit_{unit} {}
+
+  template<typename V, typename R> V to_value(R reference = 0) const {
+    if (unit_ == CtxUnit::type::px) {
+      return (V) val_;
+    }
+    if (unit_ == CtxUnit::type::percent) {
+      return (V)::esphome::clamp(val_, (T) 0, (T) 100) * (reference / 100.f);
+    }
+    if (unit_ == CtxUnit::type::em) {
+      return (V) val_ * 16;
+    }
+  }
+};
 using CtxFloatUnit = CtxUnit<float>;
 using CtxUint8Unit = CtxUnit<uint8_t>;
 
@@ -85,7 +84,6 @@ class CtxDrawing {
   float x_pct(float x) const;
   float y_pct(float y) const;
 
-
   float em(float x) const;
   float vh(float x) const;
   float wh(float x) const;
@@ -98,8 +96,12 @@ class CtxDrawing {
      ~ vw
   */
   CtxDrawing &parse(const std::string &code);
-  template<typename... Args> CtxDrawing &parse(const std::string &code, Args... args) {
-    return parse(str_sprintf(code, args...));
+  CtxDrawing &parse(const char *code, ...) {
+    va_list arg;
+    va_start(arg, code);
+    auto res = str_sprintf(code,arg);
+    va_end(arg);
+    return parse(res);
   }
 
   CtxDrawing &beginPath();
@@ -179,13 +181,21 @@ class CtxDrawing {
   CtxDrawing &textBaseline(CtxTextBaseline baseline);
   CtxDrawing &textDirection(CtxTextDirection direction);
   CtxDrawing &text(const std::string &text);
-  template<typename... Args> CtxDrawing &text(const std::string &string, Args... args) {
-    return text(str_sprintf(string.c_str(), args...));
+  CtxDrawing &text(const char *txt, ...) { 
+    va_list arg;
+    va_start(arg, txt);
+    auto res = str_sprintf(txt,arg);
+    va_end(arg);
+    return text(res);
   }
 
   CtxDrawing &fillText(const std::string &text, float x, float y);
-  template<typename... Args> CtxDrawing &fillText(const std::string &text, float x, float y, Args... args) {
-    return fillText(str_sprintf(text.c_str(), args...), x, y);
+  CtxDrawing &fillText(float x, float y, const char *txt, ...) {
+    va_list arg;
+    va_start(arg, txt);
+    auto res = str_sprintf(txt,arg);
+    va_end(arg);
+    return fillText(res, x,y);
   }
 };
 
