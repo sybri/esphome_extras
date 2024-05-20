@@ -83,7 +83,7 @@ ctx_graphics:
 
     .moveTo(50, 77)
     .textAlign(CTX_TEXT_ALIGN_LEFT)
-    .text("%fF", id(${devicename}_battery).state)
+    .textf("%fF", id(${devicename}_battery).state)
 
     .moveTo(50, 9)
     .textAlign(CTX_TEXT_ALIGN_RIGHT)

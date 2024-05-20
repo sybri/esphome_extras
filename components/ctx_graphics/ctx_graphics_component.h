@@ -40,7 +40,7 @@ class CtxGraphicsComponent : public Component {
   void set_width(int width) { width_ = width; }
   void draw(display::Display &ref);
   display::Display *current() { return disp_; }
-  void set_draw_commands(std::function<void(CtxDrawing &)> &&commands) { commands_ = std::move(commands); }
+  void set_draw_commands(std::function<void(CtxDrawing &)> &&commands) { commands_ = commands; }
   void add_resource(Texture *tx) { textures_.push_back(tx); }
   void add_resource(Font *f) { fonts_.push_back(f); }
   void set_test_screen(bool test_screen) { test_screen_ = test_screen; }
