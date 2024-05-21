@@ -34,7 +34,7 @@ void CtxGraphicsComponent::setup() {
   scratch_ = allocator.allocate(scratch_size_);
   ctx_ = ctx_new_cb(disp_->get_width(), disp_->get_height(), CTX_FORMAT_RGB565, Upcaller::set_pixels, this, Upcaller::update_fb, this,
                     scratch_size_, (void *) scratch_, CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
-  ESP_LOGCONFIG(TAG, "Finished with ctx_graphics...");
+  ESP_LOGD(TAG, "New ctx_graphics...");
   for (auto *tx : textures_) {
     if (!tx->setup_texture(this)) {
       mark_failed();
@@ -52,6 +52,8 @@ void CtxGraphicsComponent::setup() {
 void CtxGraphicsComponent::update() {
   ESP_LOGD(TAG, "Starting draw on display.");
   if (test_screen_) {
+    ESP_LOGV(TAG, "Do logo.");
+
     ctx_start_frame(ctx_);
     ctx_rectangle(ctx_, 0, 0, ctx_width(ctx_), ctx_height(ctx_));
     ctx_gray(ctx_, 0);
