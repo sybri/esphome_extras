@@ -6,14 +6,14 @@
 static const char *TAG = "ctx_graphics";
 
 void esphome::ctx_graphics::Upcaller::set_pixels(Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf) {
-  ESP_LOGV(TAG, "Starting draw callback with %d,%d %dx%d.", x, y, w, h);
+  ESP_LOGVV(TAG, "Starting draw callback with %d,%d %dx%d.", x, y, w, h);
   uint8_t *pixels = (uint8_t *) buf;
   auto graphics = static_cast<CtxGraphicsComponent *>(user_data);
   if (graphics->display() != nullptr) {
     graphics->display()->draw_pixels_at(x, y, w, h, pixels, esphome::display::COLOR_ORDER_RGB,
                                         esphome::display::COLOR_BITNESS_565, false);
   }
-  ESP_LOGV(TAG, "Finished draw callback");
+  ESP_LOGVV(TAG, "Finished draw callback");
 }
 
 int esphome::ctx_graphics::Upcaller::update_fb(Ctx *ctx, void *user_data) {
@@ -50,6 +50,7 @@ void CtxGraphicsComponent::setup() {
 }
 
 void CtxGraphicsComponent::update() {
+  const uint32_t now = millis();
   ESP_LOGV(TAG, "Starting draw on display.");
   if (test_screen_) {
     ESP_LOGV(TAG, "Do logo.");
@@ -65,7 +66,7 @@ void CtxGraphicsComponent::update() {
     commands_(dr);
     ctx_end_frame(ctx_);
   }
-  ESP_LOGV(TAG, "Finished draw on display.");
+  ESP_LOGV(TAG, "Finished draw on display in %d ms", millis() - now);
 }
 
 CtxDrawing::CtxDrawing(Ctx *ctx) : ctx_(ctx) {}
