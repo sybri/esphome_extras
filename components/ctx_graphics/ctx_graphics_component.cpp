@@ -6,18 +6,18 @@
 static const char *TAG = "ctx_graphics";
 
 void esphome::ctx_graphics::Upcaller::set_pixels(Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf) {
-  ESP_LOGD(TAG, "Starting draw callback with %d,%d %dx%d.", x, y, w, h);
+  ESP_LOGV(TAG, "Starting draw callback with %d,%d %dx%d.", x, y, w, h);
   uint8_t *pixels = (uint8_t *) buf;
   auto graphics = static_cast<CtxGraphicsComponent *>(user_data);
   if (graphics->display() != nullptr) {
     graphics->display()->draw_pixels_at(x, y, w, h, pixels, esphome::display::COLOR_ORDER_RGB,
                                         esphome::display::COLOR_BITNESS_565, false);
   }
-  ESP_LOGD(TAG, "Finished draw callback");
+  ESP_LOGV(TAG, "Finished draw callback");
 }
 
 int esphome::ctx_graphics::Upcaller::update_fb(Ctx *ctx, void *user_data) {
-  ESP_LOGD(TAG, "Update FB");
+  ESP_LOGV(TAG, "Update FB");
   return 0;
 }
 
@@ -50,10 +50,9 @@ void CtxGraphicsComponent::setup() {
 }
 
 void CtxGraphicsComponent::update() {
-  ESP_LOGD(TAG, "Starting draw on display.");
+  ESP_LOGV(TAG, "Starting draw on display.");
   if (test_screen_) {
     ESP_LOGV(TAG, "Do logo.");
-
     ctx_start_frame(ctx_);
     ctx_rectangle(ctx_, 0, 0, ctx_width(ctx_), ctx_height(ctx_));
     ctx_gray(ctx_, 0);
@@ -66,7 +65,7 @@ void CtxGraphicsComponent::update() {
     commands_(dr);
     ctx_end_frame(ctx_);
   }
-  ESP_LOGD(TAG, "Finished draw on display.");
+  ESP_LOGV(TAG, "Finished draw on display.");
 }
 
 CtxDrawing::CtxDrawing(Ctx *ctx) : ctx_(ctx) {}
