@@ -126,7 +126,7 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_TEST_SCREEN): cv.boolean,
     cv.Optional(CONF_SCRATCH_SIZE): cv.validate_bytes,
 
-}).extend(cv.COMPONENT_SCHEMA)
+}).extend(cv.polling_component_schema("5s"))
     
 async def to_code(config):
 
