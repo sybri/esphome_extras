@@ -30,7 +30,7 @@ CONF_TEST_SCREEN = "test_screen"
 CONF_SCRATCH_SIZE = "scratch_size"
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
-CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.Component)
+CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.PollingComponent)
 Font = ctx_graphics_ns.class_("Font")
 Texture = ctx_graphics_ns.class_("Texture")
 CtxDrawing = ctx_graphics_ns.class_("CtxDrawing")
@@ -129,9 +129,7 @@ CONFIG_SCHEMA = cv.Schema({
 }).extend(cv.COMPONENT_SCHEMA)
     
 async def to_code(config):
-    #cg.add_library("fmtlib/fmt", "8.1.1")
-    #cg.add_global(cg.RawStatement('#undef B1'))
-    #cg.add_global(cg.RawStatement('#include <fmt/format.h>')) 
+
     cg.add_define("CTX_ESP",0)
     cg.add_define("CTX_TINYVG",1)
     cg.add_define("CTX_VT",0)
@@ -201,8 +199,8 @@ async def to_code(config):
         cg.add(var.add_resource(res))
 
     disp = await cg.get_variable(config[CONF_DISPLAY])
-    cg.add(var.set_height(disp.get_height()))
-    cg.add(var.set_width(disp.get_width()))
+
+    cg.add(var.set_display(disp))
 
     if CONF_TEST_SCREEN in config:
         cg.add(var.set_test_screen(config[CONF_TEST_SCREEN]))

@@ -18,14 +18,12 @@ struct Upcaller {
 class Font;
 class Texture;
 class CtxDrawing;
-class CtxGraphicsComponent : public Component {
+class CtxGraphicsComponent : public PollingComponent {
  private:
   Ctx *ctx_ = nullptr;
   display::Display *disp_ = nullptr;
   uint8_t *scratch_;
   std::function<void(CtxDrawing &)> commands_;
-  int width_ = 0;
-  int height_ = 0;
   std::vector<Font *> fonts_;
   std::vector<Texture *> textures_;
   bool test_screen_ = false;
@@ -36,16 +34,17 @@ class CtxGraphicsComponent : public Component {
   ~CtxGraphicsComponent();
   Ctx *ctx() { return ctx_; };
   void setup() override;
-  void set_height(int height) { height_ = height; }
-  void set_width(int width) { width_ = width; }
-  void draw(display::Display &ref);
-  display::Display *current() { return disp_; }
+  void update() override;
+  void set_display(display::Display *disp) { disp_ = disp;}
+  display::Display *display() { return disp_; }
   void set_draw_commands(std::function<void(CtxDrawing &)> &&commands) { commands_ = std::move(commands); }
   void add_resource(Texture *tx) { textures_.push_back(tx); }
   void add_resource(Font *f) { fonts_.push_back(f); }
   void set_test_screen(bool test_screen) { test_screen_ = test_screen; }
   void set_scratch_size(size_t size) { scratch_size_ = size; }
 };
+
+
 
 template<typename T> struct CtxUnit {
   enum class type {
@@ -80,6 +79,8 @@ class CtxDrawing {
  public:
   CtxDrawing(Ctx *ctx);
   ~CtxDrawing();
+  CtxDrawing() = delete;
+  void operator=(const CtxDrawing&) = delete;
 
   float x_pct(float x) const;
   float y_pct(float y) const;
