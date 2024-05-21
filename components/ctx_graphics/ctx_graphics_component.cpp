@@ -28,7 +28,7 @@ CtxGraphicsComponent::~CtxGraphicsComponent() {}
 
 void CtxGraphicsComponent::setup() {
   ESP_LOGCONFIG(TAG, "Setting up ctx_graphics...");
-  ESP_LOGCONFIG(TAG, "Set %dx%d screen", width_, height_);
+  ESP_LOGCONFIG(TAG, "Set %dx%d screen", disp_->get_width(), disp_->get_height());
   ESP_LOGCONFIG(TAG, "Scratch area %d bytes", scratch_size_);
   ExternalRAMAllocator<uint8_t> allocator(ExternalRAMAllocator<uint8_t>::ALLOW_FAILURE);
   scratch_ = allocator.allocate(scratch_size_);
