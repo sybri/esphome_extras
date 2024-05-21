@@ -374,4 +374,9 @@ CtxDrawing &CtxDrawing::fillText(const std::string &string, float x, float y) {
   ctx_fill_text(ctx_, string.c_str(), x, y);
   return *this;
 }
+
+CtxDrawing &CtxDrawing::logo(float x, float y, float dim) {
+  ctx_logo(ctx_,x,y,dim);
+  return *this;
+}
 }  // namespace esphome::ctx_graphics

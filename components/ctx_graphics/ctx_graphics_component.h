@@ -198,6 +198,7 @@ class CtxDrawing {
     va_end(arg);
     return fillText(res, x,y);
   }
+  CtxDrawing &logo(float x, float y, float dim);
 };
 
 /*
