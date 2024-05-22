@@ -34,6 +34,8 @@ CONF_TEST_SCREEN = "test_screen"
 CONF_SCRATCH_SIZE = "scratch_size"
 CONF_TRACE_TIMES = "trace_times"
 CONF_SHOW_FPS = "show_fps"
+CONF_HASH_ROWS = "hash_rows"
+CONF_HASH_COLS = "hash_rows"
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.PollingComponent)
@@ -137,6 +139,8 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_SCRATCH_SIZE,"4k"): cv.validate_bytes,
     cv.Optional(CONF_TRACE_TIMES): cv.boolean,
     cv.Optional(CONF_SHOW_FPS): cv.boolean,
+    cv.Optional(CONF_HASH_COLS,5): cv.All(cv.positive_int(min=1,max=10))
+    cv.Optional(CONF_HASH_ROWS,5): cv.All(cv.positive_int(min=1,max=10))
     
 
 }).extend(cv.polling_component_schema("5s"))
@@ -145,13 +149,13 @@ async def to_code(config):
 
     #_LOGGER.info("Path", path1)    
 
-    cg.add_define("CTX_ESP",0)
+    cg.add_define("CTX_ESP",1)
     cg.add_define("CTX_TINYVG",1)
     cg.add_define("CTX_VT",0)
     cg.add_define("CTX_PTY",0)
     cg.add_define("CTX_THREAD",1)
-    cg.add_define("CTX_HASH_COLS",5)
-    cg.add_define("CTX_HASH_ROWS",5)
+    cg.add_define("CTX_HASH_COLS",config[CONF_HASH_COLS])
+    cg.add_define("CTX_HASH_ROWS",config[CONF_HASH_ROWS])
     cg.add_define("CTX_DITHER",1)
     cg.add_define("CTX_PARSER",1)
     cg.add_define("CTX_FORMATTER",1)
@@ -170,12 +174,13 @@ async def to_code(config):
     cg.add_define("CTX_COMPOSITING_GROUPS",0)
     cg.add_define("CTX_ALWAYS_USE_NEAREST_FOR_SCALE1",1)
     cg.add_define("CTX_EVENTS",0) # dont use events from itk
-    cg.add_define("CTX_FORCE_INLINES",0)
+    cg.add_define("CTX_FORCE_INLINES",1)
     cg.add_define("CTX_THREADS",0)
     cg.add_define("CTX_TILED",0)
-    cg.add_define("CTX_BAREMETAL",0)
+    cg.add_define("CTX_BAREMETAL",1)
     cg.add_define("CTX_ONE_FONT_ENGINE",1)
     cg.add_define("CTX_MAX_SCANLINE_LENGTH", config[CONF_MAX_SCANLINE_LENGTH])
+    cg.add_define("CTX_MAX_FRAMEBUFFER_WIDTH", config[CONF_MAX_SCANLINE_LENGTH])
     cg.add_define("CTX_MAX_JOURNAL_SIZE", 32768)
     cg.add_define("CTX_MIN_EDGE_LIST_SIZE",512)
     cg.add_define("CTX_MAX_DASHES",32)
@@ -192,15 +197,15 @@ async def to_code(config):
     cg.add_define("CTX_STRINGPOOL_SIZE",256)
     cg.add_define("CTX_MAX_DEVICES",1)
     cg.add_define("CTX_MAX_KEYBINDINGS",24)
-    cg.add_define("CTX_MAX_CBS",32) 
+    cg.add_define("CTX_MAX_CBS",8) 
     cg.add_define("CTX_MAX_LISTEN_FDS",1)
     cg.add_define("CTX_TERMINAL_EVENTS",0)
     cg.add_define("CTX_FRAGMENT_SPECIALIZE",1)       
     cg.add_define("CTX_BLENDING_AND_COMPOSITING",0) 
     cg.add_define("CTX_GSTATE_PROTECT",1)
     cg.add_define("CTX_COMPOSITE_O2",1)
-    cg.add_define("CTX_NATIVE_GRAYA8",0)
-    cg.add_define("CTX_AVOID_CLIPPED_SUBDIVISION",0)
+    cg.add_define("CTX_NATIVE_GRAYA8",1)
+    cg.add_define("CTX_AVOID_CLIPPED_SUBDIVISION",1)
     cg.add_define("CTX_MAX_FONTS", resource_count(config[CONF_RESOURCES], Font))
     if resource_count(config[CONF_RESOURCES], Texture) > 0:
         cg.add_define("CTX_MAX_TEXTURES", resource_count(config[CONF_RESOURCES], Texture))
