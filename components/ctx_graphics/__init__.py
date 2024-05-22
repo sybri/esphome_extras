@@ -33,6 +33,7 @@ CONF_IMAGE = "image"
 CONF_TEST_SCREEN = "test_screen"
 CONF_SCRATCH_SIZE = "scratch_size"
 CONF_TRACE_TIMES = "trace_times"
+CONF_SHOW_FPS = "show_fps"
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.PollingComponent)
@@ -135,6 +136,8 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_TEST_SCREEN): cv.boolean,
     cv.Optional(CONF_SCRATCH_SIZE,"4k"): cv.validate_bytes,
     cv.Optional(CONF_TRACE_TIMES): cv.boolean,
+    cv.Optional(CONF_SHOW_FPS): cv.boolean,
+    
 
 }).extend(cv.polling_component_schema("5s"))
     
@@ -221,6 +224,8 @@ async def to_code(config):
         cg.add(var.set_scratch_size(config[CONF_SCRATCH_SIZE]))
     if CONF_TRACE_TIMES in config:
         cg.add(var.set_trace_times(config[CONF_TRACE_TIMES]))
+    if CONF_SHOW_FPS in config:
+        cg.add(var.set_show_fps(config[CONF_SHOW_FPS]))
     '''
     path1 = parse_path('M140 20C73 20 20 74 20 140c0 135 136 170 228 303 88-132 229-173 229-303 0-66-54-120-120-120-48 0-90 28-109 69-19-41-60-69-108-69z')
     for x in path1:

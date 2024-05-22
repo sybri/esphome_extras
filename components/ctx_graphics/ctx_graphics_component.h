@@ -60,6 +60,7 @@ class CtxGraphicsComponent : public PollingComponent {
   size_t scratch_size_ = 1024;
   std::vector<detail::timing> timings_;
   bool trace_times_ = false;
+  bool show_fps_ = false;
 
  public:
   CtxGraphicsComponent(/* args */);
@@ -75,6 +76,7 @@ class CtxGraphicsComponent : public PollingComponent {
   void set_test_screen(bool test_screen) { test_screen_ = test_screen; }
   void set_scratch_size(size_t size) { scratch_.resize(size,0); }
   void set_trace_times(bool trace_times) { trace_times_ = trace_times; }
+  void set_show_fps(bool fps) { show_fps_ = fps;}
   void add_time_sample(detail::timing s) {
     if (trace_times_) {
       timings_.push_back(s);

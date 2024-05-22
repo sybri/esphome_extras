@@ -32,9 +32,15 @@ void CtxGraphicsComponent::setup() {
   ESP_LOGCONFIG(TAG, "Setting up ctx_graphics...");
   ESP_LOGCONFIG(TAG, "Set %dx%d screen", disp_->get_width(), disp_->get_height());
   ESP_LOGCONFIG(TAG, "Scratch area %d bytes", scratch_.size());
+
+  int flags = CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA;
+  if (show_fps_) {
+    flags |= CTX_FLAG_SHOW_FPS;
+  }
+
   ctx_ =
       ctx_new_cb(disp_->get_width(), disp_->get_height(), CTX_FORMAT_RGB565, Upcaller::set_pixels, this,
-                 Upcaller::update_fb, this, scratch_.size(), (void *) scratch_.data(), CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
+                 Upcaller::update_fb, this, scratch_.size(), (void *) scratch_.data(), flags);
   ESP_LOGD(TAG, "New ctx_graphics...");
   for (auto *tx : textures_) {
     if (!tx->setup_texture(this)) {
@@ -75,7 +81,7 @@ void CtxGraphicsComponent::update() {
 
 void CtxGraphicsComponent::report_times(uint32_t start)
 {
-  ESP_LOGD(TAG, "frame draw %d samples in %d ms", timings_.size(), millis() - start);
+  ESP_LOGD(TAG, "frame draw  at %d with %d samples in %d ms",start, timings_.size(), millis() - start);
   for(auto &s : timings_) {
     ESP_LOGD(TAG, "start: %d, duration: %d, %d,%d - %dx%d", s.start, s.end-s.start, s.x, s.y, s.w, s.h);
   }
