@@ -167,7 +167,7 @@ async def to_code(config):
     cg.add_define("CTX_ENABLE_GRAY1",1)
     cg.add_define("CTX_ENABLE_GRAY2",1)
     cg.add_define("CTX_ENABLE_GRAY4",1)
-    cg.add_define("CTX_ENABLE_GRAY8",0)
+    cg.add_define("CTX_ENABLE_GRAY8",1)
     cg.add_define("CTX_ENABLE_RGB332",0)
     cg.add_define("CTX_ENABLE_RGB565",1)
     cg.add_define("CTX_ENABLE_RGB565_BYTESWAPPED",1)
@@ -204,7 +204,7 @@ async def to_code(config):
     cg.add_define("CTX_BLENDING_AND_COMPOSITING",0) 
     cg.add_define("CTX_GSTATE_PROTECT",1)
     cg.add_define("CTX_COMPOSITE_O2",1)
-    cg.add_define("CTX_NATIVE_GRAYA8",1)
+    cg.add_define("CTX_NATIVE_GRAYA8",0)
     cg.add_define("CTX_AVOID_CLIPPED_SUBDIVISION",1)
     cg.add_define("CTX_MAX_FONTS", resource_count(config[CONF_RESOURCES], Font))
     if resource_count(config[CONF_RESOURCES], Texture) > 0:
