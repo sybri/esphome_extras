@@ -139,8 +139,8 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_SCRATCH_SIZE,"4k"): cv.validate_bytes,
     cv.Optional(CONF_TRACE_TIMES): cv.boolean,
     cv.Optional(CONF_SHOW_FPS): cv.boolean,
-    cv.Optional(CONF_HASH_COLS,5): cv.All(cv.positive_int(min=1,max=10))
-    cv.Optional(CONF_HASH_ROWS,5): cv.All(cv.positive_int(min=1,max=10))
+    cv.Optional(CONF_HASH_COLS,5): cv.int_range(min=1,max=10),
+    cv.Optional(CONF_HASH_ROWS,5): cv.int_range(min=1,max=10)
     
 
 }).extend(cv.polling_component_schema("5s"))
