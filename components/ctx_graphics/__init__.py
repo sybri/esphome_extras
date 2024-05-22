@@ -35,7 +35,7 @@ CONF_SCRATCH_SIZE = "scratch_size"
 CONF_TRACE_TIMES = "trace_times"
 CONF_SHOW_FPS = "show_fps"
 CONF_HASH_ROWS = "hash_rows"
-CONF_HASH_COLS = "hash_rows"
+CONF_HASH_COLS = "hash_cols"
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.PollingComponent)
