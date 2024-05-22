@@ -38,7 +38,8 @@ number:
 ctx_graphics:
   id: gui_1
   display: dsp1 
-  scratch_size: 4k
+  #scratch_size: 4k
+  trace_times: true
   resources:
     - font:
         file: "gfonts://Roboto"
@@ -75,7 +76,7 @@ ctx_graphics:
     .moveTo(50, 37)
 
     .textAlign(CTX_TEXT_ALIGN_CENTER)
-    .text( id(scan_results)->get_state().c_str())
+    .sensor(id(scan_results))
 
     .moveTo(50, 60)
     .textAlign(CTX_TEXT_ALIGN_END)
@@ -83,7 +84,7 @@ ctx_graphics:
 
     .moveTo(50, 77)
     .textAlign(CTX_TEXT_ALIGN_LEFT)
-    .textf("%fF", id(${devicename}_battery).state)
+    .sensor(id(${devicename}_battery))
 
     .moveTo(50, 9)
     .textAlign(CTX_TEXT_ALIGN_RIGHT)

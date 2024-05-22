@@ -7,12 +7,14 @@ static const char *TAG = "ctx_graphics";
 
 void esphome::ctx_graphics::Upcaller::set_pixels(Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf) {
   ESP_LOGVV(TAG, "Starting draw callback with %d,%d %dx%d.", x, y, w, h);
+  auto start = millis();
   uint8_t *pixels = (uint8_t *) buf;
   auto graphics = static_cast<CtxGraphicsComponent *>(user_data);
   if (graphics->display() != nullptr) {
     graphics->display()->draw_pixels_at(x, y, w, h, pixels, esphome::display::COLOR_ORDER_RGB,
                                         esphome::display::COLOR_BITNESS_565, false);
   }
+  graphics->add_time_sample(detail::timing{start,millis(),x,y,w,h});
   ESP_LOGVV(TAG, "Finished draw callback");
 }
 
@@ -29,11 +31,10 @@ CtxGraphicsComponent::~CtxGraphicsComponent() {}
 void CtxGraphicsComponent::setup() {
   ESP_LOGCONFIG(TAG, "Setting up ctx_graphics...");
   ESP_LOGCONFIG(TAG, "Set %dx%d screen", disp_->get_width(), disp_->get_height());
-  ESP_LOGCONFIG(TAG, "Scratch area %d bytes", scratch_size_);
-  ExternalRAMAllocator<uint8_t> allocator(ExternalRAMAllocator<uint8_t>::ALLOW_FAILURE);
-  scratch_ = allocator.allocate(scratch_size_);
-  ctx_ = ctx_new_cb(disp_->get_width(), disp_->get_height(), CTX_FORMAT_RGB565, Upcaller::set_pixels, this, Upcaller::update_fb, this,
-                    scratch_size_, (void *) scratch_, CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
+  ESP_LOGCONFIG(TAG, "Scratch area %d bytes", scratch_.size());
+  ctx_ =
+      ctx_new_cb(disp_->get_width(), disp_->get_height(), CTX_FORMAT_RGB565, Upcaller::set_pixels, this,
+                 Upcaller::update_fb, this, scratch_.size(), (void *) scratch_.data(), CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA);
   ESP_LOGD(TAG, "New ctx_graphics...");
   for (auto *tx : textures_) {
     if (!tx->setup_texture(this)) {
@@ -66,21 +67,23 @@ void CtxGraphicsComponent::update() {
     commands_(dr);
     ctx_end_frame(ctx_);
   }
+  if (trace_times_) {
+    report_times(now);
+  }
   ESP_LOGV(TAG, "Finished draw on display in %d ms", millis() - now);
+}
+
+void CtxGraphicsComponent::report_times(uint32_t start)
+{
+  ESP_LOGD(TAG, "frame draw %d samples in %d ms", timings_.size(), millis() - start);
+  for(auto &s : timings_) {
+    ESP_LOGD(TAG, "start: %d, duration: %d, %d,%d - %dx%d", s.start, s.end-s.start, s.x, s.y, s.w, s.h);
+  }
+  timings_.clear();
 }
 
 CtxDrawing::CtxDrawing(Ctx *ctx) : ctx_(ctx) {}
 CtxDrawing::~CtxDrawing() {}
-
-float CtxDrawing::x_pct(float x) const { return ctx_width(ctx_) * clamp(x, 0.f, 100.f); }
-
-float CtxDrawing::y_pct(float y) const { return ctx_height(ctx_) * clamp(y, 0.f, 100.f); }
-
-float CtxDrawing::em(float x) const { return x * 16.f; }
-
-float CtxDrawing::vh(float x) const { return ctx_height(ctx_) * clamp(x, 0.f, 100.f); }
-
-float CtxDrawing::wh(float x) const { return ctx_width(ctx_) * clamp(x, 0.f, 100.f); }
 
 CtxDrawing &CtxDrawing::parse(const std::string &code) {
   ctx_parse(ctx_, code.c_str());
@@ -269,7 +272,7 @@ CtxDrawing &CtxDrawing::strokeSource() {
 
 CtxDrawing &CtxDrawing::rgbaStroke(const Color &c, float a) {
   if (a == 1.0f) {
-    ctx_rgb_stroke(ctx_,c.r / 255.f, c.g / 255.f, c.b / 255.f);
+    ctx_rgb_stroke(ctx_, c.r / 255.f, c.g / 255.f, c.b / 255.f);
   } else {
     ctx_rgba8_stroke(ctx_, c.r, c.g, c.b, a * 255);
   }
@@ -377,7 +380,66 @@ CtxDrawing &CtxDrawing::fillText(const std::string &string, float x, float y) {
 }
 
 CtxDrawing &CtxDrawing::logo(float x, float y, float dim) {
-  ctx_logo(ctx_,x,y,dim);
+  ctx_logo(ctx_, x, y, dim);
   return *this;
 }
+
+#ifdef USE_SENSOR
+CtxDrawing &CtxDrawing::sensor(sensor::Sensor *content, size_t precision, bool show_units) { 
+  if (content->has_state()) {
+    auto unit = content->get_unit_of_measurement();
+    auto format = std::string{"%."} + std::to_string(precision);
+    if (!unit.empty() && show_units) {
+      format.append(std::string{" "} + unit);
+    }
+    ctx_text(ctx_, str_sprintf(format.c_str(), content->state).c_str());
+  }
+  return *this; 
+}
+#endif
+#ifdef USE_BINARY_SENSOR
+CtxDrawing &CtxDrawing::sensor(binary_sensor::BinarySensor *content, std::string true_string, std::string false_string) { 
+  if (content->has_state()) {
+    ctx_text(ctx_, content->state ? true_string.c_str() : false_string.c_str());
+  }
+  return *this; 
+  }
+#endif
+#ifdef USE_TEXT_SENSOR
+CtxDrawing &CtxDrawing::sensor(text_sensor::TextSensor *content) { 
+  if (content->has_state()) {
+    ctx_text(ctx_, content->state.c_str());
+  }
+  return *this; }
+#endif
+#ifdef USE_SELECT
+CtxDrawing &CtxDrawing::sensor(select::Select *content) { 
+    if (content->has_state()) {
+    ctx_text(ctx_, content->state.c_str());
+  }
+  return *this; 
+  }
+#endif
+#ifdef USE_NUMBER
+CtxDrawing &CtxDrawing::sensor(number::Number *content, size_t precision, bool show_units) {
+  if (content->has_state()) {
+    auto unit = content->traits.get_unit_of_measurement();
+    auto format = std::string{"%."} + std::to_string(precision);
+    if (!unit.empty() && show_units) {
+      format.append(std::string{" "} + unit);
+    }
+    ctx_text(ctx_, str_sprintf(format.c_str(), content->state).c_str());
+  }
+  return *this;
+}
+#endif
+#ifdef USE_TEXT
+CtxDrawing &CtxDrawing::sensor(text::Text *content) {
+  if (content->has_state()) {
+    ctx_text(ctx_, content->state.c_str());
+  }
+  return *this;
+}
+#endif
+
 }  // namespace esphome::ctx_graphics

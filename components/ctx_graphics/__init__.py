@@ -9,25 +9,30 @@ from esphome.const import  CONF_ID,CONF_FILE, CONF_ID, CONF_LAMBDA, CONF_PATH, C
 from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, DEFAULT_GLYPHS, GFONTS_SCHEMA, LOCAL_SCHEMA, TYPE_GFONTS, TYPE_LOCAL, TYPE_WEB, WEB_FONT_SCHEMA, get_font_path, validate_file_shorthand, validate_weight_name, validate_glyphs
 from esphome.components.display import DisplayBuffer
 from esphome.core import CORE, Lambda
+from esphome.cpp_generator import LambdaExpression
 from esphome.cpp_helpers import extract_registry_entry_config
 from esphome.cpp_types import EntityBase
 from esphome.helpers import cpp_string_escape
 from esphome.util import Registry, run_external_process
 from esphome.components.image import Image_
+#from .svg.path import parse_path, Move, Line, Close, CubicBezier
+
 
 _LOGGER = logging.getLogger(__name__)
+
+
 
 DEPENDENCIES = ["display"]
 MULTI_CONF = False
 
 CONF_DISPLAY = "display"
 CONF_MAX_SCANLINE_LENGTH = "max_scanline_length"
-CONF_DRAW_COMMAND_TEMPLATE = "draw_command_template"
-CONF_DRAW_COMMAND_ARGS = "draw_command_args"
+CONF_DRAW_COMMANDS = "draw_command"
 CONF_RESOURCES = "resources"
 CONF_IMAGE = "image"
 CONF_TEST_SCREEN = "test_screen"
 CONF_SCRATCH_SIZE = "scratch_size"
+CONF_TRACE_TIMES = "trace_times"
 
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.PollingComponent)
@@ -71,6 +76,10 @@ TEXTURE_SCHEMA = cv.Schema({
     cv.Required(CONF_ID): cv.declare_id(Texture),
     cv.Required(CONF_IMAGE): cv.use_id(Image_)
 })
+
+CTX_DRAW_COMMAND_REGISTRY = Registry()
+def register_ctx_draw_command(name, type, schema, *kwargs):
+    return CTX_RESOURCE_REGISTRY.register(name, type, schema)
 
 CTX_RESOURCE_REGISTRY = Registry()
 def register_ctx_resource(name, type, schema, *kwargs):
@@ -124,11 +133,14 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
     cv.GenerateID(CONF_DISPLAY): cv.use_id(display.Display),
     cv.Optional(CONF_TEST_SCREEN): cv.boolean,
-    cv.Optional(CONF_SCRATCH_SIZE): cv.validate_bytes,
+    cv.Optional(CONF_SCRATCH_SIZE,"4k"): cv.validate_bytes,
+    cv.Optional(CONF_TRACE_TIMES): cv.boolean,
 
 }).extend(cv.polling_component_schema("5s"))
     
 async def to_code(config):
+
+    #_LOGGER.info("Path", path1)    
 
     cg.add_define("CTX_ESP",0)
     cg.add_define("CTX_TINYVG",1)
@@ -207,8 +219,24 @@ async def to_code(config):
 
     if CONF_SCRATCH_SIZE in config:
         cg.add(var.set_scratch_size(config[CONF_SCRATCH_SIZE]))
-
-
+    if CONF_TRACE_TIMES in config:
+        cg.add(var.set_trace_times(config[CONF_TRACE_TIMES]))
+    '''
+    path1 = parse_path('M140 20C73 20 20 74 20 140c0 135 136 170 228 303 88-132 229-173 229-303 0-66-54-120-120-120-48 0-90 28-109 69-19-41-60-69-108-69z')
+    for x in path1:
+        if isinstance(x, Move):
+            _LOGGER.info(f"move to {x.start.real},{x.start.imag}")
+        elif isinstance(x, Line):
+            _LOGGER.info(f"Line from {x.start.real},{x.start.imag} to {x.end.real},{x.end.imag}")
+        elif isinstance(x, Close):
+            _LOGGER.info(f"Close from {x.start.real},{x.start.imag} to {x.end.real},{x.end.imag}")
+        elif isinstance(x, CubicBezier):
+            _LOGGER.info(f"CubicBezier from {x.start.real},{x.start.imag} to {x.end.real},{x.end.imag} control1 {x.control1.real},{x.control1.imag} control2 {x.control2.real},{x.control2.imag} {x.smooth}")
+        else:
+            _LOGGER.info(f"ponnt {x}")
+    '''
+  
     formatter = await cg.process_lambda(config[CONF_LAMBDA], [(CtxDrawingRef, "ctx")], return_type=cg.void)
+
     cg.add(var.set_draw_commands(formatter))
     await cg.register_component(var, config)

@@ -4,6 +4,25 @@
 #include "esphome/components/display/display.h"
 #include "ctx.h"
 
+#ifdef USE_TEXT_SENSOR
+#include "esphome/components/text_sensor/text_sensor.h"
+#endif
+#ifdef USE_SENSOR
+#include "esphome/components/sensor/sensor.h"
+#endif
+#ifdef USE_BINARY_SENSOR
+#include "esphome/components/binary_sensor/binary_sensor.h"
+#endif
+#ifdef USE_SELECT
+#include "esphome/components/select/select.h"
+#endif
+#ifdef USE_NUMBER
+#include "esphome/components/number/number.h"
+#endif
+#ifdef USE_TEXT
+#include "esphome/components/text/text.h"
+#endif
+
 #include <vector>
 
 namespace esphome {
@@ -15,6 +34,17 @@ struct Upcaller {
   static int update_fb(Ctx *ctx, void *user_data);
 };
 
+namespace detail {
+struct timing {
+  uint32_t start;
+  uint32_t end;
+  int x;
+  int y;
+  int w;
+  int h;
+};
+}  // namespace detail
+
 class Font;
 class Texture;
 class CtxDrawing;
@@ -22,12 +52,14 @@ class CtxGraphicsComponent : public PollingComponent {
  private:
   Ctx *ctx_ = nullptr;
   display::Display *disp_ = nullptr;
-  uint8_t *scratch_;
+  std::vector<uint8_t> scratch_;
   std::function<void(CtxDrawing &)> commands_;
   std::vector<Font *> fonts_;
   std::vector<Texture *> textures_;
   bool test_screen_ = false;
   size_t scratch_size_ = 1024;
+  std::vector<detail::timing> timings_;
+  bool trace_times_ = false;
 
  public:
   CtxGraphicsComponent(/* args */);
@@ -35,42 +67,21 @@ class CtxGraphicsComponent : public PollingComponent {
   Ctx *ctx() { return ctx_; };
   void setup() override;
   void update() override;
-  void set_display(display::Display *disp) { disp_ = disp;}
+  void set_display(display::Display *disp) { disp_ = disp; }
   display::Display *display() { return disp_; }
   void set_draw_commands(std::function<void(CtxDrawing &)> &&commands) { commands_ = std::move(commands); }
   void add_resource(Texture *tx) { textures_.push_back(tx); }
   void add_resource(Font *f) { fonts_.push_back(f); }
   void set_test_screen(bool test_screen) { test_screen_ = test_screen; }
-  void set_scratch_size(size_t size) { scratch_size_ = size; }
-};
-
-
-
-template<typename T> struct CtxUnit {
-  enum class type {
-    px,
-    percent,
-    em,
-  };
-  T val_;
-  CtxUnit::type unit_;
-  CtxUnit(T val) : val_{val}, unit_{CtxUnit::type::px} {}
-  CtxUnit(T val, CtxUnit::type unit) : val_{val}, unit_{unit} {}
-
-  template<typename V, typename R> V to_value(R reference = 0) const {
-    if (unit_ == CtxUnit::type::px) {
-      return (V) val_;
-    }
-    if (unit_ == CtxUnit::type::percent) {
-      return (V)::esphome::clamp(val_, (T) 0, (T) 100) * (reference / 100.f);
-    }
-    if (unit_ == CtxUnit::type::em) {
-      return (V) val_ * 16;
+  void set_scratch_size(size_t size) { scratch_.resize(size,0); }
+  void set_trace_times(bool trace_times) { trace_times_ = trace_times; }
+  void add_time_sample(detail::timing s) {
+    if (trace_times_) {
+      timings_.push_back(s);
     }
   }
+  void report_times(uint32_t start);
 };
-using CtxFloatUnit = CtxUnit<float>;
-using CtxUint8Unit = CtxUnit<uint8_t>;
 
 class CtxDrawing {
  private:
@@ -80,22 +91,8 @@ class CtxDrawing {
   CtxDrawing(Ctx *ctx);
   ~CtxDrawing();
   CtxDrawing() = delete;
-  void operator=(const CtxDrawing&) = delete;
+  void operator=(const CtxDrawing &) = delete;
 
-  float x_pct(float x) const;
-  float y_pct(float y) const;
-
-  float em(float x) const;
-  float vh(float x) const;
-  float wh(float x) const;
-
-  /*
-     Numbers can be followed by the suffixes
-     % indicating that units of percent canvas width/height
-     @ global em / cell-size.
-     ^ is equivalent to CSS vh
-     ~ vw
-  */
   CtxDrawing &parse(const std::string &code);
 
   CtxDrawing &beginPath();
@@ -132,15 +129,32 @@ class CtxDrawing {
 
   CtxDrawing &lineTo(float x, float y);
   CtxDrawing &moveTo(float x, float y);
+  /*
+    935       case CTX_SMOOTH_TO:
+    936         {
+    941           float ax = 2 * ctx_x (ctx) - parser->pcx;  // 2 * current x - last.x
+    942           float ay = 2 * ctx_y (ctx) - parser->pcy;
+    943           ctx_curve_to (ctx, ax, ay, arg(0), arg(1), arg(2), arg(3) );
+    945           parser->pcx = arg(0);
+    946           parser->pcy = arg(1);
+    947         }
+    948         break;
+    949       case CTX_SMOOTHQ_TO:
+    950         parser->pcx = 2 * ctx_x (ctx) - parser->pcx;
+    951         parser->pcy = 2 * ctx_y (ctx) - parser->pcy;
+    952         ctx_quad_to (ctx, parser->pcx, parser->pcy, arg(0), arg(1) );
+    953         break;
+  */
   CtxDrawing &curveTo(float cx0, float cy0, float cx1, float cy1, float x, float y);
   CtxDrawing &quadTo(float cx, float cy, float x, float y);
+
   CtxDrawing &arc(float x, float y, float radius, float angle1, float angle2, int direction);
   CtxDrawing &arcTo(float x1, float y1, float x2, float y2, float radius);
-  CtxDrawing &relArcTo(float x1, float y1, float x2, float y2, float radius);
   CtxDrawing &rectangle(float x0, float y0, float w, float h);
   CtxDrawing &roundRectangle(float x0, float y0, float w, float h, float radius);
   CtxDrawing &relLineTo(float x, float y);
   CtxDrawing &relMoveTo(float x, float y);
+  CtxDrawing &relArcTo(float x1, float y1, float x2, float y2, float radius);
   CtxDrawing &relCurveTo(float x0, float y0, float x1, float y1, float x2, float y2);
   CtxDrawing &relQuadTo(float cx, float cy, float x, float y);
 
@@ -177,21 +191,27 @@ class CtxDrawing {
   CtxDrawing &text(const std::string &text);
   CtxDrawing &fillText(const std::string &text, float x, float y);
   CtxDrawing &logo(float x, float y, float dim);
+
+#ifdef USE_SENSOR
+  CtxDrawing &sensor(sensor::Sensor *content, size_t precision = 2, bool show_units = false);
+#endif
+#ifdef USE_BINARY_SENSOR
+  CtxDrawing &sensor(binary_sensor::BinarySensor *content, std::string true_string = "on",
+                     std::string false_string = "off");
+#endif
+#ifdef USE_TEXT_SENSOR
+  CtxDrawing &sensor(text_sensor::TextSensor *content);
+#endif
+#ifdef USE_SELECT
+  CtxDrawing &sensor(select::Select *content);
+#endif
+#ifdef USE_NUMBER
+  CtxDrawing &sensor(number::Number *content, size_t precision = 2, bool show_units = false);
+#endif
+#ifdef USE_TEXT
+  CtxDrawing &sensor(text::Text *content);
+#endif
 };
 
-/*
-namespace literals {
-CtxFloatUnit operator""_px(long double n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::px}; }
-CtxFloatUnit operator""_px(unsigned long long n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::px}; }
-CtxFloatUnit operator""_pct(long double n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::percent}; }
-CtxFloatUnit operator""_pct(unsigned long long n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::percent}; }
-CtxFloatUnit operator""_em(long double n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::em}; }
-CtxFloatUnit operator""_em(unsigned long long n) { return CtxFloatUnit{(float) n, CtxFloatUnit::type::em}; }
-
-CtxUint8Unit operator""_px8(unsigned long long n) { return CtxUint8Unit{(uint8_t) n, CtxUint8Unit::type::px}; }
-CtxUint8Unit operator""_pct8(unsigned long long n) { return CtxUint8Unit{(uint8_t) n, CtxUint8Unit::type::percent}; }
-CtxUint8Unit operator""_em8(unsigned long long n) { return CtxUint8Unit{(uint8_t) n, CtxUint8Unit::type::em}; }
-}  // namespace literals
-*/
 }  // namespace ctx_graphics
 }  // namespace esphome
