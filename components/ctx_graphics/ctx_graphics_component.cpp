@@ -14,7 +14,7 @@ void esphome::ctx_graphics::Upcaller::set_pixels(Ctx *ctx, void *user_data, int 
     graphics->display()->draw_pixels_at(x, y, w, h, pixels, esphome::display::COLOR_ORDER_RGB,
                                         esphome::display::COLOR_BITNESS_565, false);
   }
-  graphics->add_time_sample(detail::timing{start,millis(),x,y,w,h});
+  graphics->add_time_sample(detail::timing{start, millis(), x, y, w, h});
   ESP_LOGVV(TAG, "Finished draw callback");
 }
 
@@ -38,9 +38,8 @@ void CtxGraphicsComponent::setup() {
     flags |= CTX_FLAG_SHOW_FPS;
   }
 
-  ctx_ =
-      ctx_new_cb(disp_->get_width(), disp_->get_height(), CTX_FORMAT_RGB565, Upcaller::set_pixels, this,
-                 Upcaller::update_fb, this, scratch_.size(), (void *) scratch_.data(), flags);
+  ctx_ = ctx_new_cb(disp_->get_width(), disp_->get_height(), CTX_FORMAT_RGB565, Upcaller::set_pixels, this,
+                    Upcaller::update_fb, this, scratch_.size(), (void *) scratch_.data(), flags);
   ESP_LOGD(TAG, "New ctx_graphics...");
   for (auto *tx : textures_) {
     if (!tx->setup_texture(this)) {
@@ -79,11 +78,10 @@ void CtxGraphicsComponent::update() {
   ESP_LOGV(TAG, "Finished draw on display in %d ms", millis() - now);
 }
 
-void CtxGraphicsComponent::report_times(uint32_t start)
-{
-  ESP_LOGD(TAG, "frame draw  at %d with %d samples in %d ms",start, timings_.size(), millis() - start);
-  for(auto &s : timings_) {
-    ESP_LOGD(TAG, "start: %d, duration: %d, %d,%d - %dx%d", s.start, s.end-s.start, s.x, s.y, s.w, s.h);
+void CtxGraphicsComponent::report_times(uint32_t start) {
+  ESP_LOGD(TAG, "frame draw  at %d with %d samples in %d ms", start, timings_.size(), millis() - start);
+  for (auto &s : timings_) {
+    ESP_LOGD(TAG, "start: %d, duration: %d, %d,%d - %dx%d", s.start, s.end - s.start, s.x, s.y, s.w, s.h);
   }
   timings_.clear();
 }
@@ -391,50 +389,54 @@ CtxDrawing &CtxDrawing::logo(float x, float y, float dim) {
 }
 
 #ifdef USE_SENSOR
-CtxDrawing &CtxDrawing::sensor(sensor::Sensor *content, size_t precision, bool show_units) { 
+CtxDrawing &CtxDrawing::sensor(sensor::Sensor *content, size_t precision, bool show_units) {
   if (content->has_state()) {
     auto unit = content->get_unit_of_measurement();
-    auto format = std::string{"%."} + std::to_string(precision);
+    auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
     if (!unit.empty() && show_units) {
       format.append(std::string{" "} + unit);
     }
-    ctx_text(ctx_, str_sprintf(format.c_str(), content->state).c_str());
+    auto text = str_sprintf(format.c_str(), content->state);
+    ctx_text(ctx_, text.c_str());
   }
-  return *this; 
+  return *this;
 }
 #endif
 #ifdef USE_BINARY_SENSOR
-CtxDrawing &CtxDrawing::sensor(binary_sensor::BinarySensor *content, std::string true_string, std::string false_string) { 
+CtxDrawing &CtxDrawing::sensor(binary_sensor::BinarySensor *content, std::string true_string,
+                               std::string false_string) {
   if (content->has_state()) {
     ctx_text(ctx_, content->state ? true_string.c_str() : false_string.c_str());
   }
-  return *this; 
-  }
+  return *this;
+}
 #endif
 #ifdef USE_TEXT_SENSOR
-CtxDrawing &CtxDrawing::sensor(text_sensor::TextSensor *content) { 
+CtxDrawing &CtxDrawing::sensor(text_sensor::TextSensor *content) {
   if (content->has_state()) {
     ctx_text(ctx_, content->state.c_str());
   }
-  return *this; }
+  return *this;
+}
 #endif
 #ifdef USE_SELECT
-CtxDrawing &CtxDrawing::sensor(select::Select *content) { 
-    if (content->has_state()) {
+CtxDrawing &CtxDrawing::sensor(select::Select *content) {
+  if (content->has_state()) {
     ctx_text(ctx_, content->state.c_str());
   }
-  return *this; 
-  }
+  return *this;
+}
 #endif
 #ifdef USE_NUMBER
 CtxDrawing &CtxDrawing::sensor(number::Number *content, size_t precision, bool show_units) {
   if (content->has_state()) {
     auto unit = content->traits.get_unit_of_measurement();
-    auto format = std::string{"%."} + std::to_string(precision);
+    auto format = std::string{"%."} + std::to_string(precision) + std::string { "f" }
     if (!unit.empty() && show_units) {
       format.append(std::string{" "} + unit);
     }
-    ctx_text(ctx_, str_sprintf(format.c_str(), content->state).c_str());
+    auto text = str_sprintf(format.c_str(), content->state);
+    ctx_text(ctx_, text.c_str());
   }
   return *this;
 }
