@@ -431,7 +431,7 @@ CtxDrawing &CtxDrawing::sensor(select::Select *content) {
 CtxDrawing &CtxDrawing::sensor(number::Number *content, size_t precision, bool show_units) {
   if (content->has_state()) {
     auto unit = content->traits.get_unit_of_measurement();
-    auto format = std::string{"%."} + std::to_string(precision) + std::string { "f" }
+    auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
     if (!unit.empty() && show_units) {
       format.append(std::string{" "} + unit);
     }
