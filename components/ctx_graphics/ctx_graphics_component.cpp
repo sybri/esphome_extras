@@ -80,8 +80,10 @@ void CtxGraphicsComponent::update() {
 
 void CtxGraphicsComponent::report_times(uint32_t start) {
   ESP_LOGD(TAG, "frame draw  at %d with %d samples in %d ms", start, timings_.size(), millis() - start);
+  auto last = start;
   for (auto &s : timings_) {
-    ESP_LOGD(TAG, "start: %d, duration: %d, %d,%d - %dx%d", s.start, s.end - s.start, s.x, s.y, s.w, s.h);
+    ESP_LOGD(TAG, "start: %d, duration: %d, elapsed: %d (%d,%d - %dx%d)", s.start, s.end - s.start, s.start - last, s.x, s.y, s.w, s.h);
+    last = s.end;
   }
   timings_.clear();
 }
