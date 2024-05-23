@@ -9,11 +9,11 @@ class CtxGraphicsComponent;
 class Font {
  public:
   bool setup_font(CtxGraphicsComponent *ctx);
-  void set_id(const char* id) {id_ = id;}
+  void set_id(const std::string &id) {id_ = id;}
   void set_glyphs(const void* glyphs, size_t size) {glyphs_ = glyphs; glyph_size = size;}
 
  private:
-  const char* id_ = nullptr;
+  std::string id_;
   const void *glyphs_ = nullptr;
   size_t glyph_size = 0;
 };

@@ -10,7 +10,7 @@ bool Font::setup_font(CtxGraphicsComponent *ctx) {
     ESP_LOGE(TAG, "Ctx is not configured yet");
     return false;
   }
-  ctx_load_font_ctx(id_, glyphs_, glyph_size);
+  ctx_load_font_ctx(id_.c_str(), glyphs_, glyph_size);
   return true;
 }
 
