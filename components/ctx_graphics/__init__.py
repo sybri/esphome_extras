@@ -230,9 +230,9 @@ async def to_code(config):
     cg.add_define("CTX_COMPOSITE_O2",1)
     cg.add_define("CTX_NATIVE_GRAYA8",0)
     cg.add_define("CTX_AVOID_CLIPPED_SUBDIVISION",1)
-    cg.add_define("CTX_MAX_FONTS", resource_count(config[CONF_RESOURCES], Font))
+    cg.add_define("CTX_MAX_FONTS", resource_count(config[CONF_RESOURCES], Font) + 1)
     if resource_count(config[CONF_RESOURCES], Texture) > 0:
-        cg.add_define("CTX_MAX_TEXTURES", resource_count(config[CONF_RESOURCES], Texture))
+        cg.add_define("CTX_MAX_TEXTURES", resource_count(config[CONF_RESOURCES], Texture) + 1)
         cg.add_define("CTX_USE_IMAGE")
 
     resources =  await generate_resource_code(config)
