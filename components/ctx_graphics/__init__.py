@@ -36,7 +36,12 @@ CONF_TRACE_TIMES = "trace_times"
 CONF_SHOW_FPS = "show_fps"
 CONF_HASH_ROWS = "hash_rows"
 CONF_HASH_COLS = "hash_cols"
-
+CONF_DITHER = "enable_dither"
+CONF_BLENDING_AND_COMPOSITING = "enable_blending_and_compositing"
+CONF_PROTOCOL_U8_COLOR = "enable_u8_color"
+CONF_COMPOSITING_GROUPS = "enable_compositing_groups"
+CONF_RASTERIZER_AA = "rasterizer_aa"
+CONF_ALWAYS_USE_NEAREST_FOR_SCALE1 = "always_use_nearest_for_scale1"
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.PollingComponent)
 Font = ctx_graphics_ns.class_("Font")
@@ -140,39 +145,59 @@ CONFIG_SCHEMA = cv.Schema({
     cv.Optional(CONF_TRACE_TIMES): cv.boolean,
     cv.Optional(CONF_SHOW_FPS): cv.boolean,
     cv.Optional(CONF_HASH_COLS,5): cv.int_range(min=1,max=10),
-    cv.Optional(CONF_HASH_ROWS,5): cv.int_range(min=1,max=10)
-    
+    cv.Optional(CONF_HASH_ROWS,5): cv.int_range(min=1,max=10),
+    cv.Optional(CONF_RASTERIZER_AA,3): cv.one_of(3,5,15),
+    cv.Optional(CONF_DITHER): cv.boolean,
+    cv.Optional(CONF_PROTOCOL_U8_COLOR): cv.boolean,
+    cv.Optional(CONF_BLENDING_AND_COMPOSITING): cv.boolean,
+    cv.Optional(CONF_COMPOSITING_GROUPS): cv.boolean,
+    cv.Optional(CONF_ALWAYS_USE_NEAREST_FOR_SCALE1): cv.boolean,
 
 }).extend(cv.polling_component_schema("5s"))
     
 async def to_code(config):
 
     #_LOGGER.info("Path", path1)    
+    def maybe_enable(setting, flag, default_value = None):
+        if setting in config:
+            if config[setting] == True:
+                cg.add_define(flag,1)
+            else:
+                cg.add_define(flag,0)
+        elif default_value != None:
+            cg.add_define(flag, default_value)
 
-    cg.add_define("CTX_ESP",1)
+    maybe_enable(CONF_DITHER, "CTX_DITHER", 1)
+    maybe_enable(CONF_PROTOCOL_U8_COLOR, "CTX_PROTOCOL_U8_COLOR", 1)
+    maybe_enable(CONF_BLENDING_AND_COMPOSITING, "CTX_BLENDING_AND_COMPOSITING", 1)
+    maybe_enable(CONF_COMPOSITING_GROUPS, "CTX_COMPOSITING_GROUPS", 0)
+    maybe_enable(CONF_ALWAYS_USE_NEAREST_FOR_SCALE1,"CTX_ALWAYS_USE_NEAREST_FOR_SCALE1",1)
+
+    if CORE.is_esp32 == True:
+        cg.add_define("CTX_ESP",1)
+    else:
+        cg.add_define("CTX_ESP",0)
+    if CORE.is_rp2040 == True:
+        cg.add_define("CTX_PICO",1)
+    else:
+        cg.add_define("CTX_PICO",0)
+
     cg.add_define("CTX_TINYVG",1)
     cg.add_define("CTX_VT",0)
     cg.add_define("CTX_PTY",0)
     cg.add_define("CTX_THREAD",1)
     cg.add_define("CTX_HASH_COLS",config[CONF_HASH_COLS])
     cg.add_define("CTX_HASH_ROWS",config[CONF_HASH_ROWS])
-    cg.add_define("CTX_DITHER",1)
     cg.add_define("CTX_PARSER",1)
-    cg.add_define("CTX_FORMATTER",1)
-    cg.add_define("CTX_PROTOCOL_U8_COLOR",1)
     cg.add_define("CTX_LIMIT_FORMATS",1)
     cg.add_define("CTX_32BIT_SEGMENTS",0)
     cg.add_define("CTX_RASTERIZER",1)
-    cg.add_define("CTX_RASTERIZER_AA",3)
+    cg.add_define("CTX_RASTERIZER_AA",config[CONF_RASTERIZER_AA])
     cg.add_define("CTX_ENABLE_GRAY1",1)
     cg.add_define("CTX_ENABLE_GRAY2",1)
     cg.add_define("CTX_ENABLE_GRAY4",1)
-    cg.add_define("CTX_ENABLE_GRAY8",1)
-    cg.add_define("CTX_ENABLE_RGB332",0)
     cg.add_define("CTX_ENABLE_RGB565",1)
     cg.add_define("CTX_ENABLE_RGB565_BYTESWAPPED",1)
-    cg.add_define("CTX_COMPOSITING_GROUPS",0)
-    cg.add_define("CTX_ALWAYS_USE_NEAREST_FOR_SCALE1",1)
     cg.add_define("CTX_EVENTS",0) # dont use events from itk
     cg.add_define("CTX_FORCE_INLINES",1)
     cg.add_define("CTX_THREADS",0)
@@ -200,8 +225,7 @@ async def to_code(config):
     cg.add_define("CTX_MAX_CBS",8) 
     cg.add_define("CTX_MAX_LISTEN_FDS",1)
     cg.add_define("CTX_TERMINAL_EVENTS",0)
-    cg.add_define("CTX_FRAGMENT_SPECIALIZE",1)       
-    cg.add_define("CTX_BLENDING_AND_COMPOSITING",0) 
+    cg.add_define("CTX_FRAGMENT_SPECIALIZE",1)
     cg.add_define("CTX_GSTATE_PROTECT",1)
     cg.add_define("CTX_COMPOSITE_O2",1)
     cg.add_define("CTX_NATIVE_GRAYA8",0)
