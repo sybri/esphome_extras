@@ -4,8 +4,10 @@ import io
 import logging
 import re
 import shlex
+from typing import Optional
 from esphome import external_files
 from esphome.components import display, color, text, text_sensor, image, text_sensor, sensor, binary_sensor, select, number
+from esphome.components.sht4x.sensor import CONF_PRECISION
 from esphome.config import Config
 import esphome.config_validation as cv
 import esphome.codegen as cg
@@ -160,8 +162,69 @@ async def makeLambdaCode(config,typeid):
 @ctx.register_ctx_draw_command(CONF_SVG_FILE, svg.SvgFile, svg.SVG_IMAGE_SCHEMA)
 async def makeSvgDrawing(config, typeid):
     commands = await svg.generate_draw_commands(config)
-    
     return await cg.process_lambda(commands, [(ctx.CtxDrawingRef, "it")], return_type=cg.void)
+
+CtxSensor = ctx_graphics_ns.class_("Sensor")
+SENSOR_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(sensor.Sensor),
+    cv.Optional(CONF_PRECISION, 2): cv.positive_int,
+    cv.Optional("show_units", True): cv.boolean
+})
+@ctx.register_ctx_draw_command("sensor", CtxSensor, SENSOR_SCHEMA)
+async def makeSensor(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return cg.StructInitializer(typeid.type, ("content",s), ("precision", config[CONF_PRECISION]), ("show_units", config["show_units"]))
+
+CtxBinarySensor = ctx_graphics_ns.class_("BinarySensor")
+BINARY_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(binary_sensor.BinarySensor),
+    cv.Optional("true_string", "on"): cv.string_strict,
+    cv.Optional("false_string", "off"): cv.string_strict
+})
+@ctx.register_ctx_draw_command("binary_sensor", CtxSensor, BINARY_SCHEMA)
+async def makeBinarySensor(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return cg.StructInitializer(typeid.type, ("content",s), ("true_string", config["true_string"]), ("false_string", config["false_string"]))
+
+CtxTextSensor = ctx_graphics_ns.class_("TextSensor")
+TEXT_SENSOR_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(text_sensor.TextSensor),
+})
+@ctx.register_ctx_draw_command("test_sensor", CtxSensor, TEXT_SENSOR_SCHEMA)
+async def makeTextSensor(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return cg.StructInitializer(typeid.type, ("content",s))
+
+CtxSelect = ctx_graphics_ns.class_("Select")
+SELECT_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(select.Select),
+})
+@ctx.register_ctx_draw_command("select", CtxSelect, SELECT_SCHEMA)
+async def makeSelectSensor(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return cg.StructInitializer(typeid.type, ("content",s))
+
+
+CtxNumber = ctx_graphics_ns.class_("Number")
+NUMBER_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(number.Number),
+    cv.Optional(CONF_PRECISION, 2): cv.positive_int,
+    cv.Optional("show_units", True): cv.boolean
+})
+@ctx.register_ctx_draw_command("number", CtxNumber, NUMBER_SCHEMA)
+async def makeNumber(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return cg.StructInitializer(typeid.type, ("content",s), ("precision", config[CONF_PRECISION]), ("show_units", config["show_units"]))
+
+CtxTextValue = ctx_graphics_ns.class_("TextValue")
+TEXT_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(text.Text),
+})
+@ctx.register_ctx_draw_command("text_value", CtxTextValue, TEXT_SCHEMA)
+async def makeTextValue(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return cg.StructInitializer(typeid.type, ("content",s))
+
 
 
 CONFIG_SCHEMA = cv.Schema({

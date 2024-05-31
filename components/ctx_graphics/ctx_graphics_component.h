@@ -71,9 +71,8 @@ class CtxGraphicsComponent : public PollingComponent {
   void update() override;
   void set_display(display::Display *disp) { disp_ = disp; }
   display::Display *display() { return disp_; }
-  void set_draw_commands(std::initializer_list<std::function<void(CtxDrawing &)>> commands)
-  {
-        commands_ =  std::vector<std::function<void(CtxDrawing &)>>(commands.begin(), commands.end());
+  void set_draw_commands(std::initializer_list<std::function<void(CtxDrawing &)>> commands) {
+    commands_ = std::vector<std::function<void(CtxDrawing &)>>(commands.begin(), commands.end());
   }
   void add_resource(TextureResource *tx) { textures_.push_back(tx); }
   void add_resource(FontResource *f) { fonts_.push_back(f); }
@@ -89,122 +88,95 @@ class CtxGraphicsComponent : public PollingComponent {
   void report_times(uint32_t start);
 };
 
-/*
-class CtxDrawing {
- private:
-  Ctx *ctx_ = nullptr;
-  float prev_x_ = 0.f;
-  float prev_y_ = 0.f;
-
- public:
-  CtxDrawing(Ctx *ctx);
-  ~CtxDrawing();
-  CtxDrawing() = delete;
-  void operator=(const CtxDrawing &) = delete;
-
-  CtxDrawing &parse(const std::string &code);
-
-  CtxDrawing &beginPath();
-  CtxDrawing &closePath();
-
-  CtxDrawing &save();
-  CtxDrawing &restore();
-
-  CtxDrawing &startGroup();
-  CtxDrawing &endGroup();
-
-  CtxDrawing &blendMode(CtxBlend mode);
-  CtxDrawing &compositingMode(CtxCompositingMode mode);
-  CtxDrawing &fillRule(CtxFillRule fill_rule);
-  CtxDrawing &lineCap(CtxLineCap cap);
-  CtxDrawing &lineJoin(CtxLineJoin join);
-
-  CtxDrawing &clip();
-  CtxDrawing &fill();
-  CtxDrawing &stroke();
-  CtxDrawing &paint();
-
-  CtxDrawing &miterLimit(float limit);
-  CtxDrawing &lineWidth(float x);
-  CtxDrawing &lineDashOffset(float line_dash);
-  CtxDrawing &lineDash(std::vector<float> dashes);
-  CtxDrawing &fontSize(float x);
-  CtxDrawing &font(const std::string &font);
-  CtxDrawing &shadowRgba(const Color &c, float alpha = 1.f);
-  CtxDrawing &shadowBlur(float stddev_x_2);
-  CtxDrawing &shadowOffsetX(float x);
-  CtxDrawing &shadowOffsetY(float y);
-  CtxDrawing &globalAlpha(float global_alpha);
-
-  CtxDrawing &lineTo(float x, float y);
-  CtxDrawing &moveTo(float x, float y);
-  CtxDrawing &curveTo(float cx0, float cy0, float cx1, float cy1, float x, float y, bool smooth = false);
-  CtxDrawing &quadTo(float cx, float cy, float x, float y, bool smooth = false);
-
-  CtxDrawing &arc(float x, float y, float radius, float angle1, float angle2, int direction);
-  CtxDrawing &arcTo(float x1, float y1, float x2, float y2, float radius);
-  CtxDrawing &rectangle(float x0, float y0, float w, float h);
-  CtxDrawing &roundRectangle(float x0, float y0, float w, float h, float radius);
-  CtxDrawing &relLineTo(float x, float y);
-  CtxDrawing &relMoveTo(float x, float y);
-  CtxDrawing &relArcTo(float x1, float y1, float x2, float y2, float radius);
-  CtxDrawing &relCurveTo(float x0, float y0, float x1, float y1, float x2, float y2, bool smooth = false);
-  CtxDrawing &relQuadTo(float cx, float cy, float x, float y, bool smooth = false);
-
-  CtxDrawing &preserve();
-  CtxDrawing &identity();
-  CtxDrawing &scale(float x, float y);
-  CtxDrawing &translate(float x, float y);
-  CtxDrawing &rotate(float x);
-  CtxDrawing &applyTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
-  CtxDrawing &setTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
-  CtxDrawing &sourceTransform(float a, float b, float c, float d, float e, float f, float g, float h, float i);
-  CtxDrawing &setPixel(uint16_t x, uint16_t y, const Color &c, float a = 1.f);
-
-  CtxDrawing &strokeSource();
-  CtxDrawing &rgbaStroke(const Color &c, float a = 1.0f);
-  CtxDrawing &grayStroke(float gray);
-  CtxDrawing &rgba(const Color &c, float a = 1.f);
-  CtxDrawing &gray(float gray);
-  CtxDrawing &drgba(float r, float g, float b, float a);
-
-  CtxDrawing &linearGradient(float x0, float y0, float x1, float y1);
-  CtxDrawing &radialGradient(float x0, float y0, float r0, float x1, float y1, float r1);
-  CtxDrawing &conicGradient(float cx, float cy, float start_angle, float cycles);
-  CtxDrawing &gradientAddStop(float pos, const Color &c, float a = 1.f);
-
-  CtxDrawing &texture(const std::string &eid, float x, float y);
-  CtxDrawing &drawTexture(const std::string &eid, float x, float y, float w, float h);
-  CtxDrawing &drawTextureClipped(const std::string &eid, float x, float y, float w, float h, float sx, float sy,
-                                 float swidth, float sheight);
-
-  CtxDrawing &textAlign(CtxTextAlign align);
-  CtxDrawing &textBaseline(CtxTextBaseline baseline);
-  CtxDrawing &textDirection(CtxTextDirection direction);
-  CtxDrawing &text(const std::string &text);
-  CtxDrawing &fillText(const std::string &text, float x, float y);
-  CtxDrawing &logo(float x, float y, float dim);
-
 #ifdef USE_SENSOR
-  CtxDrawing &sensor(sensor::Sensor *content, size_t precision = 2, bool show_units = false);
+struct Sensor {
+  sensor::Sensor *content;
+  size_t precision;
+  bool show_units;
+  operator std::function<void(CtxDrawing &dr)>() const {
+    return [this](CtxDrawing &dr) {
+      if (content->has_state()) {
+        auto unit = content->get_unit_of_measurement();
+        auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
+        if (!unit.empty() && show_units) {
+          format.append(std::string{" "} + unit);
+        }
+        dr.text(str_sprintf(format.c_str(), content->state));
+      }
+    };
+  }
+};
 #endif
+
 #ifdef USE_BINARY_SENSOR
-  CtxDrawing &sensor(binary_sensor::BinarySensor *content, std::string true_string = "on",
-                     std::string false_string = "off");
+struct BinarySensor {
+  binary_sensor::BinarySensor *content;
+  std::string true_string;
+  std::string false_string;
+  operator std::function<void(CtxDrawing &dr)>() const {
+    return [this](CtxDrawing &dr) {
+      if (content->has_state()) {
+        dr.text(ctx_, content->state ? true_string.c_str() : false_string.c_str());
+      }
+    };
+  }
+};
 #endif
+
 #ifdef USE_TEXT_SENSOR
-  CtxDrawing &sensor(text_sensor::TextSensor *content);
+struct TextSensor {
+  text_sensor::TextSensor *content;
+  operator std::function<void(CtxDrawing &dr)>() const {
+    return [this](CtxDrawing &dr) {
+      if (content->has_state()) {
+        dr.text(ctx_, content->state.c_str());
+      }
+    };
+  }
+};
 #endif
 #ifdef USE_SELECT
-  CtxDrawing &sensor(select::Select *content);
+struct Select {
+  select::Select *content;
+  operator std::function<void(CtxDrawing &dr)>() const {
+    return [this](CtxDrawing &dr) {
+      if (content->has_state()) {
+        dr.text(ctx_, content->state.c_str());
+      }
+    };
+  }
+};
 #endif
 #ifdef USE_NUMBER
-  CtxDrawing &sensor(number::Number *content, size_t precision = 2, bool show_units = false);
+struct Number {
+  number::Number;
+  size_t precision;
+  bool show_units;
+  operator std::function<void(CtxDrawing &dr)>() const {
+    return [this](CtxDrawing &dr) {
+      if (content->has_state()) {
+        auto unit = content->get_unit_of_measurement();
+        auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
+        if (!unit.empty() && show_units) {
+          format.append(std::string{" "} + unit);
+        }
+        dr.text(str_sprintf(format.c_str(), content->state));
+      }
+    };
+  }
+};
 #endif
 #ifdef USE_TEXT
-  CtxDrawing &sensor(text::Text *content);
-#endif
+struct TextValue {
+  text::Text *content;
+  operator std::function<void(CtxDrawing &dr)>() const {
+    return [this](CtxDrawing &dr) {
+      if (content->has_state()) {
+        dr.text(ctx_, content->state.c_str());
+      }
+    };
+  }
 };
-*/
+#endif
 }  // namespace ctx_graphics
 }  // namespace esphome
