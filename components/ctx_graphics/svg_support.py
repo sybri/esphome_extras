@@ -7,7 +7,7 @@ from esphome.components.font import TYPE_WEB
 from esphome.components.image import FILE_SCHEMA, IMAGE_TYPE, LOCAL_SCHEMA, MDI_SCHEMA, SOURCE_LOCAL, SOURCE_MDI, SOURCE_WEB, WEB_SCHEMA, _compute_local_icon_path, _compute_local_image_path
 import esphome.config_validation as cv
 import esphome.codegen as cg
-from esphome.const import CONF_FILE, CONF_PATH, CONF_SOURCE, CONF_TYPE, CONF_URL, TYPE_LOCAL
+from esphome.const import CONF_FILE, CONF_HEIGHT, CONF_PATH, CONF_SOURCE, CONF_TYPE, CONF_URL, CONF_WIDTH, TYPE_LOCAL
 from esphome.core import CORE, Lambda
 from esphome.cpp_generator import LambdaExpression
 from . import svgelements as vg
@@ -22,6 +22,9 @@ SvgFile = ctx_graphics_ns.class_("SvgFile")
 SVG_IMAGE_SCHEMA = cv.Schema(
     cv.All({
             cv.Required(CONF_FILE): FILE_SCHEMA,
+            cv.Optional(CONF_HEIGHT): cv.positive_not_null_int,
+            cv.Optional(CONF_WIDTH): cv.positive_not_null_int,
+            
         },
     )
 )
@@ -118,29 +121,28 @@ def process_svg(root: vg.SVG):
                 else:
                     lines.append(f"it.text(\"{element.text}\")")
             elif isinstance(element, vg.Rect):
-                # rect
-                pass
+                _LOGGER.warning(f"vg element {type(element)}")
+                
             elif isinstance(element, vg.Ellipse):
-                # ellipse
-                pass
+                _LOGGER.warning(f"vg element {type(element)}")
+
             elif isinstance(element, vg.Circle):
-                # ellipse
-                pass
+                _LOGGER.warning(f"vg element {type(element)}")
+
             elif isinstance(element, vg.SimpleLine):
-                # rect
-                pass
+                _LOGGER.warning(f"vg element {type(element)}")
+
             elif isinstance(element, vg.Polyline):
-                # ellipse
-                pass
+                _LOGGER.warning(f"vg element {type(element)}")
+
             elif isinstance(element, vg.Polygon):
-                # ellipse
-                pass
+                _LOGGER.warning(f"vg element {type(element)}")
             elif isinstance(element, vg.ClipPath):
-                # ellipse
-                pass
+                _LOGGER.warning(f"vg element {type(element)}")
+
             elif isinstance(element, vg.Pattern):
-                # ellipse
-                pass
+                _LOGGER.warning(f"vg element {type(element)}")
+
             elif isinstance(element, vg.Path):
                 process_path(element)
 
@@ -162,7 +164,15 @@ def process_svg(root: vg.SVG):
 
 async def generate_draw_commands(config):
     conf_file = config[CONF_FILE]
-    statements = []
+    if CONF_HEIGHT in config:
+        height = config[CONF_HEIGHT]
+    else:
+        height = None
+    if CONF_WIDTH in config:
+        width = config[CONF_WIDTH]
+    else:
+        width = None
+        
     if conf_file[CONF_SOURCE] == SOURCE_LOCAL:
         path = CORE.relative_config_path(conf_file[CONF_PATH])
 
@@ -174,7 +184,7 @@ async def generate_draw_commands(config):
 
     try:
         with open(path, "rb") as f:
-             svg: vg.SVG = vg.SVG.parse(f,on_error="raise")
+             svg: vg.SVG = vg.SVG.parse(f,on_error="raise",width=width, height=height)
     except Exception as e:
         raise core.EsphomeError(f"Could not load image file {path}: {e}")
     return process_svg(svg)
