@@ -27,16 +27,13 @@ A wrapper around creating UI elements that interact with sensors or other resour
 
 [Full README here](components/ui_components/README.md)
 
-## Testing Locally
+## Testing Locally Docker
 
-inside code-server
-
-```shell
-$ docker run --rm --volumes-from codeserver_code_1  -it esphome/esphome compile  <path>/esphome_extras/gui_components.yaml
-```
-
-desktop
+From the esphome root directory run: 
 
 ```shell
-$ docker run --rm -v${PWD}:/esphome_extras  -it esphome/esphome compile  /esphome_extras/gui_components.yaml
+$ docker run --rm -v${PWD}/esphome_extras:/esphome_extras  -it esphome/esphome compile  /esphome_extras/${TEST}.yaml
 ```
+
+## Testing Locally VSCode
+

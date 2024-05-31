@@ -3,6 +3,7 @@
 #include "esphome/core/color.h"
 #include "esphome/components/display/display.h"
 #include "ctx.h"
+#include "ctx_drawing.h"
 
 #ifdef USE_TEXT_SENSOR
 #include "esphome/components/text_sensor/text_sensor.h"
@@ -45,17 +46,17 @@ struct timing {
 };
 }  // namespace detail
 
-class Font;
-class Texture;
+class FontResource;
+class TextureResource;
 class CtxDrawing;
 class CtxGraphicsComponent : public PollingComponent {
  private:
   Ctx *ctx_ = nullptr;
   display::Display *disp_ = nullptr;
   std::vector<uint8_t> scratch_;
-  std::function<void(CtxDrawing &)> commands_;
-  std::vector<Font *> fonts_;
-  std::vector<Texture *> textures_;
+  std::vector<std::function<void(CtxDrawing &)>> commands_;
+  std::vector<FontResource *> fonts_;
+  std::vector<TextureResource *> textures_;
   bool test_screen_ = false;
   size_t scratch_size_ = 1024;
   std::vector<detail::timing> timings_;
@@ -70,13 +71,16 @@ class CtxGraphicsComponent : public PollingComponent {
   void update() override;
   void set_display(display::Display *disp) { disp_ = disp; }
   display::Display *display() { return disp_; }
-  void set_draw_commands(std::function<void(CtxDrawing &)> &&commands) { commands_ = std::move(commands); }
-  void add_resource(Texture *tx) { textures_.push_back(tx); }
-  void add_resource(Font *f) { fonts_.push_back(f); }
+  void set_draw_commands(std::initializer_list<std::function<void(CtxDrawing &)>> commands)
+  {
+        commands_ =  std::vector<std::function<void(CtxDrawing &)>>(commands.begin(), commands.end());
+  }
+  void add_resource(TextureResource *tx) { textures_.push_back(tx); }
+  void add_resource(FontResource *f) { fonts_.push_back(f); }
   void set_test_screen(bool test_screen) { test_screen_ = test_screen; }
-  void set_scratch_size(size_t size) { scratch_.resize(size,0); }
+  void set_scratch_size(size_t size) { scratch_.resize(size, 0); }
   void set_trace_times(bool trace_times) { trace_times_ = trace_times; }
-  void set_show_fps(bool fps) { show_fps_ = fps;}
+  void set_show_fps(bool fps) { show_fps_ = fps; }
   void add_time_sample(detail::timing s) {
     if (trace_times_) {
       timings_.push_back(s);
@@ -85,9 +89,12 @@ class CtxGraphicsComponent : public PollingComponent {
   void report_times(uint32_t start);
 };
 
+/*
 class CtxDrawing {
  private:
   Ctx *ctx_ = nullptr;
+  float prev_x_ = 0.f;
+  float prev_y_ = 0.f;
 
  public:
   CtxDrawing(Ctx *ctx);
@@ -131,24 +138,8 @@ class CtxDrawing {
 
   CtxDrawing &lineTo(float x, float y);
   CtxDrawing &moveTo(float x, float y);
-  /*
-    935       case CTX_SMOOTH_TO:
-    936         {
-    941           float ax = 2 * ctx_x (ctx) - parser->pcx;  // 2 * current x - last.x
-    942           float ay = 2 * ctx_y (ctx) - parser->pcy;
-    943           ctx_curve_to (ctx, ax, ay, arg(0), arg(1), arg(2), arg(3) );
-    945           parser->pcx = arg(0);
-    946           parser->pcy = arg(1);
-    947         }
-    948         break;
-    949       case CTX_SMOOTHQ_TO:
-    950         parser->pcx = 2 * ctx_x (ctx) - parser->pcx;
-    951         parser->pcy = 2 * ctx_y (ctx) - parser->pcy;
-    952         ctx_quad_to (ctx, parser->pcx, parser->pcy, arg(0), arg(1) );
-    953         break;
-  */
-  CtxDrawing &curveTo(float cx0, float cy0, float cx1, float cy1, float x, float y);
-  CtxDrawing &quadTo(float cx, float cy, float x, float y);
+  CtxDrawing &curveTo(float cx0, float cy0, float cx1, float cy1, float x, float y, bool smooth = false);
+  CtxDrawing &quadTo(float cx, float cy, float x, float y, bool smooth = false);
 
   CtxDrawing &arc(float x, float y, float radius, float angle1, float angle2, int direction);
   CtxDrawing &arcTo(float x1, float y1, float x2, float y2, float radius);
@@ -157,8 +148,8 @@ class CtxDrawing {
   CtxDrawing &relLineTo(float x, float y);
   CtxDrawing &relMoveTo(float x, float y);
   CtxDrawing &relArcTo(float x1, float y1, float x2, float y2, float radius);
-  CtxDrawing &relCurveTo(float x0, float y0, float x1, float y1, float x2, float y2);
-  CtxDrawing &relQuadTo(float cx, float cy, float x, float y);
+  CtxDrawing &relCurveTo(float x0, float y0, float x1, float y1, float x2, float y2, bool smooth = false);
+  CtxDrawing &relQuadTo(float cx, float cy, float x, float y, bool smooth = false);
 
   CtxDrawing &preserve();
   CtxDrawing &identity();
@@ -214,6 +205,6 @@ class CtxDrawing {
   CtxDrawing &sensor(text::Text *content);
 #endif
 };
-
+*/
 }  // namespace ctx_graphics
 }  // namespace esphome

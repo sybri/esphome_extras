@@ -8,7 +8,7 @@
 static const char *TAG = "ctx_texture";
 
 namespace esphome::ctx_graphics {
-bool Texture::setup_texture(CtxGraphicsComponent *ctx) {
+bool TextureResource::setup_texture(CtxGraphicsComponent *ctx) {
   ESP_LOGCONFIG(TAG, "Setting up textures...");
   if (ctx->ctx() == nullptr) {
     ESP_LOGE(TAG, "Ctx is not configured yet");
@@ -43,7 +43,7 @@ bool Texture::setup_texture(CtxGraphicsComponent *ctx) {
 
 #else
 namespace esphome::ctx_graphics {
-bool Texture::setup_texture(CtxGraphicsComponent *ctx) { return false; }
+bool TextureResource::setup_texture(CtxGraphicsComponent *ctx) { return false; }
 }  // namespace esphome::ctx_graphics
 
 #endif

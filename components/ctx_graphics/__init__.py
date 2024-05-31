@@ -1,6 +1,10 @@
+import hashlib
 import importlib
+import io
 import logging
+import re
 import shlex
+from esphome import external_files
 from esphome.components import display, color, text, text_sensor, image, text_sensor, sensor, binary_sensor, select, number
 from esphome.config import Config
 import esphome.config_validation as cv
@@ -9,13 +13,15 @@ from esphome.const import  CONF_ID,CONF_FILE, CONF_ID, CONF_LAMBDA, CONF_PATH, C
 from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, DEFAULT_GLYPHS, GFONTS_SCHEMA, LOCAL_SCHEMA, TYPE_GFONTS, TYPE_LOCAL, TYPE_WEB, WEB_FONT_SCHEMA, get_font_path, validate_file_shorthand, validate_weight_name, validate_glyphs
 from esphome.components.display import DisplayBuffer
 from esphome.core import CORE, Lambda
-from esphome.cpp_generator import LambdaExpression
+from esphome.cpp_generator import ArrayInitializer, LambdaExpression, MockObj, StructInitializer
 from esphome.cpp_helpers import extract_registry_entry_config
 from esphome.cpp_types import EntityBase
-from esphome.helpers import cpp_string_escape
+from esphome.helpers import cpp_string_escape, snake_case
 from esphome.util import Registry, run_external_process
 from esphome.components.image import Image_
-#from .svg.path import parse_path, Move, Line, Close, CubicBezier
+from . import ctx_schema as ctx
+from . import svg_support as svg
+
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -27,7 +33,7 @@ MULTI_CONF = False
 
 CONF_DISPLAY = "display"
 CONF_MAX_SCANLINE_LENGTH = "max_scanline_length"
-CONF_DRAW_COMMANDS = "draw_command"
+CONF_SVG_FILE = "svg_file"
 CONF_RESOURCES = "resources"
 CONF_IMAGE = "image"
 CONF_TEST_SCREEN = "test_screen"
@@ -42,12 +48,12 @@ CONF_PROTOCOL_U8_COLOR = "enable_u8_color"
 CONF_COMPOSITING_GROUPS = "enable_compositing_groups"
 CONF_RASTERIZER_AA = "rasterizer_aa"
 CONF_ALWAYS_USE_NEAREST_FOR_SCALE1 = "always_use_nearest_for_scale1"
+CONF_URL = "url"
+
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 CtxGraphicsComponent = ctx_graphics_ns.class_("CtxGraphicsComponent", cg.PollingComponent)
-Font = ctx_graphics_ns.class_("Font")
-Texture = ctx_graphics_ns.class_("Texture")
-CtxDrawing = ctx_graphics_ns.class_("CtxDrawing")
-CtxDrawingRef = CtxDrawing.operator("ref")
+FontResource = ctx_graphics_ns.class_("FontResource")
+TextureResource = ctx_graphics_ns.class_("TextureResource")
 
 TYPED_FILE_SCHEMA = cv.typed_schema({
         TYPE_LOCAL: LOCAL_SCHEMA,
@@ -64,16 +70,21 @@ def get_font_local_path(file):
         ftype = file[CONF_TYPE]
         if ftype == TYPE_LOCAL:
             return CORE.relative_config_path(file[CONF_PATH])
-        elif ftype in (TYPE_GFONTS, TYPE_WEB):
+        elif ftype in (TYPE_WEB, TYPE_GFONTS):
             return get_font_path(file, ftype)
         else:
             raise cv.Invalid(f"Could not load font: unknown type: {ftype}")
-        
+
+
+def camel_to_snake(name):
+    name = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
+    return re.sub('([a-z0-9])([A-Z])', r'\1_\2', name).lower()
+      
 
 FILE_SCHEMA = cv.All(_file_schema)
 
 FONT_SCHEMA = cv.Schema({
-    cv.Required(CONF_ID): cv.declare_id(Font),
+    cv.Required(CONF_ID): cv.declare_id(FontResource),
     cv.Optional(CONF_WEIGHT, default="regular"): cv.Any(cv.int_, validate_weight_name),
     cv.Optional(CONF_ITALIC, default=False): cv.boolean,
     cv.Optional(CONF_GLYPHS, default=DEFAULT_GLYPHS): validate_glyphs,
@@ -81,13 +92,19 @@ FONT_SCHEMA = cv.Schema({
 })
 
 TEXTURE_SCHEMA = cv.Schema({
-    cv.Required(CONF_ID): cv.declare_id(Texture),
+    cv.Required(CONF_ID): cv.declare_id(TextureResource),
     cv.Required(CONF_IMAGE): cv.use_id(Image_)
 })
 
-CTX_DRAW_COMMAND_REGISTRY = Registry()
-def register_ctx_draw_command(name, type, schema, *kwargs):
-    return CTX_RESOURCE_REGISTRY.register(name, type, schema)
+def requires_argument_list(args):
+    def validate(value):
+        if len(args) != len(value):
+            raise cv.Invalid(f"Wrong numbr of arguments {len(args)} found, wanted {len(value)}")
+        for idx, arg in enumerate(args):
+            arg(value[idx])
+        return value
+
+    return validate
 
 CTX_RESOURCE_REGISTRY = Registry()
 def register_ctx_resource(name, type, schema, *kwargs):
@@ -95,31 +112,10 @@ def register_ctx_resource(name, type, schema, *kwargs):
     _LOGGER.debug(f"Register {name}")
     return CTX_RESOURCE_REGISTRY.register(name, type, schema)
 
-@register_ctx_resource("font", Font, FONT_SCHEMA)
-async def generate_font_code(config, type_id):
-    _LOGGER.info(f"res f{importlib.resources.files(__package__)}")
-    var = cg.new_Pvariable(type_id)
-    path = get_font_local_path(config[CONF_FILE])
-    
-    escaped_glyphs = shlex.quote("".join(config[CONF_GLYPHS]))
-
-    code = run_external_process(f"{importlib.resources.files(__package__)}/ctx-fontdef", str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
-    cg.add(cg.RawExpression(code))
-    cg.add(var.set_id(cg.RawExpression(f"\"{config[CONF_ID]}\"")))
-    cg.add(var.set_glyphs(cg.RawExpression(f"&ctx_font_{config[CONF_ID]}, sizeof(ctx_font_{config[CONF_ID]})")))
-
-    return var
-
-@register_ctx_resource("texture", Texture, TEXTURE_SCHEMA)
-async def generate_texture_code(config, type_id):
-    var = cg.new_Pvariable(type_id)
-    img = await cg.get_variable(config[CONF_IMAGE])
-    cg.add(var.set_image(img))
-    return var
 
 def resourse_types(config, mock_type):
     cells = [d[CONF_TYPE_ID].type.inherits_from(mock_type) for d in config]
-    _LOGGER.info(cells)
+    #_LOGGER.info(cells)
     return cells
 
 def resource_count(config, mock_type):
@@ -134,12 +130,46 @@ async def generate_resource_code(config):
 
 validate_resources = cv.validate_registry_entry(CONF_RESOURCES, CTX_RESOURCE_REGISTRY)
 
+
+@register_ctx_resource("font", FontResource, FONT_SCHEMA)
+async def generate_font_code(config, type_id):
+    _LOGGER.info(f"res f{importlib.resources.files(__package__)}")
+    var = cg.new_Pvariable(type_id)
+    path = get_font_local_path(config[CONF_FILE])
+    
+    escaped_glyphs = shlex.quote("".join(config[CONF_GLYPHS]))
+
+    code = run_external_process(f"{importlib.resources.files(__package__)}/ctx-fontdef", str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
+    cg.add(cg.RawExpression(code))
+    cg.add(var.set_id(cg.RawExpression(f"\"{config[CONF_ID]}\"")))
+    cg.add(var.set_glyphs(cg.RawExpression(f"&ctx_font_{config[CONF_ID]}, sizeof(ctx_font_{config[CONF_ID]})")))
+
+    return var
+
+@register_ctx_resource("texture", TextureResource, TEXTURE_SCHEMA)
+async def generate_texture_code(config, type_id):
+    var = cg.new_Pvariable(type_id)
+    img = await cg.get_variable(config[CONF_IMAGE])
+    cg.add(var.set_image(img))
+    return var
+
+@ctx.register_ctx_draw_command(CONF_LAMBDA, LambdaExpression, cv.lambda_)
+async def makeLambdaCode(config,typeid):
+    return await cg.process_lambda(config, [(ctx.CtxDrawingRef, "it")], return_type=cg.void)
+
+@ctx.register_ctx_draw_command(CONF_SVG_FILE, svg.SvgFile, svg.SVG_IMAGE_SCHEMA)
+async def makeSvgDrawing(config, typeid):
+    commands = await svg.generate_draw_commands(config)
+    
+    return await cg.process_lambda(commands, [(ctx.CtxDrawingRef, "it")], return_type=cg.void)
+
+
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
-    cv.Required(CONF_RESOURCES): cv.All(cv.ensure_list(validate_resources), cv.Length(min=1)),
-    cv.Required(CONF_LAMBDA): cv.lambda_,
-    cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
     cv.GenerateID(CONF_DISPLAY): cv.use_id(display.Display),
+    cv.Required(CONF_RESOURCES): cv.All(cv.ensure_list(validate_resources), cv.Length(min=1)),
+    cv.Required(ctx.CONF_DRAW_COMMANDS): cv.All(cv.ensure_list(ctx.validate_draw_commands), cv.Length(min=1)),
+    cv.Optional(CONF_MAX_SCANLINE_LENGTH, default=480): cv.positive_int,  
     cv.Optional(CONF_TEST_SCREEN): cv.boolean,
     cv.Optional(CONF_SCRATCH_SIZE,"4k"): cv.validate_bytes,
     cv.Optional(CONF_TRACE_TIMES): cv.boolean,
@@ -157,7 +187,6 @@ CONFIG_SCHEMA = cv.Schema({
     
 async def to_code(config):
 
-    #_LOGGER.info("Path", path1)    
     def maybe_enable(setting, flag, default_value = None):
         if setting in config:
             if config[setting] == True:
@@ -230,9 +259,9 @@ async def to_code(config):
     cg.add_define("CTX_COMPOSITE_O2",1)
     cg.add_define("CTX_NATIVE_GRAYA8",0)
     cg.add_define("CTX_AVOID_CLIPPED_SUBDIVISION",1)
-    cg.add_define("CTX_MAX_FONTS", resource_count(config[CONF_RESOURCES], Font) + 1)
-    if resource_count(config[CONF_RESOURCES], Texture) > 0:
-        cg.add_define("CTX_MAX_TEXTURES", resource_count(config[CONF_RESOURCES], Texture) + 1)
+    cg.add_define("CTX_MAX_FONTS", resource_count(config[CONF_RESOURCES], FontResource) + 1)
+    if resource_count(config[CONF_RESOURCES], TextureResource) > 0:
+        cg.add_define("CTX_MAX_TEXTURES", resource_count(config[CONF_RESOURCES], TextureResource) + 1)
         cg.add_define("CTX_USE_IMAGE")
 
     resources =  await generate_resource_code(config)
@@ -248,29 +277,14 @@ async def to_code(config):
 
     if CONF_TEST_SCREEN in config:
         cg.add(var.set_test_screen(config[CONF_TEST_SCREEN]))
-
     if CONF_SCRATCH_SIZE in config:
         cg.add(var.set_scratch_size(config[CONF_SCRATCH_SIZE]))
     if CONF_TRACE_TIMES in config:
         cg.add(var.set_trace_times(config[CONF_TRACE_TIMES]))
     if CONF_SHOW_FPS in config:
         cg.add(var.set_show_fps(config[CONF_SHOW_FPS]))
-    '''
-    path1 = parse_path('M140 20C73 20 20 74 20 140c0 135 136 170 228 303 88-132 229-173 229-303 0-66-54-120-120-120-48 0-90 28-109 69-19-41-60-69-108-69z')
-    for x in path1:
-        if isinstance(x, Move):
-            _LOGGER.info(f"move to {x.start.real},{x.start.imag}")
-        elif isinstance(x, Line):
-            _LOGGER.info(f"Line from {x.start.real},{x.start.imag} to {x.end.real},{x.end.imag}")
-        elif isinstance(x, Close):
-            _LOGGER.info(f"Close from {x.start.real},{x.start.imag} to {x.end.real},{x.end.imag}")
-        elif isinstance(x, CubicBezier):
-            _LOGGER.info(f"CubicBezier from {x.start.real},{x.start.imag} to {x.end.real},{x.end.imag} control1 {x.control1.real},{x.control1.imag} control2 {x.control2.real},{x.control2.imag} {x.smooth}")
-        else:
-            _LOGGER.info(f"ponnt {x}")
-    '''
-  
-    formatter = await cg.process_lambda(config[CONF_LAMBDA], [(CtxDrawingRef, "ctx")], return_type=cg.void)
 
-    cg.add(var.set_draw_commands(formatter))
+  
+    cmds = await ctx.generate_draw_command_code(config)
+    cg.add(var.set_draw_commands(cg.ArrayInitializer(*[c for c in cmds],multiline=True)))
     await cg.register_component(var, config)

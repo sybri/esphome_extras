@@ -4,7 +4,7 @@
 static const char *TAG = "ctx_font";
 
 namespace esphome::ctx_graphics {
-bool Font::setup_font(CtxGraphicsComponent *ctx) {
+bool FontResource::setup_font(CtxGraphicsComponent *ctx) {
   ESP_LOGCONFIG(TAG, "Setting up fonts...");
   if (ctx->ctx() == nullptr) {
     ESP_LOGE(TAG, "Ctx is not configured yet");

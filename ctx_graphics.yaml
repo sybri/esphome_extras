@@ -51,45 +51,19 @@ ctx_graphics:
     - texture:
         id: sample 
         image: image_1
-
-  lambda: |
-    
-    ctx.rotate(id(rotation).state)
-    .linearGradient( 0, 0, 80, 0)
-    .gradientAddStop( 0, Color(0, 0, 0), 1)
-    .gradientAddStop( 0.5, Color(128, 128, 128), 1)
-    .rectangle( 0, 0, 100, 100)
-    .fill()
-
-    .rgbaStroke(Color(255, 0, 0), 0.5)
-    .moveTo( 50, 0)
-    .lineTo( 50, 100)
-    .lineWidth( 2)
-    .stroke()
-
-    .rgba(Color(255, 255, 255))
-    .fontSize(1.5)
-    .moveTo(50, 20)
-    .textAlign(CTX_TEXT_ALIGN_START)
-    .text("start")
-
-    .moveTo(50, 37)
-
-    .textAlign(CTX_TEXT_ALIGN_CENTER)
-    .sensor(id(scan_results))
-
-    .moveTo(50, 60)
-    .textAlign(CTX_TEXT_ALIGN_END)
-    .text("end")
-
-    .moveTo(50, 77)
-    .textAlign(CTX_TEXT_ALIGN_LEFT)
-    .sensor(id(${devicename}_battery))
-
-    .moveTo(50, 9)
-    .textAlign(CTX_TEXT_ALIGN_RIGHT)
-    .text("right");
-
+  draw_commands:
+      - begin_path: 
+      - curve_to: {cx0: 1, cy0: 2, cx1: 3, cy1: 4, x: 5, y: 5}
+      - text: {string: "this is a test"}
+      - close_path:
+      - text: 
+          string:  !lambda |-
+                   return id(scan_results)->state;
+      - lambda: |
+          // testing
+          id(version_string)->state;
+      - svg_file: 
+          file: "3rdparty/sample.svg"
 
 text_sensor:
   - platform: wifi_info

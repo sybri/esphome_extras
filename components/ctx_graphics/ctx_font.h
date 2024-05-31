@@ -6,7 +6,7 @@
 namespace esphome::ctx_graphics {
 class CtxGraphicsComponent;
 
-class Font {
+class FontResource {
  public:
   bool setup_font(CtxGraphicsComponent *ctx);
   void set_id(const std::string &id) {id_ = id;}

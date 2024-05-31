@@ -9,7 +9,7 @@ class Image;
 namespace ctx_graphics {
 class CtxGraphicsComponent;
 
-class Texture {
+class TextureResource {
  public:
   bool setup_texture(CtxGraphicsComponent *ctx);
   void set_id(const char *id) { id_ = id; }

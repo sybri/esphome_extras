@@ -32,6 +32,7 @@ void CtxGraphicsComponent::setup() {
   ESP_LOGCONFIG(TAG, "Setting up ctx_graphics...");
   ESP_LOGCONFIG(TAG, "Set %dx%d screen", disp_->get_width(), disp_->get_height());
   ESP_LOGCONFIG(TAG, "Scratch area %d bytes", scratch_.size());
+  ESP_LOGCONFIG(TAG, "%d draw commands", commands_.size());
 
   int flags = CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA;
   if (show_fps_) {
@@ -69,7 +70,9 @@ void CtxGraphicsComponent::update() {
   } else {
     ctx_start_frame(ctx_);
     CtxDrawing dr(ctx_);
-    commands_(dr);
+    for (auto const &cmd : commands_) {
+      cmd(dr);
+    }
     ctx_end_frame(ctx_);
   }
   if (trace_times_) {
@@ -82,12 +85,13 @@ void CtxGraphicsComponent::report_times(uint32_t start) {
   ESP_LOGD(TAG, "frame draw  at %d with %d samples in %d ms", start, timings_.size(), millis() - start);
   auto last = start;
   for (auto &s : timings_) {
-    ESP_LOGD(TAG, "start: %d, duration: %d, elapsed: %d (%d,%d - %dx%d)", s.start, s.end - s.start, s.start - last, s.x, s.y, s.w, s.h);
+    ESP_LOGD(TAG, "start: %d, duration: %d, elapsed: %d (%d,%d - %dx%d)", s.start, s.end - s.start, s.start - last, s.x,
+             s.y, s.w, s.h);
     last = s.end;
   }
   timings_.clear();
 }
-
+/*
 CtxDrawing::CtxDrawing(Ctx *ctx) : ctx_(ctx) {}
 CtxDrawing::~CtxDrawing() {}
 
@@ -123,18 +127,44 @@ CtxDrawing &CtxDrawing::clip() {
 }
 CtxDrawing &CtxDrawing::lineTo(float x, float y) {
   ctx_line_to(ctx_, x, y);
+  prev_x_ = x;
+  prev_y_ = y;
   return *this;
 }
 CtxDrawing &CtxDrawing::moveTo(float x, float y) {
   ctx_move_to(ctx_, x, y);
+  prev_x_ = x;
+  prev_y_ = y;
   return *this;
 }
-CtxDrawing &CtxDrawing::curveTo(float cx0, float cy0, float cx1, float cy1, float x, float y) {
-  ctx_curve_to(ctx_, cx0, cy0, cx1, cy1, x, y);
+CtxDrawing &CtxDrawing::curveTo(float cx0, float cy0, float cx1, float cy1, float x, float y, bool smooth) {
+  if (smooth) {
+    float cx = prev_x_;
+    float cy = prev_y_;
+    float ox = ctx_x(ctx_);
+    float oy = ctx_y(ctx_);
+    float ax = 2 * ox - cx;
+    float ay = 2 * oy - cy;
+    ctx_curve_to(ctx_, ax, ay, cx0, cy0, x, y);
+    prev_x_ = cx0;
+    prev_y_ = cy0;
+  } else {
+    ctx_curve_to(ctx_, cx0, cy0, cx1, cy1, x, y);
+    prev_x_ = cx1;
+    prev_y_ = cy1;
+  }
   return *this;
 }
-CtxDrawing &CtxDrawing::quadTo(float cx, float cy, float x, float y) {
-  ctx_quad_to(ctx_, cx, cy, x, y);
+CtxDrawing &CtxDrawing::quadTo(float cx, float cy, float x, float y, bool smooth) {
+  if (smooth) {
+    prev_x_ = 2 * ctx_x(ctx_) - prev_x_;
+    prev_y_ = 2 * ctx_y(ctx_) - prev_y_;
+    ctx_quad_to(ctx_, prev_x_, prev_y_, cx, cy);
+  } else {
+    prev_x_ = cx;
+    prev_y_ = cy;
+    ctx_quad_to(ctx_, cx, cy, x, y);
+  }
   return *this;
 }
 CtxDrawing &CtxDrawing::arc(float x, float y, float radius, float angle1, float angle2, int direction) {
@@ -159,17 +189,25 @@ CtxDrawing &CtxDrawing::roundRectangle(float x0, float y0, float w, float h, flo
 }
 CtxDrawing &CtxDrawing::relLineTo(float x, float y) {
   ctx_rel_line_to(ctx_, x, y);
+  prev_x_ = ctx_x(ctx_);
+  prev_y_ = ctx_y(ctx_);
   return *this;
 }
 CtxDrawing &CtxDrawing::relMoveTo(float x, float y) {
   ctx_rel_move_to(ctx_, x, y);
+  prev_x_ = ctx_x(ctx_);
+  prev_y_ = ctx_y(ctx_);
   return *this;
 }
-CtxDrawing &CtxDrawing::relCurveTo(float x0, float y0, float x1, float y1, float x2, float y2) {
+CtxDrawing &CtxDrawing::relCurveTo(float x0, float y0, float x1, float y1, float x2, float y2, bool smooth) {
+  prev_x_ = x1 + ctx_x(ctx_);
+  prev_y_ = y1 + ctx_y(ctx_);
   ctx_rel_curve_to(ctx_, x0, y0, x1, y1, x2, y2);
   return *this;
 }
-CtxDrawing &CtxDrawing::relQuadTo(float cx, float cy, float x, float y) {
+CtxDrawing &CtxDrawing::relQuadTo(float cx, float cy, float x, float y, bool smooth) {
+  prev_x_ = cx + ctx_x(ctx_);
+  prev_y_ = cy + ctx_y(ctx_);
   ctx_rel_quad_to(ctx_, cx, cy, x, y);
   return *this;
 }
@@ -451,5 +489,5 @@ CtxDrawing &CtxDrawing::sensor(text::Text *content) {
   return *this;
 }
 #endif
-
+*/
 }  // namespace esphome::ctx_graphics
