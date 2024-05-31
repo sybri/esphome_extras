@@ -190,7 +190,7 @@ CtxTextSensor = ctx_graphics_ns.class_("TextSensor")
 TEXT_SENSOR_SCHEMA = cv.Schema({
     cv.Required(CONF_ID): cv.use_id(text_sensor.TextSensor),
 })
-@ctx.register_ctx_draw_command("test_sensor", CtxSensor, TEXT_SENSOR_SCHEMA)
+@ctx.register_ctx_draw_command("text_sensor", CtxSensor, TEXT_SENSOR_SCHEMA)
 async def makeTextSensor(config,typeid):
   s = await cg.get_variable(config[CONF_ID])
   return cg.StructInitializer(typeid.type, ("content",s))
@@ -209,12 +209,11 @@ CtxNumber = ctx_graphics_ns.class_("Number")
 NUMBER_SCHEMA = cv.Schema({
     cv.Required(CONF_ID): cv.use_id(number.Number),
     cv.Optional(CONF_PRECISION, 2): cv.positive_int,
-    cv.Optional("show_units", True): cv.boolean
 })
 @ctx.register_ctx_draw_command("number", CtxNumber, NUMBER_SCHEMA)
 async def makeNumber(config,typeid):
   s = await cg.get_variable(config[CONF_ID])
-  return cg.StructInitializer(typeid.type, ("content",s), ("precision", config[CONF_PRECISION]), ("show_units", config["show_units"]))
+  return cg.StructInitializer(typeid.type, ("content",s), ("precision", config[CONF_PRECISION]))
 
 CtxTextValue = ctx_graphics_ns.class_("TextValue")
 TEXT_SCHEMA = cv.Schema({

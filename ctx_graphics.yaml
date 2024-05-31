@@ -56,14 +56,26 @@ ctx_graphics:
       - curve_to: {cx0: 1, cy0: 2, cx1: 3, cy1: 4, x: 5, y: 5}
       - text: {string: "this is a test"}
       - close_path:
-      - text: 
-          string:  !lambda |-
-                   return id(scan_results)->state;
+      - text_sensor:
+          id: scan_results
       - lambda: |
           // testing
           id(version_string)->state;
+      - move_to:
+          x: 0
+          y: 0
       - svg_file: 
           file: "3rdparty/sample.svg"
+          height: 120
+          width: 120
+      - move_to:
+          x: 5
+          y: 5
+      - svg_file:
+          file: https://upload.wikimedia.org/wikipedia/commons/f/fd/Ghostscript_Tiger.svg
+          height: 80
+          width: 80
+
 
 text_sensor:
   - platform: wifi_info

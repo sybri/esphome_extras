@@ -116,7 +116,7 @@ struct BinarySensor {
   operator std::function<void(CtxDrawing &dr)>() const {
     return [this](CtxDrawing &dr) {
       if (content->has_state()) {
-        dr.text(ctx_, content->state ? true_string.c_str() : false_string.c_str());
+        dr.text(content->state ? true_string : false_string);
       }
     };
   }
@@ -129,7 +129,7 @@ struct TextSensor {
   operator std::function<void(CtxDrawing &dr)>() const {
     return [this](CtxDrawing &dr) {
       if (content->has_state()) {
-        dr.text(ctx_, content->state.c_str());
+        dr.text(content->state);
       }
     };
   }
@@ -141,7 +141,7 @@ struct Select {
   operator std::function<void(CtxDrawing &dr)>() const {
     return [this](CtxDrawing &dr) {
       if (content->has_state()) {
-        dr.text(ctx_, content->state.c_str());
+        dr.text(content->state);
       }
     };
   }
@@ -149,17 +149,12 @@ struct Select {
 #endif
 #ifdef USE_NUMBER
 struct Number {
-  number::Number;
+  number::Number *content;
   size_t precision;
-  bool show_units;
   operator std::function<void(CtxDrawing &dr)>() const {
     return [this](CtxDrawing &dr) {
       if (content->has_state()) {
-        auto unit = content->get_unit_of_measurement();
         auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
-        if (!unit.empty() && show_units) {
-          format.append(std::string{" "} + unit);
-        }
         dr.text(str_sprintf(format.c_str(), content->state));
       }
     };
@@ -172,7 +167,7 @@ struct TextValue {
   operator std::function<void(CtxDrawing &dr)>() const {
     return [this](CtxDrawing &dr) {
       if (content->has_state()) {
-        dr.text(ctx_, content->state.c_str());
+        dr.text(content->state);
       }
     };
   }
