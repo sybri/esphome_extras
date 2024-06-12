@@ -59,22 +59,27 @@ void CtxGraphicsComponent::setup() {
 void CtxGraphicsComponent::update() {
   const uint32_t now = millis();
   ESP_LOGV(TAG, "Starting draw on display.");
+
+  if (first_update_) {
+    first_update_ = false;
+    disp_->fill(Color(0,0,0));
+  }
+  
+  ctx_start_frame(ctx_);
   if (test_screen_) {
     ESP_LOGV(TAG, "Do logo.");
-    ctx_start_frame(ctx_);
     ctx_rectangle(ctx_, 0, 0, ctx_width(ctx_), ctx_height(ctx_));
     ctx_gray(ctx_, 0);
     ctx_fill(ctx_);
     ctx_logo(ctx_, ctx_width(ctx_) / 2, ctx_height(ctx_) / 2, ctx_height(ctx_) * 0.7);
-    ctx_end_frame(ctx_);
   } else {
-    ctx_start_frame(ctx_);
     CtxDrawing dr(ctx_);
     for (auto const &cmd : commands_) {
       cmd(dr);
     }
-    ctx_end_frame(ctx_);
   }
+  ctx_end_frame(ctx_);
+
   if (trace_times_) {
     report_times(now);
   }

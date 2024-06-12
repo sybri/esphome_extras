@@ -1,0 +1,151 @@
+#pragma once
+#include <functional>
+#include <vector>
+#include <string>
+#include "ctx.h"
+#include "esphome/core/helpers.h"
+// #include "esphome/core/automation.h"
+#include "esphome/core/color.h"
+
+#ifdef USE_TEXT_SENSOR
+#include "esphome/components/text_sensor/text_sensor.h"
+#endif
+#ifdef USE_SENSOR
+#include "esphome/components/sensor/sensor.h"
+#endif
+#ifdef USE_BINARY_SENSOR
+#include "esphome/components/binary_sensor/binary_sensor.h"
+#endif
+#ifdef USE_SELECT
+#include "esphome/components/select/select.h"
+#endif
+#ifdef USE_NUMBER
+#include "esphome/components/number/number.h"
+#endif
+#ifdef USE_TEXT
+#include "esphome/components/text/text.h"
+#endif
+
+namespace esphome::ctx_graphics {
+namespace detail {
+
+template<typename T, typename... X> class TemplatableValue {
+ public:
+  TemplatableValue() : type_(NONE) {}
+
+  template<typename F, enable_if_t<!is_invocable<F, X...>::value, int> = 0>
+  TemplatableValue(F value) : type_(VALUE), value_(value) {}
+
+  template<typename F, enable_if_t<is_invocable<F, X...>::value, int> = 0>
+  TemplatableValue(F f) : type_(LAMBDA), f_(f) {}
+
+  bool has_value() const { return this->type_ != NONE; }
+
+  T value(X... x) const {
+    if (this->type_ == LAMBDA) {
+      return this->f_(x...);
+    }
+    // return value also when none
+    return this->value_;
+  }
+
+  optional<T> optional_value(X... x) const {
+    if (!this->has_value()) {
+      return {};
+    }
+    return this->value(x...);
+  }
+
+  T value_or(X... x, T default_value) const {
+    if (!this->has_value()) {
+      return default_value;
+    }
+    return this->value(x...);
+  }
+
+ protected:
+  enum {
+    NONE,
+    VALUE,
+    LAMBDA,
+  } type_;
+
+  T value_{};
+  std::function<T(X...)> f_{};
+};
+
+}  // namespace detail
+
+class CtxDrawing {
+ private:
+  Ctx *ctx_ = nullptr;
+
+ public:
+  CtxDrawing(Ctx *ctx) : ctx_(ctx){};
+  ~CtxDrawing(){};
+  CtxDrawing() = delete;
+  void operator=(const CtxDrawing &) = delete;
+
+  CtxDrawing &lambda(std::function<void(CtxDrawing &)> f) {
+    f(*this);
+    return *this;
+  }
+
+#ifdef USE_SENSOR
+  CtxDrawing &sensor(sensor::Sensor *content, size_t precision, bool show_units) {
+    if (content->has_state()) {
+      auto unit = content->get_unit_of_measurement();
+      auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
+      if (!unit.empty() && show_units) {
+        format.append(std::string{" "} + unit);
+      }
+      text(str_sprintf(format.c_str(), content->state));
+    }
+    return *this;
+  }
+
+#endif
+
+#ifdef USE_BINARY_SENSOR
+  CtxDrawing &sensor(binary_sensor::BinarySensor *content, std::string true_string, std::string false_string) {
+    if (content->has_state()) {
+      text(content->state ? true_string : false_string);
+    }
+    return *this;
+  }
+
+#endif
+
+#ifdef USE_TEXT_SENSOR
+  CtxDrawing &sensor(text_sensor::TextSensor *content) {
+    if (content->has_state()) {
+      text(content->state);
+    }
+    return *this;
+  }
+#endif
+#ifdef USE_SELECT
+  CtxDrawing &sensor(select::Select *content) {
+    if (content->has_state()) {
+      text(content->state);
+    }
+    return *this;
+  }
+#endif
+#ifdef USE_NUMBER
+  CtxDrawing &sensor(number::Number *content, size_t precision) {
+    if (content->has_state()) {
+      auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
+      text(str_sprintf(format.c_str(), content->state));
+    }
+    return *this;
+  }
+#endif
+#ifdef USE_TEXT
+  CtxDrawing &sensor(text::Text *content) {
+    if (content->has_state()) {
+      text(content->state);
+    }
+    return *this;
+  }
+#endif

@@ -1,0 +1,114 @@
+import importlib
+import logging
+import re
+import shlex
+from esphome.components import display, color, text, text_sensor, image, text_sensor, sensor, binary_sensor, select, number
+from esphome.config import Config
+import esphome.config_validation as cv
+import esphome.codegen as cg
+from esphome.const import  CONF_ID,CONF_FILE, CONF_ID, CONF_LAMBDA, CONF_PATH, CONF_TYPE, CONF_TYPE_ID, CONF_WEIGHT
+from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, DEFAULT_GLYPHS, GFONTS_SCHEMA, LOCAL_SCHEMA, TYPE_GFONTS, TYPE_LOCAL, TYPE_WEB, WEB_FONT_SCHEMA, get_font_path, validate_file_shorthand, validate_weight_name, validate_glyphs
+from esphome.components.display import DisplayBuffer
+from esphome.core import CORE, Lambda
+from esphome.cpp_generator import ArrayInitializer, LambdaExpression, MockObj, CallExpression
+from esphome.cpp_helpers import extract_registry_entry_config
+from esphome.cpp_types import EntityBase
+from esphome.helpers import cpp_string_escape, snake_case
+from esphome.util import Registry, run_external_process
+from esphome.components.image import Image_               
+
+CONF_PRECISION = "precision"
+
+ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
+CtxDrawing = ctx_graphics_ns.class_("CtxDrawing")
+CtxDrawingRef = CtxDrawing.operator("ref")                     
+CONF_DRAW_COMMANDS = "draw_commands"
+                                                                     
+CTX_DRAW_COMMAND_REGISTRY = Registry()
+def register_ctx_draw_command(name, clazz, schema, *kwargs):
+    return CTX_DRAW_COMMAND_REGISTRY.register(name, clazz, schema)
+
+async def generate_draw_command_code(config):
+    res = await cg.build_registry_list(
+        CTX_DRAW_COMMAND_REGISTRY, config[CONF_DRAW_COMMANDS]
+    )
+    return res
+
+validate_draw_commands = cv.validate_registry_entry(CONF_DRAW_COMMANDS, CTX_DRAW_COMMAND_REGISTRY)
+
+def ctx_color_validator(value):
+    if isinstance(value, int):
+        value = str(value)
+    if not isinstance(value, str):
+        raise cv.Invalid("Invalid value for hex color")
+    if len(value) != 6:
+        raise cv.Invalid("Hex color must have six digits")
+    try:
+        return (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16))
+    except ValueError as exc:
+        raise cv.Invalid("Color must be hexadecimal") from exc
+
+CtxSensor = ctx_graphics_ns.class_("Sensor")
+SENSOR_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(sensor.Sensor),
+    cv.Optional(CONF_PRECISION, 2): cv.positive_int,
+    cv.Optional("show_units", True): cv.boolean
+})
+@register_ctx_draw_command("sensor", CtxSensor, SENSOR_SCHEMA)
+async def makeSensor(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return [MockObj("it").sensors(config[CONF_PRECISION], config["show_units"])]
+
+CtxBinarySensor = ctx_graphics_ns.class_("BinarySensor")
+BINARY_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(binary_sensor.BinarySensor),
+    cv.Optional("true_string", "on"): cv.string_strict,
+    cv.Optional("false_string", "off"): cv.string_strict
+})
+@register_ctx_draw_command("binary_sensor", CtxSensor, BINARY_SCHEMA)
+async def makeBinarySensor(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return [ MockObj("it").sensor(s, config["true_string"], config["false_string"])]
+
+CtxTextSensor = ctx_graphics_ns.class_("TextSensor")
+TEXT_SENSOR_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(text_sensor.TextSensor),
+})
+@register_ctx_draw_command("text_sensor", CtxTextSensor, TEXT_SENSOR_SCHEMA)
+async def makeTextSensor(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return [MockObj("it").sensor(s)]
+
+CtxSelect = ctx_graphics_ns.class_("Select")
+SELECT_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(select.Select),
+})
+@register_ctx_draw_command("select", CtxSelect, SELECT_SCHEMA)
+async def makeSelectSensor(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return [MockObj("it").sensor(s)]
+
+CtxNumber = ctx_graphics_ns.class_("Number")
+NUMBER_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(number.Number),
+    cv.Optional(CONF_PRECISION, 2): cv.positive_int,
+})
+@register_ctx_draw_command("number", CtxNumber, NUMBER_SCHEMA)
+async def makeNumber(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return [MockObj("it").sensor(s, config[CONF_PRECISION])]
+
+CtxTextValue = ctx_graphics_ns.class_("TextValue")
+TEXT_SCHEMA = cv.Schema({
+    cv.Required(CONF_ID): cv.use_id(text.Text),
+})
+@register_ctx_draw_command("text_value", CtxTextValue, TEXT_SCHEMA)
+async def makeTextValue(config,typeid):
+  s = await cg.get_variable(config[CONF_ID])
+  return [MockObj("it").sensor(s)]
+
+CtxLambda = ctx_graphics_ns.class_("Lambda")
+@register_ctx_draw_command(CONF_LAMBDA, CtxLambda, cv.lambda_)
+async def makeLambdaValue(config,typeid):
+  s = await cg.process_lambda(config, [(CtxDrawingRef, "it")], return_type=cg.void)
+  return [MockObj("it")._lambda(s)]

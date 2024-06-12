@@ -98,6 +98,54 @@ enum_names = [
     "CtxColorModel"
 ]
 
+
+class Command(object):
+    def __init__(self) -> None:
+        self.return_type = ""
+        self.function_name = "" 
+        self.args = []
+
+    def simplify_simplify(self):
+        simple_args = []
+        for i in range(len(self.args)-1):
+            subset = self.args[i:i+3]
+            if len(subset) == 3:
+                (type1, arg1), (type2, arg2), (type3, arg3) = subset
+                if arg1 == "r" and arg2 == "g" and arg3 == "b":
+                    if type1 in ["float","int"] and type2 in ["float","int"] and type3 in ["float","int"]:
+                        simple_args.append("Color", "c")
+            subset = self.args[i:i+2]
+            if len(subset) == 3:
+                (type1, arg1), (type2, arg2) = subset
+                if type1.endswith("*") and type2 == "int":
+                    if type1 in ["float","int"] and type2 in ["float","int"] and type3 in ["float","int"]:
+                        simple_args.append("Color", "c")          
+            
+        return args
+    def python_type(self, arg: tuple[str,str]):
+        c_type,_ = arg
+        if c_type == "float":
+            return "cv.float_"
+        if c_type == "uint16_t":
+            return "cv.uint16_t"
+        if c_type == "uint8_t":
+            return "cv.uint8_t"
+        if c_type == "int":
+            return "cv.int_"
+        if c_type == "bool":
+            return "cv.boolean"
+        if c_type == "char *" or c_type == "const char *":
+            return "cv.string"
+        if c_type == "Color":
+            return "cv.Any(cv.templatable(ctx_color_validator),cv.use_id(color.ColorStruct))"
+        if c_type == "float *" or type == "std::vector<float>":
+            return "cv.ensure_list(cv.float_)"
+        if c_type.startswith("Ctx"):
+            snake_name = camel_to_snake(name).upper()
+            return f"cv.enum(ENUM_{to_schema_name(snake_name)})"
+
+
+
 def build_functions_dict(node,functions):
     if node.kind == clang.cindex.CursorKind.FUNCTION_DECL and node.spelling in method_names:
         functions[node.spelling] = [(arg.type.spelling,arg.spelling) for arg in node.get_arguments()  if arg.type.spelling != "Ctx *"]
@@ -128,7 +176,7 @@ def fixup_color(args):
                 #print(arg1, arg2)
                 start = args[:i]
                 end = args[i+3:]
-                start.append((f"Color","c"))
+                start.append((f"TemplatableValue<Color>","c"))
                 start.extend(end)
                 print(start)
                 return start
@@ -171,13 +219,13 @@ def unfixup_color(args):
             (type1, arg1), (type2, arg2), (type3, arg3) = subset
             if arg1 == "r" and arg2 == "g" and arg3 == "b":
                 if (type1 == "float"):
-                    args[i] = (type1, "c.red/255.f")
-                    args[i+1] = (type2, "c.green/255.f")
-                    args[i+2] = (type2, "c.blue/255.f")
+                    args[i] = (type1, "c.value().red/255.f")
+                    args[i+1] = (type2, "c.value().green/255.f")
+                    args[i+2] = (type2, "c.value().blue/255.f")
                 elif (type1 == "uint8_t"):
-                    args[i] = (type1, "c.red")
-                    args[i+1] = (type2, "c.green")
-                    args[i+2] = (type2, "c.blue")
+                    args[i] = (type1, "c.value().red")
+                    args[i+1] = (type2, "c.value().green")
+                    args[i+2] = (type2, "c.value().blue")
     return args
 
 
@@ -202,10 +250,6 @@ def unfixup_string(args):
 
 def unfixup(args):
     return unfixup_vector(unfixup_string(unfixup_color(args)))
-
-##fixup method dict
-#for k,v in f.items():
-#    f[k] = fixup_vector(v)
 
 print(f["ctx_line_dash"]) # vector<float>
 ctx_shadow_rgba = f["ctx_shadow_rgba"] # rgb - Color
@@ -266,11 +310,12 @@ cpp_in = Indentor()
 def make_struct(name: str, members):
     name = name.removeprefix("ctx_")
     cpp_in.add()
+    moves = ",".join([f"{x} = std::move({x})" for tpe,x in fixup(members) if tpe != "Ctx *"])
     return [
         f"struct {to_camel_case(name)} {{",
         *[f"{cpp_in.curr}{m}" for m in to_members(fixup(members))],
         f"{cpp_in.curr}operator std::function<void(CtxDrawing &dr)>() const {{",
-        f"{cpp_in.add()}return [this](CtxDrawing &dr) {{",
+        f"{cpp_in.add()}return [{moves}](CtxDrawing &dr) {{",
         f"{cpp_in.add()}dr.{to_camel_case_member(name)}({to_args(fixup(members),[])});",
         f"{cpp_in.sub()} }};",
         f"{cpp_in.sub()} }}",
@@ -285,11 +330,18 @@ def make_fluent_member(name,members):
 py_in = Indentor()
 def make_arg_dict(members):
     def config_reader(name, type):
-        if type == "char *" or type == "const char *":
-            return f"await cg.templatable(config[\"{name}\"], [], cg.std_string)"
-        return f"config[\"{name}\"]" 
+        if len(members) == 1:
+            name = "config"
+        else:
+            name = f"config[\"{name}\"]"
+        if type == "char *" or type == "const char *" or type == "TemplatableValue<std::string>":
+            return f"await cg.templatable({name}, [], cg.std_string)"
+        if type == "Color" or type == "TemplatableValue<Color>":
+            return f"await cg.templatable({name}, [], color.ColorStruct, to_exp=color.ColorStruct)"
+        
+        return name 
     
-    return ",".join([(f"(\"{name}\", {config_reader(name, type)})") for type,name in members if type != "Ctx *"])
+    return [(name, f"{config_reader(name, type)}") for type,name in members if type != "Ctx *"]
 
 def map_validator(type):
     if type == "float":
@@ -302,11 +354,11 @@ def map_validator(type):
         return "cv.int_"
     if type == "bool":
         return "cv.boolean"
-    if type == "char *" or type == "const char *":
+    if type == "char *" or type == "const char *" or type == "TemplatableValue<std::string>":
         return "cv.templatable(cv.string)"
-    if type == "Color":
-        return "color.validate_color"
-    if type == "float *":
+    if type == "Color" or type == "TemplatableValue<Color>":
+        return "cv.Any(cv.templatable(ctx_color_validator),cv.use_id(color.ColorStruct))"
+    if type == "float *" or type == "std::vector<float>":
         return "cv.ensure_list(cv.float_)"
     if type.startswith("Ctx"):
         snake_name = camel_to_snake(name).upper()
@@ -318,18 +370,30 @@ def make_schema_types(name,members):
     name = name.removeprefix("ctx_")
     lines = []
     lines.append(f"{to_camel_case(name)} = ctx_graphics_ns.class_(\"{to_camel_case(name)}\")")
-    lines.append(f"{to_schema_name(name)}_SCHEMA = cv.Schema({{")
-    py_in.add()
-    for index, (type, member) in enumerate(members):
-        if type != "Ctx *":
-            lines.append(f"{py_in.curr}cv.Required(\"{member}\"): {map_validator(type)},")
-    lines.append(f"{py_in.sub()}}})")
+    members = fixup(members)
+    if len(members) > 1:
+        lines.append(f"{to_schema_name(name)}_SCHEMA = cv.Schema({{")
+        py_in.add()
+        for index, (type, member) in enumerate(members):
+            if type != "Ctx *":
+                lines.append(f"{py_in.curr}cv.Required(\"{member}\"): {map_validator(type)},")
+        lines.append(f"{py_in.sub()}}})")
+    elif len(members) != 0:
+        for index, (type, member) in enumerate(members):
+            if type != "Ctx *":
+                lines.append(f"{to_schema_name(name)}_SCHEMA = {map_validator(type)}")
+    else:
+        lines.append(f"{to_schema_name(name)}_SCHEMA = cv.Schema({{}})")
+
     lines.append(f"@register_ctx_draw_command(\"{name}\", {to_camel_case(name)}, {to_schema_name(name)}_SCHEMA)")
     lines.append(f"async def make{to_camel_case(name)}(config,typeid):")
+    py_in.add()
     if len(members) == 0:
-        lines.append(f"{py_in.add()}return cg.StructInitializer(typeid.type)")
+        lines.append(f"{py_in.curr}return [MockObj(\"it\").{to_camel_case_member(name)}()]")
     else:
-        lines.append(f"{py_in.add()}return cg.StructInitializer(typeid.type, {make_arg_dict(members)})")
+        lines.extend([f"{py_in.curr}{x} = {y}" for x,y in make_arg_dict(members)])
+        args = ", ".join([x for x,y in make_arg_dict(members)])
+        lines.append(f"{py_in.curr}return [MockObj(\"it\").{to_camel_case_member(name)}({args})]")
     py_in.sub()
     return lines
 
@@ -347,48 +411,15 @@ def make_schema_enums(name,values):
         lines.append("}")
         return lines 
 
-py_output_lines =  [
+py_output_lines =  []
+cpp_output_lines =  []
 
-]
+with open("ctx_drawing.h.in", "r") as cpp:
+    cpp_output_lines = [ x.removesuffix("\n") for x in cpp.readlines()]
+with open("ctx_schema.py.in", "r") as py:
+    py_output_lines = [ x.removesuffix("\n") for x in py.readlines()]
 
-py_output_lines.append("""
-import importlib
-import logging
-import re
-import shlex
-from esphome.components import display, color, text, text_sensor, image, text_sensor, sensor, binary_sensor, select, number
-from esphome.config import Config
-import esphome.config_validation as cv
-import esphome.codegen as cg
-from esphome.const import  CONF_ID,CONF_FILE, CONF_ID, CONF_LAMBDA, CONF_PATH, CONF_TYPE, CONF_TYPE_ID, CONF_WEIGHT
-from esphome.components.font import CONF_GLYPHS, CONF_ITALIC, DEFAULT_GLYPHS, GFONTS_SCHEMA, LOCAL_SCHEMA, TYPE_GFONTS, TYPE_LOCAL, TYPE_WEB, WEB_FONT_SCHEMA, get_font_path, validate_file_shorthand, validate_weight_name, validate_glyphs
-from esphome.components.display import DisplayBuffer
-from esphome.core import CORE, Lambda
-from esphome.cpp_generator import ArrayInitializer, LambdaExpression, MockObj, StructInitializer
-from esphome.cpp_helpers import extract_registry_entry_config
-from esphome.cpp_types import EntityBase
-from esphome.helpers import cpp_string_escape, snake_case
-from esphome.util import Registry, run_external_process
-from esphome.components.image import Image_               
 
-ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
-CtxDrawing = ctx_graphics_ns.class_("CtxDrawing")
-CtxDrawingRef = CtxDrawing.operator("ref")                     
-CONF_DRAW_COMMANDS = "draw_commands"
-                                                                     
-CTX_DRAW_COMMAND_REGISTRY = Registry()
-def register_ctx_draw_command(name, clazz, schema, *kwargs):
-    return CTX_DRAW_COMMAND_REGISTRY.register(name, clazz, schema)
-
-async def generate_draw_command_code(config):
-    res = await cg.build_registry_list(
-        CTX_DRAW_COMMAND_REGISTRY, config[CONF_DRAW_COMMANDS]
-    )
-    return res
-
-validate_draw_commands = cv.validate_registry_entry(CONF_DRAW_COMMANDS, CTX_DRAW_COMMAND_REGISTRY)
-                                       
-""")
 for name,values in e.items():
     py_output_lines.extend(make_schema_enums(name,values))
     py_output_lines.append("\n")
@@ -396,35 +427,14 @@ for name,args in f.items():
     py_output_lines.extend(make_schema_types(name, args))
     py_output_lines.append("\n")
 
-
-cpp_output_lines =  [
-        "#pragma once",
-        "#include <functional>",
-        "#include <vector>",
-        "#include <string>",
-        "#include \"ctx.h\"",
-        "#include \"esphome/core/helpers.h\"",
-        "#include \"esphome/core/automation.h\"",
-        "#include \"esphome/core/color.h\"",
-        "namespace esphome::ctx_graphics {",
-        "class CtxDrawing {",
-        f"{cpp_in.add()}private:",
-        f"{cpp_in.add()}Ctx *ctx_ = nullptr;",
-        f"{cpp_in.sub()}public:",
-        f"{cpp_in.add()}CtxDrawing(Ctx *ctx)  : ctx_(ctx) {{}}",
-        f"{cpp_in.curr}~CtxDrawing() {{}}",
-        f"{cpp_in.curr}CtxDrawing() = delete;",
-        f"{cpp_in.curr}void operator=(const CtxDrawing &) = delete;",
-]
-
 for name,args in f.items():
     cpp_output_lines.append(make_fluent_member(name, args))
 cpp_in.sub()
 cpp_output_lines.append("};")
 cpp_output_lines.append("\n")
-for name,args in f.items():
-    cpp_output_lines.extend(make_struct(name, args))
-    cpp_output_lines.append("\n")
+#for name,args in f.items():
+    #cpp_output_lines.extend(make_struct(name, args))
+#    cpp_output_lines.append("\n")
 cpp_output_lines.append("}")
 
 with open("ctx_drawing.h", "w") as cpp:

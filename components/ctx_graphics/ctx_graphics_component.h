@@ -5,24 +5,6 @@
 #include "ctx.h"
 #include "ctx_drawing.h"
 
-#ifdef USE_TEXT_SENSOR
-#include "esphome/components/text_sensor/text_sensor.h"
-#endif
-#ifdef USE_SENSOR
-#include "esphome/components/sensor/sensor.h"
-#endif
-#ifdef USE_BINARY_SENSOR
-#include "esphome/components/binary_sensor/binary_sensor.h"
-#endif
-#ifdef USE_SELECT
-#include "esphome/components/select/select.h"
-#endif
-#ifdef USE_NUMBER
-#include "esphome/components/number/number.h"
-#endif
-#ifdef USE_TEXT
-#include "esphome/components/text/text.h"
-#endif
 
 #include <vector>
 
@@ -62,6 +44,7 @@ class CtxGraphicsComponent : public PollingComponent {
   std::vector<detail::timing> timings_;
   bool trace_times_ = false;
   bool show_fps_ = false;
+  bool first_update_ = true;
 
  public:
   CtxGraphicsComponent(/* args */);
@@ -88,90 +71,5 @@ class CtxGraphicsComponent : public PollingComponent {
   void report_times(uint32_t start);
 };
 
-#ifdef USE_SENSOR
-struct Sensor {
-  sensor::Sensor *content;
-  size_t precision;
-  bool show_units;
-  operator std::function<void(CtxDrawing &dr)>() const {
-    return [this](CtxDrawing &dr) {
-      if (content->has_state()) {
-        auto unit = content->get_unit_of_measurement();
-        auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
-        if (!unit.empty() && show_units) {
-          format.append(std::string{" "} + unit);
-        }
-        dr.text(str_sprintf(format.c_str(), content->state));
-      }
-    };
-  }
-};
-#endif
-
-#ifdef USE_BINARY_SENSOR
-struct BinarySensor {
-  binary_sensor::BinarySensor *content;
-  std::string true_string;
-  std::string false_string;
-  operator std::function<void(CtxDrawing &dr)>() const {
-    return [this](CtxDrawing &dr) {
-      if (content->has_state()) {
-        dr.text(content->state ? true_string : false_string);
-      }
-    };
-  }
-};
-#endif
-
-#ifdef USE_TEXT_SENSOR
-struct TextSensor {
-  text_sensor::TextSensor *content;
-  operator std::function<void(CtxDrawing &dr)>() const {
-    return [this](CtxDrawing &dr) {
-      if (content->has_state()) {
-        dr.text(content->state);
-      }
-    };
-  }
-};
-#endif
-#ifdef USE_SELECT
-struct Select {
-  select::Select *content;
-  operator std::function<void(CtxDrawing &dr)>() const {
-    return [this](CtxDrawing &dr) {
-      if (content->has_state()) {
-        dr.text(content->state);
-      }
-    };
-  }
-};
-#endif
-#ifdef USE_NUMBER
-struct Number {
-  number::Number *content;
-  size_t precision;
-  operator std::function<void(CtxDrawing &dr)>() const {
-    return [this](CtxDrawing &dr) {
-      if (content->has_state()) {
-        auto format = std::string{"%."} + std::to_string(precision) + std::string{"f"};
-        dr.text(str_sprintf(format.c_str(), content->state));
-      }
-    };
-  }
-};
-#endif
-#ifdef USE_TEXT
-struct TextValue {
-  text::Text *content;
-  operator std::function<void(CtxDrawing &dr)>() const {
-    return [this](CtxDrawing &dr) {
-      if (content->has_state()) {
-        dr.text(content->state);
-      }
-    };
-  }
-};
-#endif
 }  // namespace ctx_graphics
 }  // namespace esphome
