@@ -1,4 +1,4 @@
-/* ctx git commit: a98103ce */
+/* ctx git commit: 5ced1256 */
 /* 
  * ctx.h is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -422,7 +422,7 @@ void ctx_line_dash_offset (Ctx *ctx, float line_dash);
  *
  * Specify the line dash pattern.
  */
-void  ctx_line_dash       (Ctx *ctx, float *dashes, int count);
+void  ctx_line_dash       (Ctx *ctx, const float *dashes, int count);
 
 /**
  * ctx_font_size:
@@ -6317,6 +6317,14 @@ static inline CtxList *ctx_list_find_custom (CtxList *list,
 
 #ifndef CTX_SCANBIN
 #define CTX_SCANBIN 0
+#endif
+
+#ifndef CTX_LOAD_FILE
+#define CTX_LOAD_FILE ___ctx_file_get_contents
+#endif
+
+#ifndef CTX_MAGIC
+#define CTX_MAGIC 0
 #endif
  /* Copyright (C) 2020 Øyvind Kolås <pippin@gimp.org>
  */
@@ -20067,12 +20075,6 @@ CTX_SIMD_SUFFIX (ctx_composite_setup) (CtxRasterizer *rasterizer)
     case CTX_SOURCE_LINEAR_GRADIENT:
     case CTX_SOURCE_RADIAL_GRADIENT:
       ctx_gradient_cache_prime (rasterizer);
-
-      _ctx_matrix_multiply (&rasterizer->state->gstate.source_fill.transform,
-                            &rasterizer->state->gstate.transform,
-                            &rasterizer->state->gstate.source_fill.set_transform
-                            );
-      ctx_matrix_invert (&rasterizer->state->gstate.source_fill.transform);
       break;
     case CTX_SOURCE_TEXTURE:
 
@@ -24182,7 +24184,6 @@ ctx_rasterizer_process (Ctx *ctx, const CtxCommand *c)
       case CTX_LINEAR_GRADIENT:
       case CTX_RADIAL_GRADIENT:
         ctx_interpret_style (state, entry, NULL);
-	ctx_matrix_identity (&state->gstate.source_fill.set_transform);
         ctx_state_gradient_clear_stops (state);
 #if CTX_GRADIENT_CACHE
         rasterizer->gradient_cache_valid = 0;
@@ -35654,7 +35655,7 @@ static void ctx_state_set_blob (CtxState *state, uint32_t key, uint8_t *data, in
 {
   int idx = state->gstate.stringpool_pos;
 
-  if (idx + len > CTX_STRINGPOOL_SIZE)
+  if (idx + len + 1 >= CTX_STRINGPOOL_SIZE)
   {
     ctx_log ("blowing varpool size [%c..]\n", data[0]);
     //fprintf (stderr, "blowing varpool size [%c%c%c..]\n", data[0],data[1], data[1]?data[2]:0);
@@ -42908,6 +42909,7 @@ static void ctx_parser_dispatch_command (CtxParser *parser)
         break;
       case CTX_END_FRAME:
         //ctx_flush (ctx); // XXX  XXX  flush only does things inside backends
+	ctx_end_frame (ctx);
         break;
       case CTX_START_FRAME: // XXX is it right to do things here?
         ctx_start_frame (ctx);
@@ -54725,11 +54727,13 @@ ctx_texture_load (Ctx *ctx, const char *path, int *tw, int *th, char *reid)
   int w, h, components;
   unsigned char *pixels = NULL;
 
+#if 0
   if (path[0] == '/' || !strncmp (path, "file://", 7))
   {
     pixels = stbi_load (path + (path[0]=='/'?0:7), &w, &h, &components, 0);
   }
   else
+#endif
   {
     unsigned char *data = NULL;
     long length = 0;
@@ -54816,10 +54820,19 @@ void ctx_draw_image_clipped (Ctx *ctx, const char *path, float x, float y, float
 {
   char reteid[65];
   int width, height;
+  if (!strcmp (path + strlen(path) - 4, ".svg"))
+  {
+    ctx_rectangle (ctx, x, y, w, h);
+    ctx_rgba (ctx, 0.0, 0.5, 1.0, 1.0);
+    ctx_fill (ctx);
+  }
+  else
+  {
   ctx_texture_load (ctx, path, &width, &height, reteid);
   if (reteid[0])
   {
     ctx_draw_texture_clipped (ctx, reteid, x, y, w, h, sx, sy, swidth, sheight);
+  }
   }
 }
 
@@ -55097,7 +55110,7 @@ void ctx_image_smoothing (Ctx *ctx, int enabled)
 }
 
 
-void ctx_line_dash (Ctx *ctx, float *dashes, int count)
+void ctx_line_dash (Ctx *ctx, const float *dashes, int count)
 {
   ctx_process_cmd_str_with_len (ctx, CTX_LINE_DASH, (char*)(dashes), count, 0, count * 4);
 }
@@ -56707,7 +56720,7 @@ ctx_get_contents2 (const char     *uri,
   }
 
   if (!strncmp (uri, "file://", 7))
-    success = ___ctx_file_get_contents (uri + 7, contents, length, max_len);
+    success = CTX_LOAD_FILE (uri + 7, contents, length, max_len);
 #if ITK_HAVE_FS
   else if (!strncmp (uri, "itk:", 4))
   {
@@ -56746,7 +56759,7 @@ ctx_get_contents2 (const char     *uri,
      success = 0;
   }
 #else
-    success = ___ctx_file_get_contents (uri, contents, length, max_len);
+    success = CTX_LOAD_FILE (uri, contents, length, max_len);
 #endif
   }
   ctx_free (temp_uri);
@@ -56762,7 +56775,7 @@ ctx_get_contents (const char     *uri,
   return ctx_get_contents2 (uri, contents, length, 1024*1024*1024);
 }
 
-
+#if CTX_MAGIC
 
 typedef struct CtxMagicEntry {
   int is_text;
@@ -57031,6 +57044,7 @@ CtxMediaTypeClass ctx_media_type_class (const char *media_type)
   }
   return ret;
 }
+#endif
 
 #else
 int
