@@ -32,7 +32,7 @@ A wrapper around creating UI elements that interact with sensors or other resour
 From the esphome root directory run: 
 
 ```shell
-$ docker run --rm -v${PWD}/esphome_extras:/esphome_extras  -it esphome/esphome compile  /esphome_extras/${TEST}.yaml
+$ docker run --rm -v${PWD}/esphome_extras:/esphome_extras  -it esphome/esphome:dev compile  /esphome_extras/${TEST}.yaml
 ```
 
 ## Testing Locally VSCode

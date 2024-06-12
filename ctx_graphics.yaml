@@ -1,44 +1,161 @@
-substitutions:
-  friendly_devicename: Magtag
-  devicename: magtag
-  device_id: ${devicename}
-  project: imagtag-panel
-  log_level: debug
-
 esphome:
-  name: ctxtest
-  platform: ESP32
-  board: adafruit_magtag29_esp32s2
+  name: emulator-test
+  friendly_name: emulator test
+  platformio_options:
+    board_build.flash_mode: dio
+   
 external_components:
-  - source: components
+  - source: /esphome_extras/components
+  - source:
+      type: git
+      url: https://github.com/geiseri/esphome.git
+      ref: picsimlab_support
+    refresh: 30s
+    components: [esp32]
+
+esp32:
+  board: esp32dev
+  
+  framework:
+    type: arduino
+
+
+
+# Enable logging
+logger:
+  level: VERBOSE
+# Enable Home Assistant API
+api:
+  encryption:
+    key: "TzVDZU9cORcrx3vL6YPe/qJOAeKPuzvKJmo9dZR++XU="
 
 wifi:
-  networks:
-    - ssid: "MySSID"
-      password: "password1"
+  ssid: PICSimLabWifi
 
-#font:
-#  - file: "3rdparty/tiny.ttf"
-#    id: text_normal
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Emulator-Test Fallback Hotspot"
+    password: "Rl1QEqJjGNtv"
+
+captive_portal:
+
+psram:
 
 image:
   - file: 3rdparty/sample.jpg
     id: image_1
 
+# Define a PWM output on the ESP32
+output:
+  - platform: ledc
+    pin: GPIO26
+    id: backlight_pwm
+
+# Define a monochromatic, dimmable light for the backlight
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Display Backlight"
+    id: back_light
+    restore_mode: ALWAYS_ON
+
+spi:
+  id: spi2
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+
+color:
+  - id: my_blue
+    blue: 100%
+  - id: my_red
+    red: 100%
+  - id: my_green
+    green: 100%
+  - id: my_white
+    red: 100%
+    blue: 100%
+    green: 100%
+  - id: my_yellow
+    hex: ffff00
+
+display:
+  - platform: ili9xxx
+    id: main_display 
+    model: ILI9341
+    spi_id: spi2
+    data_rate: 80MHz
+    cs_pin: GPIO19
+    dc_pin: GPIO13
+    reset_pin: GPIO14
+    spi_mode: mode3
+    update_interval: never
+    auto_clear_enabled: False
+    lambda: |-
+      //it.line(0, 0, id(rotation)->state, id(rotation)->state * 3);
+      //it.fill(Color(255,0,255));
+
+binary_sensor:
+  - platform: gpio
+    pin: GPIO39
+    id: bit1
+  - platform: gpio
+    pin: GPIO36
+    id: bit2
+  - platform: gpio
+    pin: GPIO35
+    id: bit3
+  - platform: gpio
+    pin: GPIO34
+    id: bit4
+  - platform: gpio
+    pin: GPIO33
+    id: bit5
+  - platform: gpio
+    pin: GPIO32
+    id: bit6
+
+sensor:
+  - platform: binary_sensor_map
+    id: group_0
+    name: 'Group Map 0'
+    type: sum
+    channels:
+      - binary_sensor: bit1
+        value: 1
+      - binary_sensor: bit2
+        value: 2
+      - binary_sensor: bit3
+        value: 4
+      - binary_sensor: bit4
+        value: 8
+      - binary_sensor: bit5
+        value: 16
+      - binary_sensor: bit6
+        value: 32
+    on_value_range: 
+      - above: 15
+        below: 33
+        then:
+          - number.increment: rotation
+      - above: 7
+        below: 16
+        then:
+          - number.decrement: rotation
 number:
   - platform: template
     id: rotation
     optimistic: true
     min_value: 0
-    max_value: 3.14
-    step: 0.0174533
+    max_value: 100
+    step: 5
     on_value:
-      - component.update: dsp1
+      - component.update: main_display
+      #- component.update: gui_1
 
 ctx_graphics:
   id: gui_1
-  display: dsp1 
-  #scratch_size: 4k
+  display: main_display 
+  scratch_size: 4k
   trace_times: true
   resources:
     - font:
@@ -52,30 +169,58 @@ ctx_graphics:
         id: sample 
         image: image_1
   draw_commands:
-      - begin_path: 
-      - curve_to: {cx0: 1, cy0: 2, cx1: 3, cy1: 4, x: 5, y: 5}
-      - text: {string: "this is a test"}
-      - close_path:
-      - text_sensor:
-          id: scan_results
-      - lambda: |
-          // testing
-          id(version_string)->state;
-      - move_to:
-          x: 0
-          y: 0
-      - svg_file: 
-          file: "3rdparty/sample.svg"
-          height: 120
-          width: 120
-      - move_to:
-          x: 5
-          y: 5
-      - svg_file:
-          file: https://upload.wikimedia.org/wikipedia/commons/f/fd/Ghostscript_Tiger.svg
-          height: 80
-          width: 80
+      - save:
+      - parse: |
+          rectangle 0 0 1000 1000
+          rgba 1 1 1 1 fill
+          scale 100^ 100^
+          rgba 1 1 1 0.4
+          m 0.43956786,0.90788066 c 0.0195929,0.0102943 0.0716181,0.0218038 0.10361884,-0.0167646 L 0.93768705,0.37887837 c 0.019925,-0.0342044 -0.00963,-0.0544608 -0.0308834,-0.0508084 -0.17965502,0.0285588 -0.35466092,-0.055125 -0.45096394,-0.21253089 -0.0176003,-0.02988716 -0.0594422,-0.01560777 -0.0594422,0.0139473 0,0.0591101 0.003321,0.49845135 0.001991,0.70699722 0.00039042,0.0283487 0.0157362,0.0529866 0.0408456,0.070733 F
+          f 0.0525 0 0.9905 0
+          p 0.0 1.0 1.0 0.66 1.0
+          p 0.2 1 0.66 0 1.0
+          p 0.5 1 0.0 0 1.0
+          p 1.0 0.4 0.0 0.53 1.0
+          m 0.39772584,0.91850721 h -0.0664159 c -0.15408489,0 -0.27894675,-0.12486192 -0.27894675,-0.2789468 0,-0.15408489 0.12486186,-0.27861466 0.27894675,-0.27894675 l 0.18585599,0.0000662 c 0.0111839,0.00017138 0.0158287,0.001542 0.0263337,0.0134822 0.11733258,0.14373102 0.3018009,0.36870115 0.3942639,0.49195316 0.0185394,0.0332794 -0.0106225,0.0505515 -0.0228143,0.0505207 F
+          f 0.697 0.17 0.4318 0.884
+          p 0.0 0.26 0.26 1 1.0
+          p 0.3 0 1 1 0.4
+          p 1.0 0 1 0.26 1.0
+          m 0.43956786,0.90788066 c 0.0195929,0.0102943 0.0716181,0.0218038 0.10361884,-0.0167646 L 0.93768705,0.37887837 c 0.019925,-0.0342044 -0.00963,-0.0544608 -0.0308834,-0.0508084 -0.17965502,0.0285588 -0.35466092,-0.055125 -0.45096394,-0.21253089 -0.0176003,-0.02988716 -0.0594422,-0.01560777 -0.0594422,0.0139473 0,0.0591101 0.003321,0.49845135 0.001991,0.70699722 0.0039042,0.0283487 0.0157362,0.0529866 0.0408456,0.070733 F
+      - restore:
+      # - lambda: |
+      #     it.sensor(id(version_string));
 
+      # - move_to:
+      #     x: 5
+      #     y: 5
+
+      # - svg_file:
+      #     file: https://dev.w3.org/SVG/tools/svgweb/samples/svg-files/osa.svg
+      #     height: 30
+      #     width: 30
+      - save
+      - move_to:
+          x: 15
+          y: 50
+      - font: roboto_20
+      - rgb: my_green
+      - number: 
+          id: rotation
+      - text: "\n"
+      - move_to:
+          x: 15
+          y: 80
+      - text: !lambda |
+             return id(version_string)->state;
+      - restore
+      - move_to:
+            x: 25
+            y: 25
+      #- svg_file: 
+      #     file: "3rdparty/sample.svg"
+      #     height: 40
+      #     width: 40
 
 text_sensor:
   - platform: wifi_info
@@ -86,29 +231,3 @@ text_sensor:
     name: "ESPHome Version No Timestamp"
     id: version_string
     hide_timestamp: True
-
-sensor:
-  - platform: adc
-    pin: GPIO3
-    name: ${friendly_devicename} Power
-    id: ${devicename}_battery
-    update_interval: 30s
-
-spi:
-   mosi_pin: GPIO35
-   clk_pin: GPIO36
-   miso_pin: GPIO37
-
-display:
-  - platform: waveshare_epaper
-    id: dsp1
-    cs_pin: GPIO8
-    dc_pin: GPIO7
-    busy_pin: GPIO5
-    reset_pin: GPIO6
-    model: gdey029t94
-    reset_duration: 200ms
-    update_interval: 60s
-    lambda: |-
-      ESP_LOGI("display", "Updating display");
-      
