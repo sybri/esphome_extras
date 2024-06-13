@@ -1,4 +1,4 @@
-/* ctx git commit: 5ced1256 */
+/* ctx git commit: 4d4f56d2 */
 /* 
  * ctx.h is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public

@@ -10,9 +10,12 @@ bool FontResource::setup_font(CtxGraphicsComponent *ctx) {
     ESP_LOGE(TAG, "Ctx is not configured yet");
     return false;
   }
-  if (ctx_load_font_ctx(id_.c_str(), glyphs_, glyph_size) < 1) {
+  auto index = ctx_load_font_ctx(id_.c_str(), glyphs_, glyph_size);
+  if ( index < 1) {
       ESP_LOGE(TAG, "%s failed to load", id_.c_str());
       return false;
+  } else {
+    ESP_LOGCONFIG(TAG, "%s loaded at %d. ",id_.c_str(),index);
   }
   return true;
 }

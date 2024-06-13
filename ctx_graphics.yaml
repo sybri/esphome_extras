@@ -155,11 +155,11 @@ number:
 ctx_graphics:
   id: gui_1
   display: main_display 
-  scratch_size: 4k
+  #scratch_size: 4k
   trace_times: true
   resources:
     - font:
-        file: "gfonts://Roboto"
+        file: "gfonts://Cedarville+Cursive"
         id: roboto_20
     - font:
         file: "gfonts://Material+Symbols+Outlined"
@@ -169,7 +169,7 @@ ctx_graphics:
         id: sample 
         image: image_1
   draw_commands:
-      - save:
+      - save
       - parse: |
           rectangle 0 0 1000 1000
           rgba 1 1 1 1 fill
@@ -187,40 +187,33 @@ ctx_graphics:
           p 0.3 0 1 1 0.4
           p 1.0 0 1 0.26 1.0
           m 0.43956786,0.90788066 c 0.0195929,0.0102943 0.0716181,0.0218038 0.10361884,-0.0167646 L 0.93768705,0.37887837 c 0.019925,-0.0342044 -0.00963,-0.0544608 -0.0308834,-0.0508084 -0.17965502,0.0285588 -0.35466092,-0.055125 -0.45096394,-0.21253089 -0.0176003,-0.02988716 -0.0594422,-0.01560777 -0.0594422,0.0139473 0,0.0591101 0.003321,0.49845135 0.001991,0.70699722 0.0039042,0.0283487 0.0157362,0.0529866 0.0408456,0.070733 F
-      - restore:
-      # - lambda: |
-      #     it.sensor(id(version_string));
-
+      - restore
+      # - save
       # - move_to:
-      #     x: 5
-      #     y: 5
-
+      #        x: 0
+      #        y: 0
       # - svg_file:
       #     file: https://dev.w3.org/SVG/tools/svgweb/samples/svg-files/osa.svg
-      #     height: 30
-      #     width: 30
-      - save
+      #     #file: 3rdparty/sample.svg
+      #     height: 50
+      #     width: 50
+      # - restore
+
+      - save 
       - move_to:
-          x: 15
-          y: 50
-      - font: roboto_20
+           x: 15
+           y: 50
+      - font: Cedarville Cursive
+      - font_size: 30
       - rgb: my_green
       - number: 
-          id: rotation
-      - text: "\n"
+           id: rotation
       - move_to:
-          x: 15
-          y: 80
-      - text: !lambda |
-             return id(version_string)->state;
+           x: 15
+           y: 60
+      - text_sensor: 
+           id: version_string
       - restore
-      - move_to:
-            x: 25
-            y: 25
-      #- svg_file: 
-      #     file: "3rdparty/sample.svg"
-      #     height: 40
-      #     width: 40
 
 text_sensor:
   - platform: wifi_info

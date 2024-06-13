@@ -143,7 +143,7 @@ async def generate_font_code(config, type_id):
 
     code = run_external_process(f"{importlib.resources.files(__package__)}/ctx-fontdef", str(path.absolute()), f"ctx_font_{config[CONF_ID]}",  f"\'{escaped_glyphs}\'", capture_stdout=True)
     cg.add(cg.RawExpression(code))
-    cg.add(var.set_id(cg.RawExpression(f"\"{config[CONF_ID]}\"")))
+    cg.add(var.set_id(cg.RawExpression(f"ctx_font_{config[CONF_ID]}_name")))
     cg.add(var.set_glyphs(cg.RawExpression(f"&ctx_font_{config[CONF_ID]}, sizeof(ctx_font_{config[CONF_ID]})")))
 
     return var
@@ -241,7 +241,8 @@ async def to_code(config):
     cg.add_define("CTX_MAX_STATES",16)
     cg.add_define("CTX_MIN_EDGE_LIST_SIZE",512)
     cg.add_define("CTX_NATIVE_GRAYA8",0)
-    cg.add_define("CTX_ONE_FONT_ENGINE",1)
+    cg.add_define("CTX_ONE_FONT_ENGINE",0)
+    cg.add_define("CTX_FONT_ENGINE_CTX",1)
     cg.add_define("CTX_PARSER_FIXED_TEMP",1)
     cg.add_define("CTX_PARSER_MAXLEN",512)
     cg.add_define("CTX_PARSER",1)
