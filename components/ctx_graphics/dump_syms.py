@@ -3,69 +3,69 @@ import clang.cindex
 import re 
 methods = {}
 enums = {}
-defined_methods = []
+declared_methods = []
 
 blacklist = [
-    "ctx_drawlist_force_count",
-    "ctx_user_to_device",
-    "ctx_user_to_device_distance",
-    "ctx_device_to_user",
-    "ctx_device_to_user_distance",
-    "ctx_get_transform",
-    "ctx_source_transform_matrix",
     "ctx_apply_matrix",
-    "ctx_get_matrix",    
-    "ctx_set_matrix",
-    "ctx_pcm_set_format",
-    "ctx_pcm_set_sample_rate",
-    "ctx_set_float",
-    "ctx_set_string",
-    "ctx_set_color",
-    "ctx_queue_draw",
-    "ctx_drawlist_clear",
+    "ctx_cb_extent",
     "ctx_cb_set_flags",
     "ctx_cb_set_memory_budget",
-    "ctx_cb_extent",
-    "ctx_glyphs",
-    "ctx_glyphs_stroke",
-    "ctx_dirty_rect",
-    "ctx_path_extents",
-    "ctx_get_image_data",    
-    "ctx_put_image_data",
-    "ctx_screenshot",
-    "ctx_texture_load",
-    "ctx_set_textureclock",
-    "ctx_parse_animation",
-    "ctx_draw_image",    
-    "ctx_draw_image_clipped",
-    "ctx_start_frame",
-    "ctx_end_frame",
-    "ctx_done_frame",
-    "ctx_new_page",
-    "ctx_pop_backend",
-    "ctx_destroy",
-    "ctx_render_ctx",
-    "ctx_render_ctx_masked",
-    "ctx_render_ctx_textures",
-    "ctx_exit",
-    "ctx_reset_has_exited",
-    "ctx_set_texture_source",
-    "ctx_set_texture_cache",
-    "ctx_current_point",
-    "ctx_set_fullscreen",
     "ctx_clip_extents",
+    "ctx_colorspace",
+    "ctx_current_point",
     "ctx_deferred_move_to",
-    "ctx_deferred_rel_move_to",
+    "ctx_deferred_rectangle",
     "ctx_deferred_rel_line_to",
+    "ctx_deferred_rel_move_to",
     "ctx_deferred_scale",
     "ctx_deferred_translate",
-    "ctx_deferred_rectangle",
+    "ctx_destroy",
+    "ctx_device_to_user_distance",
+    "ctx_device_to_user",
+    "ctx_dirty_rect",
+    "ctx_done_frame",
+    "ctx_draw_image_clipped",
+    "ctx_draw_image",    
+    "ctx_drawlist_clear",
+    "ctx_drawlist_force_count",
+    "ctx_drop_eid",
+    "ctx_end_frame",
+    "ctx_exit",
+    "ctx_feather",
+    "ctx_get_image_data",    
+    "ctx_get_matrix",    
+    "ctx_get_transform",
+    "ctx_glyphs_stroke",
+    "ctx_glyphs",
     "ctx_gstate_protect",
     "ctx_gstate_unprotect",
-    "ctx_drop_eid",
-    "ctx_colorspace",
+    "ctx_new_page",
+    "ctx_parse_animation",
+    "ctx_path_extents",
+    "ctx_pcm_set_format",
+    "ctx_pcm_set_sample_rate",
+    "ctx_pop_backend",
+    "ctx_put_image_data",
+    "ctx_queue_draw",
+    "ctx_render_ctx_masked",
+    "ctx_render_ctx_textures",
+    "ctx_render_ctx",
+    "ctx_reset_has_exited",
+    "ctx_screenshot",
     "ctx_set_antialias",
-    "ctx_feather",
+    "ctx_set_color",
+    "ctx_set_float",
+    "ctx_set_fullscreen",
+    "ctx_set_matrix",
+    "ctx_set_string",
+    "ctx_set_texture_cache",
+    "ctx_set_texture_source",
+    "ctx_set_textureclock",
+    "ctx_source_transform_matrix",
+    "ctx_start_frame",
+    "ctx_texture_load",
+    "ctx_user_to_device_distance",
+    "ctx_user_to_device",
 ]
 
 def camel_to_snake(name):
@@ -289,21 +289,20 @@ def find_functions(node,idx):
             if node.spelling.startswith("_") or node.result_type.spelling != "void" or node.spelling in blacklist:
                 return
             if len(list(node.get_arguments())) > 0:
-                #print(f"arg \"{list(node.get_arguments())[0].type.spelling}\"")
                 if list(node.get_arguments())[0].type.spelling == "Ctx *":
-                    if not node.is_definition():
-                        if node.get_definition():
-                            defined_methods.append(node.spelling)
-                    else:
-                        #print(f"got {node.spelling}")
+                    if node.is_definition():
                         met = Command()
                         met.name = node.spelling
                         met.return_type = node.result_type.spelling
                         met.args = [(arg.type.spelling,arg.spelling) for arg in node.get_arguments() if arg.type.spelling != "Ctx *"]
                         if "void *" not in [x.type.spelling for x in node.get_arguments()]:
                                 methods[node.spelling] = met
-                    #else:
-                    #    defined_methods.append(node.spelling)
+                    else:
+                        if d := node.get_definition():
+                            print(f"{node.spelling} is decared at {node.location} and defined at {d.location}")
+                            declared_methods.append(node.spelling)
+                        else:
+                            print(f"{node.spelling} is not defined")
 
 
     elif node.kind == clang.cindex.CursorKind.ENUM_DECL and node.spelling.startswith("Ctx"):
@@ -316,50 +315,78 @@ def find_functions(node,idx):
         for c in node.get_children():
             find_functions(c, idx + 1)
 
+#'#define (CTX_.+) (\d+)' -> '"-D$1=$2",'
 args=[
-   "-D", "CTX_TINYVG=1",
-   "-D", "CTX_VT=0",
-   "-D", "CTX_PTY=0",
-   "-D", "CTX_THREAD=0",
-   "-D", "CTX_PARSER=1",
-   "-D", "CTX_LIMIT_FORMATS=1",
-   "-D", "CTX_32BIT_SEGMENTS=0",
-   "-D", "CTX_RASTERIZER=1",
-   "-D", "CTX_COMPOSITE=1"
-   "-D", "CTX_ENABLE_RGB565=1",
-   "-D", "CTX_ENABLE_RGB565_BYTESWAPPED=1",
-   "-D", "CTX_EVENTS=0",
-   "-D", "CTX_FORCE_INLINES=1",
-   "-D", "CTX_THREADS=0",
-   "-D", "CTX_TILED=0",
-   "-D", "CTX_BAREMETAL=1",
-   "-D", "CTX_ONE_FONT_ENGINE=1",
-   "-D", "CTX_PARSER_FIXED_TEMP=1",
-   "-D", "CTX_MAX_DEVICES=1",
-   "-D", "CTX_MAX_LISTEN_FDS=1",
-   "-D", "CTX_TERMINAL_EVENTS=0",
-   "-D", "CTX_FRAGMENT_SPECIALIZE=1",
-   "-D", "CTX_GSTATE_PROTECT=1",
-   "-D", "CTX_COMPOSITE_O2=1",
-   "-D", "CTX_NATIVE_GRAYA8=1",
-   "-D", "CTX_AVOID_CLIPPED_SUBDIVISION=1",
-   "-D", "CTX_FORMATTER=0", 
-   "-D", "CTX_AUDIO=0",
-   "-D", "CTX_FONTS_FROM_FILE=0",
-   "-D", "CTX_GET_CONTENTS=0",
-   "-D", "CTX_FB=0",
-   "-D", "CTX_ENABLE_CMYK=0",
-   "-D", "CTX_ENABLE_GRAYF=0",
-   "-D", "CTX_ENABLE_FLOAT=0",
-   "-D", "CTX_ENABLE_RGBAF=0",
-   "-D","CTX_IMPLEMENTATION=1",   
+"-DCTX_32BIT_SEGMENTS=0",
+"-DCTX_ALWAYS_USE_NEAREST_FOR_SCALE1=1",
+"-DCTX_AVOID_CLIPPED_SUBDIVISION=0",
+"-DCTX_BAREMETAL=1",
+"-DCTX_BLENDING_AND_COMPOSITING=0",
+"-DCTX_COMPOSITE_O2=1",
+"-DCTX_COMPOSITING_GROUPS=0",
+"-DCTX_DITHER=1",
+"-DCTX_ENABLE_GRAY1=1",
+"-DCTX_ENABLE_GRAY2=1",
+"-DCTX_ENABLE_GRAY4=1",
+"-DCTX_ENABLE_RGB565=1",
+"-DCTX_ENABLE_RGB565_BYTESWAPPED=1",
+"-DCTX_ESP=1",
+"-DCTX_EVENTS=0",
+"-DCTX_FONT_ENGINE_CTX=1",
+"-DCTX_FORCE_INLINES=0",
+"-DCTX_FORMATTER=0",
+"-DCTX_FRAGMENT_SPECIALIZE=1",
+"-DCTX_GRADIENT_CACHE_ELEMENTS=128",
+"-DCTX_GSTATE_PROTECT=1",
+"-DCTX_HASH_COLS=5",
+"-DCTX_HASH_ROWS=5",
+"-DCTX_LIMIT_FORMATS=1",
+"-DCTX_MAX_CBS=8",
+"-DCTX_MAX_DASHES=32",
+"-DCTX_MAX_DEVICES=1",
+"-DCTX_MAX_EDGES=127",
+"-DCTX_MAX_FONTS=3",
+"-DCTX_MAX_FRAMEBUFFER_WIDTH=480",
+"-DCTX_MAX_GRADIENT_STOPS=10",
+"-DCTX_MAX_JOURNAL_SIZE=32768",
+"-DCTX_MAX_KEYBINDINGS=24",
+"-DCTX_MAX_KEYDB=16",
+"-DCTX_MAX_LISTEN_FDS=1",
+"-DCTX_MAX_PENDING=64",
+"-DCTX_MAX_SCANLINE_LENGTH=480",
+"-DCTX_MAX_STATES=16",
+"-DCTX_MAX_TEXTURES=2",
+"-DCTX_MIN_EDGE_LIST_SIZE=512",
+"-DCTX_NATIVE_GRAYA8=0",
+"-DCTX_ONE_FONT_ENGINE=0",
+"-DCTX_PARSER=1",
+"-DCTX_PARSER_FIXED_TEMP=1",
+"-DCTX_PARSER_MAXLEN=512",
+"-DCTX_PICO=0",
+"-DCTX_PROTOCOL_U8_COLOR=1",
+"-DCTX_PTY=0",
+"-DCTX_RASTERIZER=1",
+"-DCTX_RASTERIZER_AA=3",
+"-DCTX_RASTERIZER_MAX_CIRCLE_SEGMENTS=64",
+"-DCTX_STRINGPOOL_SIZE=256",
+"-DCTX_TERMINAL_EVENTS=0",
+"-DCTX_THREAD=1",
+"-DCTX_THREADS=0",
+"-DCTX_TILED=0",
+"-DCTX_TINYVG=1",
+"-DCTX_VT=0",
+"-DCTX_VT_STYLE_SIZE=32",
+   "-DCTX_IMPLEMENTATION=1",   
 ]
 
 index = clang.cindex.Index.create()
-tu = index.parse('ctx.h',args,options=clang.cindex.TranslationUnit.PARSE_DETAILED_PROCESSING_RECORD)
+tu = index.parse('ctx.c',args,options=clang.cindex.TranslationUnit.PARSE_DETAILED_PROCESSING_RECORD)
 print('Translation unit:', tu.spelling)
 find_functions(tu.cursor, 1)
+print(f"defined {declared_methods}")
+print(f"declared {methods.keys()}")
 
+methods = dict(sorted([(k,v) for k,v in methods.items() if k in declared_methods]))
 
 py_output_lines =  []
 cpp_output_lines =  []
