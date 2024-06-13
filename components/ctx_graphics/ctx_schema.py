@@ -484,9 +484,6 @@ ENUM_PORTER_DUFF_FACTOR = {
 }
 
 
-CTX_IDENTITY_SCHEMA = cv.Schema({})
-
-
 CTX_APPLY_TRANSFORM_SCHEMA = cv.Schema({
    cv.Required("a"): cv.float_,
    cv.Required("b"): cv.float_,
@@ -497,386 +494,6 @@ CTX_APPLY_TRANSFORM_SCHEMA = cv.Schema({
    cv.Required("g"): cv.float_,
    cv.Required("h"): cv.float_,
    cv.Required("i"): cv.float_,
-})
-
-
-CTX_SOURCE_TRANSFORM_SCHEMA = cv.Schema({
-   cv.Required("a"): cv.float_,
-   cv.Required("b"): cv.float_,
-   cv.Required("c"): cv.float_,
-   cv.Required("d"): cv.float_,
-   cv.Required("e"): cv.float_,
-   cv.Required("f"): cv.float_,
-   cv.Required("g"): cv.float_,
-   cv.Required("h"): cv.float_,
-   cv.Required("i"): cv.float_,
-})
-
-
-CTX_ROTATE_SCHEMA = cv.float_
-
-
-CTX_SCALE_SCHEMA = cv.Schema({
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_TRANSLATE_SCHEMA = cv.Schema({
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_STROKE_SOURCE_SCHEMA = cv.Schema({})
-
-
-CTX_RGBA_SCHEMA = cv.Schema({
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.float_,
-})
-
-
-CTX_RGBA_STROKE_SCHEMA = cv.Schema({
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.float_,
-})
-
-
-CTX_RGB_SCHEMA = cv.use_id(color.ColorStruct)
-
-
-CTX_RGB_STROKE_SCHEMA = cv.use_id(color.ColorStruct)
-
-
-CTX_GRAY_STROKE_SCHEMA = cv.float_
-
-
-CTX_GRAY_SCHEMA = cv.float_
-
-
-CTX_DRGBA_STROKE_SCHEMA = cv.Schema({
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.float_,
-})
-
-
-CTX_DRGBA_SCHEMA = cv.Schema({
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.float_,
-})
-
-
-CTX_RGBA8_SCHEMA = cv.Schema({
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.uint8_t,
-})
-
-
-CTX_RGBA8_STROKE_SCHEMA = cv.Schema({
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.uint8_t,
-})
-
-
-CTX_GRADIENT_ADD_STOP_U8_SCHEMA = cv.Schema({
-   cv.Required("pos"): cv.float_,
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.uint8_t,
-})
-
-
-CTX_GRADIENT_ADD_STOP_SCHEMA = cv.Schema({
-   cv.Required("pos"): cv.float_,
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.float_,
-})
-
-
-CTX_GRADIENT_ADD_STOP_STRING_SCHEMA = cv.Schema({
-   cv.Required("pos"): cv.float_,
-   cv.Required("string"): cv.templatable(cv.string),
-})
-
-
-CTX_SET_SIZE_SCHEMA = cv.Schema({
-   cv.Required("width"): cv.int_,
-   cv.Required("height"): cv.int_,
-})
-
-
-CTX_PARSE_SCHEMA = cv.templatable(cv.string)
-
-
-CTX_TEXT_SCHEMA = cv.templatable(cv.string)
-
-
-CTX_FILL_TEXT_SCHEMA = cv.Schema({
-   cv.Required("string"): cv.templatable(cv.string),
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_CLOSE_PATH_SCHEMA = cv.Schema({})
-
-
-CTX_TEXTURE_SCHEMA = cv.Schema({
-   cv.Required("eid"): cv.templatable(cv.string),
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_DRAW_TEXTURE_CLIPPED_SCHEMA = cv.Schema({
-   cv.Required("eid"): cv.templatable(cv.string),
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-   cv.Required("width"): cv.float_,
-   cv.Required("height"): cv.float_,
-   cv.Required("clip_x"): cv.float_,
-   cv.Required("clip_y"): cv.float_,
-   cv.Required("clip_width"): cv.float_,
-   cv.Required("clip_height"): cv.float_,
-})
-
-
-CTX_DRAW_TEXTURE_SCHEMA = cv.Schema({
-   cv.Required("eid"): cv.templatable(cv.string),
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-   cv.Required("w"): cv.float_,
-   cv.Required("h"): cv.float_,
-})
-
-
-CTX_SET_PIXEL_U8_SCHEMA = cv.Schema({
-   cv.Required("x"): cv.uint16_t,
-   cv.Required("y"): cv.uint16_t,
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.uint8_t,
-})
-
-
-CTX_CONIC_GRADIENT_SCHEMA = cv.Schema({
-   cv.Required("cx"): cv.float_,
-   cv.Required("cy"): cv.float_,
-   cv.Required("start_angle"): cv.float_,
-   cv.Required("cycles"): cv.float_,
-})
-
-
-CTX_LINEAR_GRADIENT_SCHEMA = cv.Schema({
-   cv.Required("x0"): cv.float_,
-   cv.Required("y0"): cv.float_,
-   cv.Required("x1"): cv.float_,
-   cv.Required("y1"): cv.float_,
-})
-
-
-CTX_RADIAL_GRADIENT_SCHEMA = cv.Schema({
-   cv.Required("x0"): cv.float_,
-   cv.Required("y0"): cv.float_,
-   cv.Required("r0"): cv.float_,
-   cv.Required("x1"): cv.float_,
-   cv.Required("y1"): cv.float_,
-   cv.Required("r1"): cv.float_,
-})
-
-
-CTX_PRESERVE_SCHEMA = cv.Schema({})
-
-
-CTX_PAINT_SCHEMA = cv.Schema({})
-
-
-CTX_FILL_SCHEMA = cv.Schema({})
-
-
-CTX_STROKE_SCHEMA = cv.Schema({})
-
-
-CTX_BEGIN_PATH_SCHEMA = cv.Schema({})
-
-
-CTX_CLIP_SCHEMA = cv.Schema({})
-
-
-CTX_SAVE_SCHEMA = cv.Schema({})
-
-
-CTX_RESTORE_SCHEMA = cv.Schema({})
-
-
-CTX_START_GROUP_SCHEMA = cv.Schema({})
-
-
-CTX_END_GROUP_SCHEMA = cv.Schema({})
-
-
-CTX_LINE_WIDTH_SCHEMA = cv.float_
-
-
-CTX_LINE_DASH_OFFSET_SCHEMA = cv.float_
-
-
-CTX_STROKE_POS_SCHEMA = cv.float_
-
-
-CTX_LINE_HEIGHT_SCHEMA = cv.float_
-
-
-CTX_WRAP_LEFT_SCHEMA = cv.float_
-
-
-CTX_WRAP_RIGHT_SCHEMA = cv.float_
-
-
-CTX_IMAGE_SMOOTHING_SCHEMA = cv.int_
-
-
-CTX_LINE_DASH_SCHEMA = cv.ensure_list(cv.float_)
-
-
-CTX_SHADOW_BLUR_SCHEMA = cv.float_
-
-
-CTX_SHADOW_RGBA_SCHEMA = cv.Schema({
-   cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.float_,
-})
-
-
-CTX_SHADOW_OFFSET_X_SCHEMA = cv.float_
-
-
-CTX_SHADOW_OFFSET_Y_SCHEMA = cv.float_
-
-
-CTX_GLOBAL_ALPHA_SCHEMA = cv.float_
-
-
-CTX_FONT_SIZE_SCHEMA = cv.float_
-
-
-CTX_MITER_LIMIT_SCHEMA = cv.float_
-
-
-CTX_FONT_FAMILY_SCHEMA = cv.templatable(cv.string)
-
-
-CTX_FONT_SCHEMA = cv.templatable(cv.string)
-
-
-CTX_LINE_TO_SCHEMA = cv.Schema({
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_MOVE_TO_SCHEMA = cv.Schema({
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_CURVE_TO_SCHEMA = cv.Schema({
-   cv.Required("x0"): cv.float_,
-   cv.Required("y0"): cv.float_,
-   cv.Required("x1"): cv.float_,
-   cv.Required("y1"): cv.float_,
-   cv.Required("x2"): cv.float_,
-   cv.Required("y2"): cv.float_,
-})
-
-
-CTX_ROUND_RECTANGLE_SCHEMA = cv.Schema({
-   cv.Required("x0"): cv.float_,
-   cv.Required("y0"): cv.float_,
-   cv.Required("w"): cv.float_,
-   cv.Required("h"): cv.float_,
-   cv.Required("radius"): cv.float_,
-})
-
-
-CTX_VIEW_BOX_SCHEMA = cv.Schema({
-   cv.Required("x0"): cv.float_,
-   cv.Required("y0"): cv.float_,
-   cv.Required("w"): cv.float_,
-   cv.Required("h"): cv.float_,
-})
-
-
-CTX_RECTANGLE_SCHEMA = cv.Schema({
-   cv.Required("x0"): cv.float_,
-   cv.Required("y0"): cv.float_,
-   cv.Required("w"): cv.float_,
-   cv.Required("h"): cv.float_,
-})
-
-
-CTX_REL_LINE_TO_SCHEMA = cv.Schema({
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_REL_MOVE_TO_SCHEMA = cv.Schema({
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_LINE_CAP_SCHEMA = cv.enum(ENUM_LINE_CAP)
-
-
-CTX_FILL_RULE_SCHEMA = cv.enum(ENUM_FILL_RULE)
-
-
-CTX_LINE_JOIN_SCHEMA = cv.enum(ENUM_LINE_JOIN)
-
-
-CTX_BLEND_MODE_SCHEMA = cv.enum(ENUM_BLEND)
-
-
-CTX_EXTEND_SCHEMA = cv.enum(ENUM_EXTEND)
-
-
-CTX_COMPOSITING_MODE_SCHEMA = cv.enum(ENUM_COMPOSITING_MODE)
-
-
-CTX_TEXT_ALIGN_SCHEMA = cv.enum(ENUM_TEXT_ALIGN)
-
-
-CTX_TEXT_BASELINE_SCHEMA = cv.enum(ENUM_TEXT_BASELINE)
-
-
-CTX_TEXT_DIRECTION_SCHEMA = cv.enum(ENUM_TEXT_DIRECTION)
-
-
-CTX_REL_CURVE_TO_SCHEMA = cv.Schema({
-   cv.Required("x0"): cv.float_,
-   cv.Required("y0"): cv.float_,
-   cv.Required("x1"): cv.float_,
-   cv.Required("y1"): cv.float_,
-   cv.Required("x2"): cv.float_,
-   cv.Required("y2"): cv.float_,
-})
-
-
-CTX_REL_QUAD_TO_SCHEMA = cv.Schema({
-   cv.Required("cx"): cv.float_,
-   cv.Required("cy"): cv.float_,
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
-})
-
-
-CTX_QUAD_TO_SCHEMA = cv.Schema({
-   cv.Required("cx"): cv.float_,
-   cv.Required("cy"): cv.float_,
-   cv.Required("x"): cv.float_,
-   cv.Required("y"): cv.float_,
 })
 
 
@@ -899,12 +516,233 @@ CTX_ARC_TO_SCHEMA = cv.Schema({
 })
 
 
-CTX_REL_ARC_TO_SCHEMA = cv.Schema({
+CTX_BEGIN_PATH_SCHEMA = cv.Schema({})
+
+
+CTX_BLEND_MODE_SCHEMA = cv.enum(ENUM_BLEND)
+
+
+CTX_CLIP_SCHEMA = cv.Schema({})
+
+
+CTX_CLOSE_PATH_SCHEMA = cv.Schema({})
+
+
+CTX_CMYK_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.float_,
+   cv.Required("m"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("k"): cv.float_,
+})
+
+
+CTX_CMYK_STROKE_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.float_,
+   cv.Required("m"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("k"): cv.float_,
+})
+
+
+CTX_CMYKA_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.float_,
+   cv.Required("m"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("k"): cv.float_,
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_CMYKA_STROKE_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.float_,
+   cv.Required("m"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("k"): cv.float_,
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_COMPOSITING_MODE_SCHEMA = cv.enum(ENUM_COMPOSITING_MODE)
+
+
+CTX_CONIC_GRADIENT_SCHEMA = cv.Schema({
+   cv.Required("cx"): cv.float_,
+   cv.Required("cy"): cv.float_,
+   cv.Required("start_angle"): cv.float_,
+   cv.Required("cycles"): cv.float_,
+})
+
+
+CTX_CURVE_TO_SCHEMA = cv.Schema({
+   cv.Required("x0"): cv.float_,
+   cv.Required("y0"): cv.float_,
    cv.Required("x1"): cv.float_,
    cv.Required("y1"): cv.float_,
    cv.Required("x2"): cv.float_,
    cv.Required("y2"): cv.float_,
-   cv.Required("radius"): cv.float_,
+})
+
+
+CTX_DCMYK_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.float_,
+   cv.Required("m"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("k"): cv.float_,
+})
+
+
+CTX_DCMYK_STROKE_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.float_,
+   cv.Required("m"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("k"): cv.float_,
+})
+
+
+CTX_DCMYKA_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.float_,
+   cv.Required("m"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("k"): cv.float_,
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_DCMYKA_STROKE_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.float_,
+   cv.Required("m"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("k"): cv.float_,
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_DRAW_TEXTURE_SCHEMA = cv.Schema({
+   cv.Required("eid"): cv.templatable(cv.string),
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("w"): cv.float_,
+   cv.Required("h"): cv.float_,
+})
+
+
+CTX_DRAW_TEXTURE_CLIPPED_SCHEMA = cv.Schema({
+   cv.Required("eid"): cv.templatable(cv.string),
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+   cv.Required("width"): cv.float_,
+   cv.Required("height"): cv.float_,
+   cv.Required("clip_x"): cv.float_,
+   cv.Required("clip_y"): cv.float_,
+   cv.Required("clip_width"): cv.float_,
+   cv.Required("clip_height"): cv.float_,
+})
+
+
+CTX_DRGBA_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_DRGBA_STROKE_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_END_GROUP_SCHEMA = cv.Schema({})
+
+
+CTX_EXTEND_SCHEMA = cv.enum(ENUM_EXTEND)
+
+
+CTX_FILL_SCHEMA = cv.Schema({})
+
+
+CTX_FILL_RULE_SCHEMA = cv.enum(ENUM_FILL_RULE)
+
+
+CTX_FILL_TEXT_SCHEMA = cv.Schema({
+   cv.Required("string"): cv.templatable(cv.string),
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_FONT_SCHEMA = cv.templatable(cv.string)
+
+
+CTX_FONT_FAMILY_SCHEMA = cv.templatable(cv.string)
+
+
+CTX_FONT_SIZE_SCHEMA = cv.float_
+
+
+CTX_GLOBAL_ALPHA_SCHEMA = cv.float_
+
+
+CTX_GRADIENT_ADD_STOP_SCHEMA = cv.Schema({
+   cv.Required("pos"): cv.float_,
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_GRADIENT_ADD_STOP_STRING_SCHEMA = cv.Schema({
+   cv.Required("pos"): cv.float_,
+   cv.Required("string"): cv.templatable(cv.string),
+})
+
+
+CTX_GRADIENT_ADD_STOP_U8_SCHEMA = cv.Schema({
+   cv.Required("pos"): cv.float_,
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.uint8_t,
+})
+
+
+CTX_GRAY_SCHEMA = cv.float_
+
+
+CTX_GRAY_STROKE_SCHEMA = cv.float_
+
+
+CTX_IDENTITY_SCHEMA = cv.Schema({})
+
+
+CTX_IMAGE_SMOOTHING_SCHEMA = cv.int_
+
+
+CTX_LINE_CAP_SCHEMA = cv.enum(ENUM_LINE_CAP)
+
+
+CTX_LINE_DASH_SCHEMA = cv.ensure_list(cv.float_)
+
+
+CTX_LINE_DASH_OFFSET_SCHEMA = cv.float_
+
+
+CTX_LINE_HEIGHT_SCHEMA = cv.float_
+
+
+CTX_LINE_JOIN_SCHEMA = cv.enum(ENUM_LINE_JOIN)
+
+
+CTX_LINE_TO_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_LINE_WIDTH_SCHEMA = cv.float_
+
+
+CTX_LINEAR_GRADIENT_SCHEMA = cv.Schema({
+   cv.Required("x0"): cv.float_,
+   cv.Required("y0"): cv.float_,
+   cv.Required("x1"): cv.float_,
+   cv.Required("y1"): cv.float_,
 })
 
 
@@ -915,10 +753,234 @@ CTX_LOGO_SCHEMA = cv.Schema({
 })
 
 
-CtxIdentity = ctx_graphics_ns.class_("CtxIdentity")
-@register_ctx_draw_command("identity", CtxIdentity, CTX_IDENTITY_SCHEMA)
-async def makeCtxIdentity(config,typeid):
-   return [MockObj("it").identity()]
+CTX_MITER_LIMIT_SCHEMA = cv.float_
+
+
+CTX_MOVE_TO_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_PAINT_SCHEMA = cv.Schema({})
+
+
+CTX_PARSE_SCHEMA = cv.templatable(cv.string)
+
+
+CTX_PRESERVE_SCHEMA = cv.Schema({})
+
+
+CTX_QUAD_TO_SCHEMA = cv.Schema({
+   cv.Required("cx"): cv.float_,
+   cv.Required("cy"): cv.float_,
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_RADIAL_GRADIENT_SCHEMA = cv.Schema({
+   cv.Required("x0"): cv.float_,
+   cv.Required("y0"): cv.float_,
+   cv.Required("r0"): cv.float_,
+   cv.Required("x1"): cv.float_,
+   cv.Required("y1"): cv.float_,
+   cv.Required("r1"): cv.float_,
+})
+
+
+CTX_RECTANGLE_SCHEMA = cv.Schema({
+   cv.Required("x0"): cv.float_,
+   cv.Required("y0"): cv.float_,
+   cv.Required("w"): cv.float_,
+   cv.Required("h"): cv.float_,
+})
+
+
+CTX_REL_ARC_TO_SCHEMA = cv.Schema({
+   cv.Required("x1"): cv.float_,
+   cv.Required("y1"): cv.float_,
+   cv.Required("x2"): cv.float_,
+   cv.Required("y2"): cv.float_,
+   cv.Required("radius"): cv.float_,
+})
+
+
+CTX_REL_CURVE_TO_SCHEMA = cv.Schema({
+   cv.Required("x0"): cv.float_,
+   cv.Required("y0"): cv.float_,
+   cv.Required("x1"): cv.float_,
+   cv.Required("y1"): cv.float_,
+   cv.Required("x2"): cv.float_,
+   cv.Required("y2"): cv.float_,
+})
+
+
+CTX_REL_LINE_TO_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_REL_MOVE_TO_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_REL_QUAD_TO_SCHEMA = cv.Schema({
+   cv.Required("cx"): cv.float_,
+   cv.Required("cy"): cv.float_,
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_RESTORE_SCHEMA = cv.Schema({})
+
+
+CTX_RGB_SCHEMA = cv.use_id(color.ColorStruct)
+
+
+CTX_RGB_STROKE_SCHEMA = cv.use_id(color.ColorStruct)
+
+
+CTX_RGBA_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_RGBA8_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.uint8_t,
+})
+
+
+CTX_RGBA8_STROKE_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.uint8_t,
+})
+
+
+CTX_RGBA_STROKE_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_ROTATE_SCHEMA = cv.float_
+
+
+CTX_ROUND_RECTANGLE_SCHEMA = cv.Schema({
+   cv.Required("x0"): cv.float_,
+   cv.Required("y0"): cv.float_,
+   cv.Required("w"): cv.float_,
+   cv.Required("h"): cv.float_,
+   cv.Required("radius"): cv.float_,
+})
+
+
+CTX_SAVE_SCHEMA = cv.Schema({})
+
+
+CTX_SCALE_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_SET_PIXEL_U8_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.uint16_t,
+   cv.Required("y"): cv.uint16_t,
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.uint8_t,
+})
+
+
+CTX_SET_SIZE_SCHEMA = cv.Schema({
+   cv.Required("width"): cv.int_,
+   cv.Required("height"): cv.int_,
+})
+
+
+CTX_SHADOW_BLUR_SCHEMA = cv.float_
+
+
+CTX_SHADOW_OFFSET_X_SCHEMA = cv.float_
+
+
+CTX_SHADOW_OFFSET_Y_SCHEMA = cv.float_
+
+
+CTX_SHADOW_RGBA_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct),
+   cv.Required("a"): cv.float_,
+})
+
+
+CTX_SOURCE_TRANSFORM_SCHEMA = cv.Schema({
+   cv.Required("a"): cv.float_,
+   cv.Required("b"): cv.float_,
+   cv.Required("c"): cv.float_,
+   cv.Required("d"): cv.float_,
+   cv.Required("e"): cv.float_,
+   cv.Required("f"): cv.float_,
+   cv.Required("g"): cv.float_,
+   cv.Required("h"): cv.float_,
+   cv.Required("i"): cv.float_,
+})
+
+
+CTX_START_GROUP_SCHEMA = cv.Schema({})
+
+
+CTX_STROKE_SCHEMA = cv.Schema({})
+
+
+CTX_STROKE_POS_SCHEMA = cv.float_
+
+
+CTX_STROKE_SOURCE_SCHEMA = cv.Schema({})
+
+
+CTX_TEXT_SCHEMA = cv.templatable(cv.string)
+
+
+CTX_TEXT_ALIGN_SCHEMA = cv.enum(ENUM_TEXT_ALIGN)
+
+
+CTX_TEXT_BASELINE_SCHEMA = cv.enum(ENUM_TEXT_BASELINE)
+
+
+CTX_TEXT_DIRECTION_SCHEMA = cv.enum(ENUM_TEXT_DIRECTION)
+
+
+CTX_TEXTURE_SCHEMA = cv.Schema({
+   cv.Required("eid"): cv.templatable(cv.string),
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_TRANSLATE_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.float_,
+   cv.Required("y"): cv.float_,
+})
+
+
+CTX_VIEW_BOX_SCHEMA = cv.Schema({
+   cv.Required("x0"): cv.float_,
+   cv.Required("y0"): cv.float_,
+   cv.Required("w"): cv.float_,
+   cv.Required("h"): cv.float_,
+})
+
+
+CTX_WRAP_LEFT_SCHEMA = cv.float_
+
+
+CTX_WRAP_RIGHT_SCHEMA = cv.float_
 
 
 CtxApplyTransform = ctx_graphics_ns.class_("CtxApplyTransform")
@@ -934,616 +996,6 @@ async def makeCtxApplyTransform(config,typeid):
    h = config["h"]
    i = config["i"]
    return [MockObj("it").applyTransform(a,b,c,d,e,f,g,h,i)]
-
-
-CtxSourceTransform = ctx_graphics_ns.class_("CtxSourceTransform")
-@register_ctx_draw_command("source_transform", CtxSourceTransform, CTX_SOURCE_TRANSFORM_SCHEMA)
-async def makeCtxSourceTransform(config,typeid):
-   a = config["a"]
-   b = config["b"]
-   c = config["c"]
-   d = config["d"]
-   e = config["e"]
-   f = config["f"]
-   g = config["g"]
-   h = config["h"]
-   i = config["i"]
-   return [MockObj("it").sourceTransform(a,b,c,d,e,f,g,h,i)]
-
-
-CtxRotate = ctx_graphics_ns.class_("CtxRotate")
-@register_ctx_draw_command("rotate", CtxRotate, CTX_ROTATE_SCHEMA)
-async def makeCtxRotate(config,typeid):
-   x = config
-   return [MockObj("it").rotate(x)]
-
-
-CtxScale = ctx_graphics_ns.class_("CtxScale")
-@register_ctx_draw_command("scale", CtxScale, CTX_SCALE_SCHEMA)
-async def makeCtxScale(config,typeid):
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").scale(x,y)]
-
-
-CtxTranslate = ctx_graphics_ns.class_("CtxTranslate")
-@register_ctx_draw_command("translate", CtxTranslate, CTX_TRANSLATE_SCHEMA)
-async def makeCtxTranslate(config,typeid):
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").translate(x,y)]
-
-
-CtxStrokeSource = ctx_graphics_ns.class_("CtxStrokeSource")
-@register_ctx_draw_command("stroke_source", CtxStrokeSource, CTX_STROKE_SOURCE_SCHEMA)
-async def makeCtxStrokeSource(config,typeid):
-   return [MockObj("it").strokeSource()]
-
-
-CtxRgba = ctx_graphics_ns.class_("CtxRgba")
-@register_ctx_draw_command("rgba", CtxRgba, CTX_RGBA_SCHEMA)
-async def makeCtxRgba(config,typeid):
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").rgba(c,a)]
-
-
-CtxRgbaStroke = ctx_graphics_ns.class_("CtxRgbaStroke")
-@register_ctx_draw_command("rgba_stroke", CtxRgbaStroke, CTX_RGBA_STROKE_SCHEMA)
-async def makeCtxRgbaStroke(config,typeid):
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").rgbaStroke(c,a)]
-
-
-CtxRgb = ctx_graphics_ns.class_("CtxRgb")
-@register_ctx_draw_command("rgb", CtxRgb, CTX_RGB_SCHEMA)
-async def makeCtxRgb(config,typeid):
-   c = await cg.get_variable(config)
-   return [MockObj("it").rgb(c)]
-
-
-CtxRgbStroke = ctx_graphics_ns.class_("CtxRgbStroke")
-@register_ctx_draw_command("rgb_stroke", CtxRgbStroke, CTX_RGB_STROKE_SCHEMA)
-async def makeCtxRgbStroke(config,typeid):
-   c = await cg.get_variable(config)
-   return [MockObj("it").rgbStroke(c)]
-
-
-CtxGrayStroke = ctx_graphics_ns.class_("CtxGrayStroke")
-@register_ctx_draw_command("gray_stroke", CtxGrayStroke, CTX_GRAY_STROKE_SCHEMA)
-async def makeCtxGrayStroke(config,typeid):
-   gray = config
-   return [MockObj("it").grayStroke(gray)]
-
-
-CtxGray = ctx_graphics_ns.class_("CtxGray")
-@register_ctx_draw_command("gray", CtxGray, CTX_GRAY_SCHEMA)
-async def makeCtxGray(config,typeid):
-   gray = config
-   return [MockObj("it").gray(gray)]
-
-
-CtxDrgbaStroke = ctx_graphics_ns.class_("CtxDrgbaStroke")
-@register_ctx_draw_command("drgba_stroke", CtxDrgbaStroke, CTX_DRGBA_STROKE_SCHEMA)
-async def makeCtxDrgbaStroke(config,typeid):
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").drgbaStroke(c,a)]
-
-
-CtxDrgba = ctx_graphics_ns.class_("CtxDrgba")
-@register_ctx_draw_command("drgba", CtxDrgba, CTX_DRGBA_SCHEMA)
-async def makeCtxDrgba(config,typeid):
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").drgba(c,a)]
-
-
-CtxRgba8 = ctx_graphics_ns.class_("CtxRgba8")
-@register_ctx_draw_command("rgba8", CtxRgba8, CTX_RGBA8_SCHEMA)
-async def makeCtxRgba8(config,typeid):
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").rgba8(c,a)]
-
-
-CtxRgba8Stroke = ctx_graphics_ns.class_("CtxRgba8Stroke")
-@register_ctx_draw_command("rgba8_stroke", CtxRgba8Stroke, CTX_RGBA8_STROKE_SCHEMA)
-async def makeCtxRgba8Stroke(config,typeid):
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").rgba8Stroke(c,a)]
-
-
-CtxGradientAddStopU8 = ctx_graphics_ns.class_("CtxGradientAddStopU8")
-@register_ctx_draw_command("gradient_add_stop_u8", CtxGradientAddStopU8, CTX_GRADIENT_ADD_STOP_U8_SCHEMA)
-async def makeCtxGradientAddStopU8(config,typeid):
-   pos = config["pos"]
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").gradientAddStopU8(pos,c,a)]
-
-
-CtxGradientAddStop = ctx_graphics_ns.class_("CtxGradientAddStop")
-@register_ctx_draw_command("gradient_add_stop", CtxGradientAddStop, CTX_GRADIENT_ADD_STOP_SCHEMA)
-async def makeCtxGradientAddStop(config,typeid):
-   pos = config["pos"]
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").gradientAddStop(pos,c,a)]
-
-
-CtxGradientAddStopString = ctx_graphics_ns.class_("CtxGradientAddStopString")
-@register_ctx_draw_command("gradient_add_stop_string", CtxGradientAddStopString, CTX_GRADIENT_ADD_STOP_STRING_SCHEMA)
-async def makeCtxGradientAddStopString(config,typeid):
-   pos = config["pos"]
-   string = await cg.templatable(config["string"], [], cg.std_string)
-   return [MockObj("it").gradientAddStopString(pos,string)]
-
-
-CtxSetSize = ctx_graphics_ns.class_("CtxSetSize")
-@register_ctx_draw_command("set_size", CtxSetSize, CTX_SET_SIZE_SCHEMA)
-async def makeCtxSetSize(config,typeid):
-   width = config["width"]
-   height = config["height"]
-   return [MockObj("it").setSize(width,height)]
-
-
-CtxParse = ctx_graphics_ns.class_("CtxParse")
-@register_ctx_draw_command("parse", CtxParse, CTX_PARSE_SCHEMA)
-async def makeCtxParse(config,typeid):
-   string = await cg.templatable(config, [], cg.std_string)
-   return [MockObj("it").parse(string)]
-
-
-CtxText = ctx_graphics_ns.class_("CtxText")
-@register_ctx_draw_command("text", CtxText, CTX_TEXT_SCHEMA)
-async def makeCtxText(config,typeid):
-   string = await cg.templatable(config, [], cg.std_string)
-   return [MockObj("it").text(string)]
-
-
-CtxFillText = ctx_graphics_ns.class_("CtxFillText")
-@register_ctx_draw_command("fill_text", CtxFillText, CTX_FILL_TEXT_SCHEMA)
-async def makeCtxFillText(config,typeid):
-   string = await cg.templatable(config["string"], [], cg.std_string)
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").fillText(string,x,y)]
-
-
-CtxClosePath = ctx_graphics_ns.class_("CtxClosePath")
-@register_ctx_draw_command("close_path", CtxClosePath, CTX_CLOSE_PATH_SCHEMA)
-async def makeCtxClosePath(config,typeid):
-   return [MockObj("it").closePath()]
-
-
-CtxTexture = ctx_graphics_ns.class_("CtxTexture")
-@register_ctx_draw_command("texture", CtxTexture, CTX_TEXTURE_SCHEMA)
-async def makeCtxTexture(config,typeid):
-   eid = await cg.templatable(config["eid"], [], cg.std_string)
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").texture(eid,x,y)]
-
-
-CtxDrawTextureClipped = ctx_graphics_ns.class_("CtxDrawTextureClipped")
-@register_ctx_draw_command("draw_texture_clipped", CtxDrawTextureClipped, CTX_DRAW_TEXTURE_CLIPPED_SCHEMA)
-async def makeCtxDrawTextureClipped(config,typeid):
-   eid = await cg.templatable(config["eid"], [], cg.std_string)
-   x = config["x"]
-   y = config["y"]
-   width = config["width"]
-   height = config["height"]
-   clip_x = config["clip_x"]
-   clip_y = config["clip_y"]
-   clip_width = config["clip_width"]
-   clip_height = config["clip_height"]
-   return [MockObj("it").drawTextureClipped(eid,x,y,width,height,clip_x,clip_y,clip_width,clip_height)]
-
-
-CtxDrawTexture = ctx_graphics_ns.class_("CtxDrawTexture")
-@register_ctx_draw_command("draw_texture", CtxDrawTexture, CTX_DRAW_TEXTURE_SCHEMA)
-async def makeCtxDrawTexture(config,typeid):
-   eid = await cg.templatable(config["eid"], [], cg.std_string)
-   x = config["x"]
-   y = config["y"]
-   w = config["w"]
-   h = config["h"]
-   return [MockObj("it").drawTexture(eid,x,y,w,h)]
-
-
-CtxSetPixelU8 = ctx_graphics_ns.class_("CtxSetPixelU8")
-@register_ctx_draw_command("set_pixel_u8", CtxSetPixelU8, CTX_SET_PIXEL_U8_SCHEMA)
-async def makeCtxSetPixelU8(config,typeid):
-   x = config["x"]
-   y = config["y"]
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").setPixelU8(x,y,c,a)]
-
-
-CtxConicGradient = ctx_graphics_ns.class_("CtxConicGradient")
-@register_ctx_draw_command("conic_gradient", CtxConicGradient, CTX_CONIC_GRADIENT_SCHEMA)
-async def makeCtxConicGradient(config,typeid):
-   cx = config["cx"]
-   cy = config["cy"]
-   start_angle = config["start_angle"]
-   cycles = config["cycles"]
-   return [MockObj("it").conicGradient(cx,cy,start_angle,cycles)]
-
-
-CtxLinearGradient = ctx_graphics_ns.class_("CtxLinearGradient")
-@register_ctx_draw_command("linear_gradient", CtxLinearGradient, CTX_LINEAR_GRADIENT_SCHEMA)
-async def makeCtxLinearGradient(config,typeid):
-   x0 = config["x0"]
-   y0 = config["y0"]
-   x1 = config["x1"]
-   y1 = config["y1"]
-   return [MockObj("it").linearGradient(x0,y0,x1,y1)]
-
-
-CtxRadialGradient = ctx_graphics_ns.class_("CtxRadialGradient")
-@register_ctx_draw_command("radial_gradient", CtxRadialGradient, CTX_RADIAL_GRADIENT_SCHEMA)
-async def makeCtxRadialGradient(config,typeid):
-   x0 = config["x0"]
-   y0 = config["y0"]
-   r0 = config["r0"]
-   x1 = config["x1"]
-   y1 = config["y1"]
-   r1 = config["r1"]
-   return [MockObj("it").radialGradient(x0,y0,r0,x1,y1,r1)]
-
-
-CtxPreserve = ctx_graphics_ns.class_("CtxPreserve")
-@register_ctx_draw_command("preserve", CtxPreserve, CTX_PRESERVE_SCHEMA)
-async def makeCtxPreserve(config,typeid):
-   return [MockObj("it").preserve()]
-
-
-CtxPaint = ctx_graphics_ns.class_("CtxPaint")
-@register_ctx_draw_command("paint", CtxPaint, CTX_PAINT_SCHEMA)
-async def makeCtxPaint(config,typeid):
-   return [MockObj("it").paint()]
-
-
-CtxFill = ctx_graphics_ns.class_("CtxFill")
-@register_ctx_draw_command("fill", CtxFill, CTX_FILL_SCHEMA)
-async def makeCtxFill(config,typeid):
-   return [MockObj("it").fill()]
-
-
-CtxStroke = ctx_graphics_ns.class_("CtxStroke")
-@register_ctx_draw_command("stroke", CtxStroke, CTX_STROKE_SCHEMA)
-async def makeCtxStroke(config,typeid):
-   return [MockObj("it").stroke()]
-
-
-CtxBeginPath = ctx_graphics_ns.class_("CtxBeginPath")
-@register_ctx_draw_command("begin_path", CtxBeginPath, CTX_BEGIN_PATH_SCHEMA)
-async def makeCtxBeginPath(config,typeid):
-   return [MockObj("it").beginPath()]
-
-
-CtxClip = ctx_graphics_ns.class_("CtxClip")
-@register_ctx_draw_command("clip", CtxClip, CTX_CLIP_SCHEMA)
-async def makeCtxClip(config,typeid):
-   return [MockObj("it").clip()]
-
-
-CtxSave = ctx_graphics_ns.class_("CtxSave")
-@register_ctx_draw_command("save", CtxSave, CTX_SAVE_SCHEMA)
-async def makeCtxSave(config,typeid):
-   return [MockObj("it").save()]
-
-
-CtxRestore = ctx_graphics_ns.class_("CtxRestore")
-@register_ctx_draw_command("restore", CtxRestore, CTX_RESTORE_SCHEMA)
-async def makeCtxRestore(config,typeid):
-   return [MockObj("it").restore()]
-
-
-CtxStartGroup = ctx_graphics_ns.class_("CtxStartGroup")
-@register_ctx_draw_command("start_group", CtxStartGroup, CTX_START_GROUP_SCHEMA)
-async def makeCtxStartGroup(config,typeid):
-   return [MockObj("it").startGroup()]
-
-
-CtxEndGroup = ctx_graphics_ns.class_("CtxEndGroup")
-@register_ctx_draw_command("end_group", CtxEndGroup, CTX_END_GROUP_SCHEMA)
-async def makeCtxEndGroup(config,typeid):
-   return [MockObj("it").endGroup()]
-
-
-CtxLineWidth = ctx_graphics_ns.class_("CtxLineWidth")
-@register_ctx_draw_command("line_width", CtxLineWidth, CTX_LINE_WIDTH_SCHEMA)
-async def makeCtxLineWidth(config,typeid):
-   x = config
-   return [MockObj("it").lineWidth(x)]
-
-
-CtxLineDashOffset = ctx_graphics_ns.class_("CtxLineDashOffset")
-@register_ctx_draw_command("line_dash_offset", CtxLineDashOffset, CTX_LINE_DASH_OFFSET_SCHEMA)
-async def makeCtxLineDashOffset(config,typeid):
-   x = config
-   return [MockObj("it").lineDashOffset(x)]
-
-
-CtxStrokePos = ctx_graphics_ns.class_("CtxStrokePos")
-@register_ctx_draw_command("stroke_pos", CtxStrokePos, CTX_STROKE_POS_SCHEMA)
-async def makeCtxStrokePos(config,typeid):
-   x = config
-   return [MockObj("it").strokePos(x)]
-
-
-CtxLineHeight = ctx_graphics_ns.class_("CtxLineHeight")
-@register_ctx_draw_command("line_height", CtxLineHeight, CTX_LINE_HEIGHT_SCHEMA)
-async def makeCtxLineHeight(config,typeid):
-   x = config
-   return [MockObj("it").lineHeight(x)]
-
-
-CtxWrapLeft = ctx_graphics_ns.class_("CtxWrapLeft")
-@register_ctx_draw_command("wrap_left", CtxWrapLeft, CTX_WRAP_LEFT_SCHEMA)
-async def makeCtxWrapLeft(config,typeid):
-   x = config
-   return [MockObj("it").wrapLeft(x)]
-
-
-CtxWrapRight = ctx_graphics_ns.class_("CtxWrapRight")
-@register_ctx_draw_command("wrap_right", CtxWrapRight, CTX_WRAP_RIGHT_SCHEMA)
-async def makeCtxWrapRight(config,typeid):
-   x = config
-   return [MockObj("it").wrapRight(x)]
-
-
-CtxImageSmoothing = ctx_graphics_ns.class_("CtxImageSmoothing")
-@register_ctx_draw_command("image_smoothing", CtxImageSmoothing, CTX_IMAGE_SMOOTHING_SCHEMA)
-async def makeCtxImageSmoothing(config,typeid):
-   enabled = config
-   return [MockObj("it").imageSmoothing(enabled)]
-
-
-CtxLineDash = ctx_graphics_ns.class_("CtxLineDash")
-@register_ctx_draw_command("line_dash", CtxLineDash, CTX_LINE_DASH_SCHEMA)
-async def makeCtxLineDash(config,typeid):
-   dashes = config
-   return [MockObj("it").lineDash(dashes)]
-
-
-CtxShadowBlur = ctx_graphics_ns.class_("CtxShadowBlur")
-@register_ctx_draw_command("shadow_blur", CtxShadowBlur, CTX_SHADOW_BLUR_SCHEMA)
-async def makeCtxShadowBlur(config,typeid):
-   x = config
-   return [MockObj("it").shadowBlur(x)]
-
-
-CtxShadowRgba = ctx_graphics_ns.class_("CtxShadowRgba")
-@register_ctx_draw_command("shadow_rgba", CtxShadowRgba, CTX_SHADOW_RGBA_SCHEMA)
-async def makeCtxShadowRgba(config,typeid):
-   c = await cg.get_variable(config["c"])
-   a = config["a"]
-   return [MockObj("it").shadowRgba(c,a)]
-
-
-CtxShadowOffsetX = ctx_graphics_ns.class_("CtxShadowOffsetX")
-@register_ctx_draw_command("shadow_offset_x", CtxShadowOffsetX, CTX_SHADOW_OFFSET_X_SCHEMA)
-async def makeCtxShadowOffsetX(config,typeid):
-   x = config
-   return [MockObj("it").shadowOffsetX(x)]
-
-
-CtxShadowOffsetY = ctx_graphics_ns.class_("CtxShadowOffsetY")
-@register_ctx_draw_command("shadow_offset_y", CtxShadowOffsetY, CTX_SHADOW_OFFSET_Y_SCHEMA)
-async def makeCtxShadowOffsetY(config,typeid):
-   x = config
-   return [MockObj("it").shadowOffsetY(x)]
-
-
-CtxGlobalAlpha = ctx_graphics_ns.class_("CtxGlobalAlpha")
-@register_ctx_draw_command("global_alpha", CtxGlobalAlpha, CTX_GLOBAL_ALPHA_SCHEMA)
-async def makeCtxGlobalAlpha(config,typeid):
-   global_alpha = config
-   return [MockObj("it").globalAlpha(global_alpha)]
-
-
-CtxFontSize = ctx_graphics_ns.class_("CtxFontSize")
-@register_ctx_draw_command("font_size", CtxFontSize, CTX_FONT_SIZE_SCHEMA)
-async def makeCtxFontSize(config,typeid):
-   x = config
-   return [MockObj("it").fontSize(x)]
-
-
-CtxMiterLimit = ctx_graphics_ns.class_("CtxMiterLimit")
-@register_ctx_draw_command("miter_limit", CtxMiterLimit, CTX_MITER_LIMIT_SCHEMA)
-async def makeCtxMiterLimit(config,typeid):
-   limit = config
-   return [MockObj("it").miterLimit(limit)]
-
-
-CtxFontFamily = ctx_graphics_ns.class_("CtxFontFamily")
-@register_ctx_draw_command("font_family", CtxFontFamily, CTX_FONT_FAMILY_SCHEMA)
-async def makeCtxFontFamily(config,typeid):
-   name = await cg.templatable(config, [], cg.std_string)
-   return [MockObj("it").fontFamily(name)]
-
-
-CtxFont = ctx_graphics_ns.class_("CtxFont")
-@register_ctx_draw_command("font", CtxFont, CTX_FONT_SCHEMA)
-async def makeCtxFont(config,typeid):
-   family_name = await cg.templatable(config, [], cg.std_string)
-   return [MockObj("it").font(family_name)]
-
-
-CtxLineTo = ctx_graphics_ns.class_("CtxLineTo")
-@register_ctx_draw_command("line_to", CtxLineTo, CTX_LINE_TO_SCHEMA)
-async def makeCtxLineTo(config,typeid):
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").lineTo(x,y)]
-
-
-CtxMoveTo = ctx_graphics_ns.class_("CtxMoveTo")
-@register_ctx_draw_command("move_to", CtxMoveTo, CTX_MOVE_TO_SCHEMA)
-async def makeCtxMoveTo(config,typeid):
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").moveTo(x,y)]
-
-
-CtxCurveTo = ctx_graphics_ns.class_("CtxCurveTo")
-@register_ctx_draw_command("curve_to", CtxCurveTo, CTX_CURVE_TO_SCHEMA)
-async def makeCtxCurveTo(config,typeid):
-   x0 = config["x0"]
-   y0 = config["y0"]
-   x1 = config["x1"]
-   y1 = config["y1"]
-   x2 = config["x2"]
-   y2 = config["y2"]
-   return [MockObj("it").curveTo(x0,y0,x1,y1,x2,y2)]
-
-
-CtxRoundRectangle = ctx_graphics_ns.class_("CtxRoundRectangle")
-@register_ctx_draw_command("round_rectangle", CtxRoundRectangle, CTX_ROUND_RECTANGLE_SCHEMA)
-async def makeCtxRoundRectangle(config,typeid):
-   x0 = config["x0"]
-   y0 = config["y0"]
-   w = config["w"]
-   h = config["h"]
-   radius = config["radius"]
-   return [MockObj("it").roundRectangle(x0,y0,w,h,radius)]
-
-
-CtxViewBox = ctx_graphics_ns.class_("CtxViewBox")
-@register_ctx_draw_command("view_box", CtxViewBox, CTX_VIEW_BOX_SCHEMA)
-async def makeCtxViewBox(config,typeid):
-   x0 = config["x0"]
-   y0 = config["y0"]
-   w = config["w"]
-   h = config["h"]
-   return [MockObj("it").viewBox(x0,y0,w,h)]
-
-
-CtxRectangle = ctx_graphics_ns.class_("CtxRectangle")
-@register_ctx_draw_command("rectangle", CtxRectangle, CTX_RECTANGLE_SCHEMA)
-async def makeCtxRectangle(config,typeid):
-   x0 = config["x0"]
-   y0 = config["y0"]
-   w = config["w"]
-   h = config["h"]
-   return [MockObj("it").rectangle(x0,y0,w,h)]
-
-
-CtxRelLineTo = ctx_graphics_ns.class_("CtxRelLineTo")
-@register_ctx_draw_command("rel_line_to", CtxRelLineTo, CTX_REL_LINE_TO_SCHEMA)
-async def makeCtxRelLineTo(config,typeid):
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").relLineTo(x,y)]
-
-
-CtxRelMoveTo = ctx_graphics_ns.class_("CtxRelMoveTo")
-@register_ctx_draw_command("rel_move_to", CtxRelMoveTo, CTX_REL_MOVE_TO_SCHEMA)
-async def makeCtxRelMoveTo(config,typeid):
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").relMoveTo(x,y)]
-
-
-CtxLineCap = ctx_graphics_ns.class_("CtxLineCap")
-@register_ctx_draw_command("line_cap", CtxLineCap, CTX_LINE_CAP_SCHEMA)
-async def makeCtxLineCap(config,typeid):
-   cap = config
-   return [MockObj("it").lineCap(cap)]
-
-
-CtxFillRule = ctx_graphics_ns.class_("CtxFillRule")
-@register_ctx_draw_command("fill_rule", CtxFillRule, CTX_FILL_RULE_SCHEMA)
-async def makeCtxFillRule(config,typeid):
-   fill_rule = config
-   return [MockObj("it").fillRule(fill_rule)]
-
-
-CtxLineJoin = ctx_graphics_ns.class_("CtxLineJoin")
-@register_ctx_draw_command("line_join", CtxLineJoin, CTX_LINE_JOIN_SCHEMA)
-async def makeCtxLineJoin(config,typeid):
-   join = config
-   return [MockObj("it").lineJoin(join)]
-
-
-CtxBlendMode = ctx_graphics_ns.class_("CtxBlendMode")
-@register_ctx_draw_command("blend_mode", CtxBlendMode, CTX_BLEND_MODE_SCHEMA)
-async def makeCtxBlendMode(config,typeid):
-   mode = config
-   return [MockObj("it").blendMode(mode)]
-
-
-CtxExtend = ctx_graphics_ns.class_("CtxExtend")
-@register_ctx_draw_command("extend", CtxExtend, CTX_EXTEND_SCHEMA)
-async def makeCtxExtend(config,typeid):
-   extend = config
-   return [MockObj("it").extend(extend)]
-
-
-CtxCompositingMode = ctx_graphics_ns.class_("CtxCompositingMode")
-@register_ctx_draw_command("compositing_mode", CtxCompositingMode, CTX_COMPOSITING_MODE_SCHEMA)
-async def makeCtxCompositingMode(config,typeid):
-   mode = config
-   return [MockObj("it").compositingMode(mode)]
-
-
-CtxTextAlign = ctx_graphics_ns.class_("CtxTextAlign")
-@register_ctx_draw_command("text_align", CtxTextAlign, CTX_TEXT_ALIGN_SCHEMA)
-async def makeCtxTextAlign(config,typeid):
-   text_align = config
-   return [MockObj("it").textAlign(text_align)]
-
-
-CtxTextBaseline = ctx_graphics_ns.class_("CtxTextBaseline")
-@register_ctx_draw_command("text_baseline", CtxTextBaseline, CTX_TEXT_BASELINE_SCHEMA)
-async def makeCtxTextBaseline(config,typeid):
-   text_baseline = config
-   return [MockObj("it").textBaseline(text_baseline)]
-
-
-CtxTextDirection = ctx_graphics_ns.class_("CtxTextDirection")
-@register_ctx_draw_command("text_direction", CtxTextDirection, CTX_TEXT_DIRECTION_SCHEMA)
-async def makeCtxTextDirection(config,typeid):
-   text_direction = config
-   return [MockObj("it").textDirection(text_direction)]
-
-
-CtxRelCurveTo = ctx_graphics_ns.class_("CtxRelCurveTo")
-@register_ctx_draw_command("rel_curve_to", CtxRelCurveTo, CTX_REL_CURVE_TO_SCHEMA)
-async def makeCtxRelCurveTo(config,typeid):
-   x0 = config["x0"]
-   y0 = config["y0"]
-   x1 = config["x1"]
-   y1 = config["y1"]
-   x2 = config["x2"]
-   y2 = config["y2"]
-   return [MockObj("it").relCurveTo(x0,y0,x1,y1,x2,y2)]
-
-
-CtxRelQuadTo = ctx_graphics_ns.class_("CtxRelQuadTo")
-@register_ctx_draw_command("rel_quad_to", CtxRelQuadTo, CTX_REL_QUAD_TO_SCHEMA)
-async def makeCtxRelQuadTo(config,typeid):
-   cx = config["cx"]
-   cy = config["cy"]
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").relQuadTo(cx,cy,x,y)]
-
-
-CtxQuadTo = ctx_graphics_ns.class_("CtxQuadTo")
-@register_ctx_draw_command("quad_to", CtxQuadTo, CTX_QUAD_TO_SCHEMA)
-async def makeCtxQuadTo(config,typeid):
-   cx = config["cx"]
-   cy = config["cy"]
-   x = config["x"]
-   y = config["y"]
-   return [MockObj("it").quadTo(cx,cy,x,y)]
 
 
 CtxArc = ctx_graphics_ns.class_("CtxArc")
@@ -1569,6 +1021,437 @@ async def makeCtxArcTo(config,typeid):
    return [MockObj("it").arcTo(x1,y1,x2,y2,radius)]
 
 
+CtxBeginPath = ctx_graphics_ns.class_("CtxBeginPath")
+@register_ctx_draw_command("begin_path", CtxBeginPath, CTX_BEGIN_PATH_SCHEMA)
+async def makeCtxBeginPath(config,typeid):
+   return [MockObj("it").beginPath()]
+
+
+CtxBlendMode = ctx_graphics_ns.class_("CtxBlendMode")
+@register_ctx_draw_command("blend_mode", CtxBlendMode, CTX_BLEND_MODE_SCHEMA)
+async def makeCtxBlendMode(config,typeid):
+   mode = config
+   return [MockObj("it").blendMode(mode)]
+
+
+CtxClip = ctx_graphics_ns.class_("CtxClip")
+@register_ctx_draw_command("clip", CtxClip, CTX_CLIP_SCHEMA)
+async def makeCtxClip(config,typeid):
+   return [MockObj("it").clip()]
+
+
+CtxClosePath = ctx_graphics_ns.class_("CtxClosePath")
+@register_ctx_draw_command("close_path", CtxClosePath, CTX_CLOSE_PATH_SCHEMA)
+async def makeCtxClosePath(config,typeid):
+   return [MockObj("it").closePath()]
+
+
+CtxCmyk = ctx_graphics_ns.class_("CtxCmyk")
+@register_ctx_draw_command("cmyk", CtxCmyk, CTX_CMYK_SCHEMA)
+async def makeCtxCmyk(config,typeid):
+   c = config["c"]
+   m = config["m"]
+   y = config["y"]
+   k = config["k"]
+   return [MockObj("it").cmyk(c,m,y,k)]
+
+
+CtxCmykStroke = ctx_graphics_ns.class_("CtxCmykStroke")
+@register_ctx_draw_command("cmyk_stroke", CtxCmykStroke, CTX_CMYK_STROKE_SCHEMA)
+async def makeCtxCmykStroke(config,typeid):
+   c = config["c"]
+   m = config["m"]
+   y = config["y"]
+   k = config["k"]
+   return [MockObj("it").cmykStroke(c,m,y,k)]
+
+
+CtxCmyka = ctx_graphics_ns.class_("CtxCmyka")
+@register_ctx_draw_command("cmyka", CtxCmyka, CTX_CMYKA_SCHEMA)
+async def makeCtxCmyka(config,typeid):
+   c = config["c"]
+   m = config["m"]
+   y = config["y"]
+   k = config["k"]
+   a = config["a"]
+   return [MockObj("it").cmyka(c,m,y,k,a)]
+
+
+CtxCmykaStroke = ctx_graphics_ns.class_("CtxCmykaStroke")
+@register_ctx_draw_command("cmyka_stroke", CtxCmykaStroke, CTX_CMYKA_STROKE_SCHEMA)
+async def makeCtxCmykaStroke(config,typeid):
+   c = config["c"]
+   m = config["m"]
+   y = config["y"]
+   k = config["k"]
+   a = config["a"]
+   return [MockObj("it").cmykaStroke(c,m,y,k,a)]
+
+
+CtxCompositingMode = ctx_graphics_ns.class_("CtxCompositingMode")
+@register_ctx_draw_command("compositing_mode", CtxCompositingMode, CTX_COMPOSITING_MODE_SCHEMA)
+async def makeCtxCompositingMode(config,typeid):
+   mode = config
+   return [MockObj("it").compositingMode(mode)]
+
+
+CtxConicGradient = ctx_graphics_ns.class_("CtxConicGradient")
+@register_ctx_draw_command("conic_gradient", CtxConicGradient, CTX_CONIC_GRADIENT_SCHEMA)
+async def makeCtxConicGradient(config,typeid):
+   cx = config["cx"]
+   cy = config["cy"]
+   start_angle = config["start_angle"]
+   cycles = config["cycles"]
+   return [MockObj("it").conicGradient(cx,cy,start_angle,cycles)]
+
+
+CtxCurveTo = ctx_graphics_ns.class_("CtxCurveTo")
+@register_ctx_draw_command("curve_to", CtxCurveTo, CTX_CURVE_TO_SCHEMA)
+async def makeCtxCurveTo(config,typeid):
+   x0 = config["x0"]
+   y0 = config["y0"]
+   x1 = config["x1"]
+   y1 = config["y1"]
+   x2 = config["x2"]
+   y2 = config["y2"]
+   return [MockObj("it").curveTo(x0,y0,x1,y1,x2,y2)]
+
+
+CtxDcmyk = ctx_graphics_ns.class_("CtxDcmyk")
+@register_ctx_draw_command("dcmyk", CtxDcmyk, CTX_DCMYK_SCHEMA)
+async def makeCtxDcmyk(config,typeid):
+   c = config["c"]
+   m = config["m"]
+   y = config["y"]
+   k = config["k"]
+   return [MockObj("it").dcmyk(c,m,y,k)]
+
+
+CtxDcmykStroke = ctx_graphics_ns.class_("CtxDcmykStroke")
+@register_ctx_draw_command("dcmyk_stroke", CtxDcmykStroke, CTX_DCMYK_STROKE_SCHEMA)
+async def makeCtxDcmykStroke(config,typeid):
+   c = config["c"]
+   m = config["m"]
+   y = config["y"]
+   k = config["k"]
+   return [MockObj("it").dcmykStroke(c,m,y,k)]
+
+
+CtxDcmyka = ctx_graphics_ns.class_("CtxDcmyka")
+@register_ctx_draw_command("dcmyka", CtxDcmyka, CTX_DCMYKA_SCHEMA)
+async def makeCtxDcmyka(config,typeid):
+   c = config["c"]
+   m = config["m"]
+   y = config["y"]
+   k = config["k"]
+   a = config["a"]
+   return [MockObj("it").dcmyka(c,m,y,k,a)]
+
+
+CtxDcmykaStroke = ctx_graphics_ns.class_("CtxDcmykaStroke")
+@register_ctx_draw_command("dcmyka_stroke", CtxDcmykaStroke, CTX_DCMYKA_STROKE_SCHEMA)
+async def makeCtxDcmykaStroke(config,typeid):
+   c = config["c"]
+   m = config["m"]
+   y = config["y"]
+   k = config["k"]
+   a = config["a"]
+   return [MockObj("it").dcmykaStroke(c,m,y,k,a)]
+
+
+CtxDrawTexture = ctx_graphics_ns.class_("CtxDrawTexture")
+@register_ctx_draw_command("draw_texture", CtxDrawTexture, CTX_DRAW_TEXTURE_SCHEMA)
+async def makeCtxDrawTexture(config,typeid):
+   eid = await cg.templatable(config["eid"], [], cg.std_string)
+   x = config["x"]
+   y = config["y"]
+   w = config["w"]
+   h = config["h"]
+   return [MockObj("it").drawTexture(eid,x,y,w,h)]
+
+
+CtxDrawTextureClipped = ctx_graphics_ns.class_("CtxDrawTextureClipped")
+@register_ctx_draw_command("draw_texture_clipped", CtxDrawTextureClipped, CTX_DRAW_TEXTURE_CLIPPED_SCHEMA)
+async def makeCtxDrawTextureClipped(config,typeid):
+   eid = await cg.templatable(config["eid"], [], cg.std_string)
+   x = config["x"]
+   y = config["y"]
+   width = config["width"]
+   height = config["height"]
+   clip_x = config["clip_x"]
+   clip_y = config["clip_y"]
+   clip_width = config["clip_width"]
+   clip_height = config["clip_height"]
+   return [MockObj("it").drawTextureClipped(eid,x,y,width,height,clip_x,clip_y,clip_width,clip_height)]
+
+
+CtxDrgba = ctx_graphics_ns.class_("CtxDrgba")
+@register_ctx_draw_command("drgba", CtxDrgba, CTX_DRGBA_SCHEMA)
+async def makeCtxDrgba(config,typeid):
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").drgba(c,a)]
+
+
+CtxDrgbaStroke = ctx_graphics_ns.class_("CtxDrgbaStroke")
+@register_ctx_draw_command("drgba_stroke", CtxDrgbaStroke, CTX_DRGBA_STROKE_SCHEMA)
+async def makeCtxDrgbaStroke(config,typeid):
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").drgbaStroke(c,a)]
+
+
+CtxEndGroup = ctx_graphics_ns.class_("CtxEndGroup")
+@register_ctx_draw_command("end_group", CtxEndGroup, CTX_END_GROUP_SCHEMA)
+async def makeCtxEndGroup(config,typeid):
+   return [MockObj("it").endGroup()]
+
+
+CtxExtend = ctx_graphics_ns.class_("CtxExtend")
+@register_ctx_draw_command("extend", CtxExtend, CTX_EXTEND_SCHEMA)
+async def makeCtxExtend(config,typeid):
+   extend = config
+   return [MockObj("it").extend(extend)]
+
+
+CtxFill = ctx_graphics_ns.class_("CtxFill")
+@register_ctx_draw_command("fill", CtxFill, CTX_FILL_SCHEMA)
+async def makeCtxFill(config,typeid):
+   return [MockObj("it").fill()]
+
+
+CtxFillRule = ctx_graphics_ns.class_("CtxFillRule")
+@register_ctx_draw_command("fill_rule", CtxFillRule, CTX_FILL_RULE_SCHEMA)
+async def makeCtxFillRule(config,typeid):
+   fill_rule = config
+   return [MockObj("it").fillRule(fill_rule)]
+
+
+CtxFillText = ctx_graphics_ns.class_("CtxFillText")
+@register_ctx_draw_command("fill_text", CtxFillText, CTX_FILL_TEXT_SCHEMA)
+async def makeCtxFillText(config,typeid):
+   string = await cg.templatable(config["string"], [], cg.std_string)
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").fillText(string,x,y)]
+
+
+CtxFont = ctx_graphics_ns.class_("CtxFont")
+@register_ctx_draw_command("font", CtxFont, CTX_FONT_SCHEMA)
+async def makeCtxFont(config,typeid):
+   family_name = await cg.templatable(config, [], cg.std_string)
+   return [MockObj("it").font(family_name)]
+
+
+CtxFontFamily = ctx_graphics_ns.class_("CtxFontFamily")
+@register_ctx_draw_command("font_family", CtxFontFamily, CTX_FONT_FAMILY_SCHEMA)
+async def makeCtxFontFamily(config,typeid):
+   name = await cg.templatable(config, [], cg.std_string)
+   return [MockObj("it").fontFamily(name)]
+
+
+CtxFontSize = ctx_graphics_ns.class_("CtxFontSize")
+@register_ctx_draw_command("font_size", CtxFontSize, CTX_FONT_SIZE_SCHEMA)
+async def makeCtxFontSize(config,typeid):
+   x = config
+   return [MockObj("it").fontSize(x)]
+
+
+CtxGlobalAlpha = ctx_graphics_ns.class_("CtxGlobalAlpha")
+@register_ctx_draw_command("global_alpha", CtxGlobalAlpha, CTX_GLOBAL_ALPHA_SCHEMA)
+async def makeCtxGlobalAlpha(config,typeid):
+   global_alpha = config
+   return [MockObj("it").globalAlpha(global_alpha)]
+
+
+CtxGradientAddStop = ctx_graphics_ns.class_("CtxGradientAddStop")
+@register_ctx_draw_command("gradient_add_stop", CtxGradientAddStop, CTX_GRADIENT_ADD_STOP_SCHEMA)
+async def makeCtxGradientAddStop(config,typeid):
+   pos = config["pos"]
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").gradientAddStop(pos,c,a)]
+
+
+CtxGradientAddStopString = ctx_graphics_ns.class_("CtxGradientAddStopString")
+@register_ctx_draw_command("gradient_add_stop_string", CtxGradientAddStopString, CTX_GRADIENT_ADD_STOP_STRING_SCHEMA)
+async def makeCtxGradientAddStopString(config,typeid):
+   pos = config["pos"]
+   string = await cg.templatable(config["string"], [], cg.std_string)
+   return [MockObj("it").gradientAddStopString(pos,string)]
+
+
+CtxGradientAddStopU8 = ctx_graphics_ns.class_("CtxGradientAddStopU8")
+@register_ctx_draw_command("gradient_add_stop_u8", CtxGradientAddStopU8, CTX_GRADIENT_ADD_STOP_U8_SCHEMA)
+async def makeCtxGradientAddStopU8(config,typeid):
+   pos = config["pos"]
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").gradientAddStopU8(pos,c,a)]
+
+
+CtxGray = ctx_graphics_ns.class_("CtxGray")
+@register_ctx_draw_command("gray", CtxGray, CTX_GRAY_SCHEMA)
+async def makeCtxGray(config,typeid):
+   gray = config
+   return [MockObj("it").gray(gray)]
+
+
+CtxGrayStroke = ctx_graphics_ns.class_("CtxGrayStroke")
+@register_ctx_draw_command("gray_stroke", CtxGrayStroke, CTX_GRAY_STROKE_SCHEMA)
+async def makeCtxGrayStroke(config,typeid):
+   gray = config
+   return [MockObj("it").grayStroke(gray)]
+
+
+CtxIdentity = ctx_graphics_ns.class_("CtxIdentity")
+@register_ctx_draw_command("identity", CtxIdentity, CTX_IDENTITY_SCHEMA)
+async def makeCtxIdentity(config,typeid):
+   return [MockObj("it").identity()]
+
+
+CtxImageSmoothing = ctx_graphics_ns.class_("CtxImageSmoothing")
+@register_ctx_draw_command("image_smoothing", CtxImageSmoothing, CTX_IMAGE_SMOOTHING_SCHEMA)
+async def makeCtxImageSmoothing(config,typeid):
+   enabled = config
+   return [MockObj("it").imageSmoothing(enabled)]
+
+
+CtxLineCap = ctx_graphics_ns.class_("CtxLineCap")
+@register_ctx_draw_command("line_cap", CtxLineCap, CTX_LINE_CAP_SCHEMA)
+async def makeCtxLineCap(config,typeid):
+   cap = config
+   return [MockObj("it").lineCap(cap)]
+
+
+CtxLineDash = ctx_graphics_ns.class_("CtxLineDash")
+@register_ctx_draw_command("line_dash", CtxLineDash, CTX_LINE_DASH_SCHEMA)
+async def makeCtxLineDash(config,typeid):
+   dashes = config
+   return [MockObj("it").lineDash(dashes)]
+
+
+CtxLineDashOffset = ctx_graphics_ns.class_("CtxLineDashOffset")
+@register_ctx_draw_command("line_dash_offset", CtxLineDashOffset, CTX_LINE_DASH_OFFSET_SCHEMA)
+async def makeCtxLineDashOffset(config,typeid):
+   x = config
+   return [MockObj("it").lineDashOffset(x)]
+
+
+CtxLineHeight = ctx_graphics_ns.class_("CtxLineHeight")
+@register_ctx_draw_command("line_height", CtxLineHeight, CTX_LINE_HEIGHT_SCHEMA)
+async def makeCtxLineHeight(config,typeid):
+   x = config
+   return [MockObj("it").lineHeight(x)]
+
+
+CtxLineJoin = ctx_graphics_ns.class_("CtxLineJoin")
+@register_ctx_draw_command("line_join", CtxLineJoin, CTX_LINE_JOIN_SCHEMA)
+async def makeCtxLineJoin(config,typeid):
+   join = config
+   return [MockObj("it").lineJoin(join)]
+
+
+CtxLineTo = ctx_graphics_ns.class_("CtxLineTo")
+@register_ctx_draw_command("line_to", CtxLineTo, CTX_LINE_TO_SCHEMA)
+async def makeCtxLineTo(config,typeid):
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").lineTo(x,y)]
+
+
+CtxLineWidth = ctx_graphics_ns.class_("CtxLineWidth")
+@register_ctx_draw_command("line_width", CtxLineWidth, CTX_LINE_WIDTH_SCHEMA)
+async def makeCtxLineWidth(config,typeid):
+   x = config
+   return [MockObj("it").lineWidth(x)]
+
+
+CtxLinearGradient = ctx_graphics_ns.class_("CtxLinearGradient")
+@register_ctx_draw_command("linear_gradient", CtxLinearGradient, CTX_LINEAR_GRADIENT_SCHEMA)
+async def makeCtxLinearGradient(config,typeid):
+   x0 = config["x0"]
+   y0 = config["y0"]
+   x1 = config["x1"]
+   y1 = config["y1"]
+   return [MockObj("it").linearGradient(x0,y0,x1,y1)]
+
+
+CtxLogo = ctx_graphics_ns.class_("CtxLogo")
+@register_ctx_draw_command("logo", CtxLogo, CTX_LOGO_SCHEMA)
+async def makeCtxLogo(config,typeid):
+   x = config["x"]
+   y = config["y"]
+   dim = config["dim"]
+   return [MockObj("it").logo(x,y,dim)]
+
+
+CtxMiterLimit = ctx_graphics_ns.class_("CtxMiterLimit")
+@register_ctx_draw_command("miter_limit", CtxMiterLimit, CTX_MITER_LIMIT_SCHEMA)
+async def makeCtxMiterLimit(config,typeid):
+   limit = config
+   return [MockObj("it").miterLimit(limit)]
+
+
+CtxMoveTo = ctx_graphics_ns.class_("CtxMoveTo")
+@register_ctx_draw_command("move_to", CtxMoveTo, CTX_MOVE_TO_SCHEMA)
+async def makeCtxMoveTo(config,typeid):
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").moveTo(x,y)]
+
+
+CtxPaint = ctx_graphics_ns.class_("CtxPaint")
+@register_ctx_draw_command("paint", CtxPaint, CTX_PAINT_SCHEMA)
+async def makeCtxPaint(config,typeid):
+   return [MockObj("it").paint()]
+
+
+CtxParse = ctx_graphics_ns.class_("CtxParse")
+@register_ctx_draw_command("parse", CtxParse, CTX_PARSE_SCHEMA)
+async def makeCtxParse(config,typeid):
+   string = await cg.templatable(config, [], cg.std_string)
+   return [MockObj("it").parse(string)]
+
+
+CtxPreserve = ctx_graphics_ns.class_("CtxPreserve")
+@register_ctx_draw_command("preserve", CtxPreserve, CTX_PRESERVE_SCHEMA)
+async def makeCtxPreserve(config,typeid):
+   return [MockObj("it").preserve()]
+
+
+CtxQuadTo = ctx_graphics_ns.class_("CtxQuadTo")
+@register_ctx_draw_command("quad_to", CtxQuadTo, CTX_QUAD_TO_SCHEMA)
+async def makeCtxQuadTo(config,typeid):
+   cx = config["cx"]
+   cy = config["cy"]
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").quadTo(cx,cy,x,y)]
+
+
+CtxRadialGradient = ctx_graphics_ns.class_("CtxRadialGradient")
+@register_ctx_draw_command("radial_gradient", CtxRadialGradient, CTX_RADIAL_GRADIENT_SCHEMA)
+async def makeCtxRadialGradient(config,typeid):
+   x0 = config["x0"]
+   y0 = config["y0"]
+   r0 = config["r0"]
+   x1 = config["x1"]
+   y1 = config["y1"]
+   r1 = config["r1"]
+   return [MockObj("it").radialGradient(x0,y0,r0,x1,y1,r1)]
+
+
+CtxRectangle = ctx_graphics_ns.class_("CtxRectangle")
+@register_ctx_draw_command("rectangle", CtxRectangle, CTX_RECTANGLE_SCHEMA)
+async def makeCtxRectangle(config,typeid):
+   x0 = config["x0"]
+   y0 = config["y0"]
+   w = config["w"]
+   h = config["h"]
+   return [MockObj("it").rectangle(x0,y0,w,h)]
+
+
 CtxRelArcTo = ctx_graphics_ns.class_("CtxRelArcTo")
 @register_ctx_draw_command("rel_arc_to", CtxRelArcTo, CTX_REL_ARC_TO_SCHEMA)
 async def makeCtxRelArcTo(config,typeid):
@@ -1580,11 +1463,280 @@ async def makeCtxRelArcTo(config,typeid):
    return [MockObj("it").relArcTo(x1,y1,x2,y2,radius)]
 
 
-CtxLogo = ctx_graphics_ns.class_("CtxLogo")
-@register_ctx_draw_command("logo", CtxLogo, CTX_LOGO_SCHEMA)
-async def makeCtxLogo(config,typeid):
+CtxRelCurveTo = ctx_graphics_ns.class_("CtxRelCurveTo")
+@register_ctx_draw_command("rel_curve_to", CtxRelCurveTo, CTX_REL_CURVE_TO_SCHEMA)
+async def makeCtxRelCurveTo(config,typeid):
+   x0 = config["x0"]
+   y0 = config["y0"]
+   x1 = config["x1"]
+   y1 = config["y1"]
+   x2 = config["x2"]
+   y2 = config["y2"]
+   return [MockObj("it").relCurveTo(x0,y0,x1,y1,x2,y2)]
+
+
+CtxRelLineTo = ctx_graphics_ns.class_("CtxRelLineTo")
+@register_ctx_draw_command("rel_line_to", CtxRelLineTo, CTX_REL_LINE_TO_SCHEMA)
+async def makeCtxRelLineTo(config,typeid):
    x = config["x"]
    y = config["y"]
-   dim = config["dim"]
-   return [MockObj("it").logo(x,y,dim)]
+   return [MockObj("it").relLineTo(x,y)]
+
+
+CtxRelMoveTo = ctx_graphics_ns.class_("CtxRelMoveTo")
+@register_ctx_draw_command("rel_move_to", CtxRelMoveTo, CTX_REL_MOVE_TO_SCHEMA)
+async def makeCtxRelMoveTo(config,typeid):
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").relMoveTo(x,y)]
+
+
+CtxRelQuadTo = ctx_graphics_ns.class_("CtxRelQuadTo")
+@register_ctx_draw_command("rel_quad_to", CtxRelQuadTo, CTX_REL_QUAD_TO_SCHEMA)
+async def makeCtxRelQuadTo(config,typeid):
+   cx = config["cx"]
+   cy = config["cy"]
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").relQuadTo(cx,cy,x,y)]
+
+
+CtxRestore = ctx_graphics_ns.class_("CtxRestore")
+@register_ctx_draw_command("restore", CtxRestore, CTX_RESTORE_SCHEMA)
+async def makeCtxRestore(config,typeid):
+   return [MockObj("it").restore()]
+
+
+CtxRgb = ctx_graphics_ns.class_("CtxRgb")
+@register_ctx_draw_command("rgb", CtxRgb, CTX_RGB_SCHEMA)
+async def makeCtxRgb(config,typeid):
+   c = await cg.get_variable(config)
+   return [MockObj("it").rgb(c)]
+
+
+CtxRgbStroke = ctx_graphics_ns.class_("CtxRgbStroke")
+@register_ctx_draw_command("rgb_stroke", CtxRgbStroke, CTX_RGB_STROKE_SCHEMA)
+async def makeCtxRgbStroke(config,typeid):
+   c = await cg.get_variable(config)
+   return [MockObj("it").rgbStroke(c)]
+
+
+CtxRgba = ctx_graphics_ns.class_("CtxRgba")
+@register_ctx_draw_command("rgba", CtxRgba, CTX_RGBA_SCHEMA)
+async def makeCtxRgba(config,typeid):
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").rgba(c,a)]
+
+
+CtxRgba8 = ctx_graphics_ns.class_("CtxRgba8")
+@register_ctx_draw_command("rgba8", CtxRgba8, CTX_RGBA8_SCHEMA)
+async def makeCtxRgba8(config,typeid):
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").rgba8(c,a)]
+
+
+CtxRgba8Stroke = ctx_graphics_ns.class_("CtxRgba8Stroke")
+@register_ctx_draw_command("rgba8_stroke", CtxRgba8Stroke, CTX_RGBA8_STROKE_SCHEMA)
+async def makeCtxRgba8Stroke(config,typeid):
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").rgba8Stroke(c,a)]
+
+
+CtxRgbaStroke = ctx_graphics_ns.class_("CtxRgbaStroke")
+@register_ctx_draw_command("rgba_stroke", CtxRgbaStroke, CTX_RGBA_STROKE_SCHEMA)
+async def makeCtxRgbaStroke(config,typeid):
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").rgbaStroke(c,a)]
+
+
+CtxRotate = ctx_graphics_ns.class_("CtxRotate")
+@register_ctx_draw_command("rotate", CtxRotate, CTX_ROTATE_SCHEMA)
+async def makeCtxRotate(config,typeid):
+   x = config
+   return [MockObj("it").rotate(x)]
+
+
+CtxRoundRectangle = ctx_graphics_ns.class_("CtxRoundRectangle")
+@register_ctx_draw_command("round_rectangle", CtxRoundRectangle, CTX_ROUND_RECTANGLE_SCHEMA)
+async def makeCtxRoundRectangle(config,typeid):
+   x0 = config["x0"]
+   y0 = config["y0"]
+   w = config["w"]
+   h = config["h"]
+   radius = config["radius"]
+   return [MockObj("it").roundRectangle(x0,y0,w,h,radius)]
+
+
+CtxSave = ctx_graphics_ns.class_("CtxSave")
+@register_ctx_draw_command("save", CtxSave, CTX_SAVE_SCHEMA)
+async def makeCtxSave(config,typeid):
+   return [MockObj("it").save()]
+
+
+CtxScale = ctx_graphics_ns.class_("CtxScale")
+@register_ctx_draw_command("scale", CtxScale, CTX_SCALE_SCHEMA)
+async def makeCtxScale(config,typeid):
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").scale(x,y)]
+
+
+CtxSetPixelU8 = ctx_graphics_ns.class_("CtxSetPixelU8")
+@register_ctx_draw_command("set_pixel_u8", CtxSetPixelU8, CTX_SET_PIXEL_U8_SCHEMA)
+async def makeCtxSetPixelU8(config,typeid):
+   x = config["x"]
+   y = config["y"]
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").setPixelU8(x,y,c,a)]
+
+
+CtxSetSize = ctx_graphics_ns.class_("CtxSetSize")
+@register_ctx_draw_command("set_size", CtxSetSize, CTX_SET_SIZE_SCHEMA)
+async def makeCtxSetSize(config,typeid):
+   width = config["width"]
+   height = config["height"]
+   return [MockObj("it").setSize(width,height)]
+
+
+CtxShadowBlur = ctx_graphics_ns.class_("CtxShadowBlur")
+@register_ctx_draw_command("shadow_blur", CtxShadowBlur, CTX_SHADOW_BLUR_SCHEMA)
+async def makeCtxShadowBlur(config,typeid):
+   x = config
+   return [MockObj("it").shadowBlur(x)]
+
+
+CtxShadowOffsetX = ctx_graphics_ns.class_("CtxShadowOffsetX")
+@register_ctx_draw_command("shadow_offset_x", CtxShadowOffsetX, CTX_SHADOW_OFFSET_X_SCHEMA)
+async def makeCtxShadowOffsetX(config,typeid):
+   x = config
+   return [MockObj("it").shadowOffsetX(x)]
+
+
+CtxShadowOffsetY = ctx_graphics_ns.class_("CtxShadowOffsetY")
+@register_ctx_draw_command("shadow_offset_y", CtxShadowOffsetY, CTX_SHADOW_OFFSET_Y_SCHEMA)
+async def makeCtxShadowOffsetY(config,typeid):
+   x = config
+   return [MockObj("it").shadowOffsetY(x)]
+
+
+CtxShadowRgba = ctx_graphics_ns.class_("CtxShadowRgba")
+@register_ctx_draw_command("shadow_rgba", CtxShadowRgba, CTX_SHADOW_RGBA_SCHEMA)
+async def makeCtxShadowRgba(config,typeid):
+   c = await cg.get_variable(config["c"])
+   a = config["a"]
+   return [MockObj("it").shadowRgba(c,a)]
+
+
+CtxSourceTransform = ctx_graphics_ns.class_("CtxSourceTransform")
+@register_ctx_draw_command("source_transform", CtxSourceTransform, CTX_SOURCE_TRANSFORM_SCHEMA)
+async def makeCtxSourceTransform(config,typeid):
+   a = config["a"]
+   b = config["b"]
+   c = config["c"]
+   d = config["d"]
+   e = config["e"]
+   f = config["f"]
+   g = config["g"]
+   h = config["h"]
+   i = config["i"]
+   return [MockObj("it").sourceTransform(a,b,c,d,e,f,g,h,i)]
+
+
+CtxStartGroup = ctx_graphics_ns.class_("CtxStartGroup")
+@register_ctx_draw_command("start_group", CtxStartGroup, CTX_START_GROUP_SCHEMA)
+async def makeCtxStartGroup(config,typeid):
+   return [MockObj("it").startGroup()]
+
+
+CtxStroke = ctx_graphics_ns.class_("CtxStroke")
+@register_ctx_draw_command("stroke", CtxStroke, CTX_STROKE_SCHEMA)
+async def makeCtxStroke(config,typeid):
+   return [MockObj("it").stroke()]
+
+
+CtxStrokePos = ctx_graphics_ns.class_("CtxStrokePos")
+@register_ctx_draw_command("stroke_pos", CtxStrokePos, CTX_STROKE_POS_SCHEMA)
+async def makeCtxStrokePos(config,typeid):
+   x = config
+   return [MockObj("it").strokePos(x)]
+
+
+CtxStrokeSource = ctx_graphics_ns.class_("CtxStrokeSource")
+@register_ctx_draw_command("stroke_source", CtxStrokeSource, CTX_STROKE_SOURCE_SCHEMA)
+async def makeCtxStrokeSource(config,typeid):
+   return [MockObj("it").strokeSource()]
+
+
+CtxText = ctx_graphics_ns.class_("CtxText")
+@register_ctx_draw_command("text", CtxText, CTX_TEXT_SCHEMA)
+async def makeCtxText(config,typeid):
+   string = await cg.templatable(config, [], cg.std_string)
+   return [MockObj("it").text(string)]
+
+
+CtxTextAlign = ctx_graphics_ns.class_("CtxTextAlign")
+@register_ctx_draw_command("text_align", CtxTextAlign, CTX_TEXT_ALIGN_SCHEMA)
+async def makeCtxTextAlign(config,typeid):
+   text_align = config
+   return [MockObj("it").textAlign(text_align)]
+
+
+CtxTextBaseline = ctx_graphics_ns.class_("CtxTextBaseline")
+@register_ctx_draw_command("text_baseline", CtxTextBaseline, CTX_TEXT_BASELINE_SCHEMA)
+async def makeCtxTextBaseline(config,typeid):
+   text_baseline = config
+   return [MockObj("it").textBaseline(text_baseline)]
+
+
+CtxTextDirection = ctx_graphics_ns.class_("CtxTextDirection")
+@register_ctx_draw_command("text_direction", CtxTextDirection, CTX_TEXT_DIRECTION_SCHEMA)
+async def makeCtxTextDirection(config,typeid):
+   text_direction = config
+   return [MockObj("it").textDirection(text_direction)]
+
+
+CtxTexture = ctx_graphics_ns.class_("CtxTexture")
+@register_ctx_draw_command("texture", CtxTexture, CTX_TEXTURE_SCHEMA)
+async def makeCtxTexture(config,typeid):
+   eid = await cg.templatable(config["eid"], [], cg.std_string)
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").texture(eid,x,y)]
+
+
+CtxTranslate = ctx_graphics_ns.class_("CtxTranslate")
+@register_ctx_draw_command("translate", CtxTranslate, CTX_TRANSLATE_SCHEMA)
+async def makeCtxTranslate(config,typeid):
+   x = config["x"]
+   y = config["y"]
+   return [MockObj("it").translate(x,y)]
+
+
+CtxViewBox = ctx_graphics_ns.class_("CtxViewBox")
+@register_ctx_draw_command("view_box", CtxViewBox, CTX_VIEW_BOX_SCHEMA)
+async def makeCtxViewBox(config,typeid):
+   x0 = config["x0"]
+   y0 = config["y0"]
+   w = config["w"]
+   h = config["h"]
+   return [MockObj("it").viewBox(x0,y0,w,h)]
+
+
+CtxWrapLeft = ctx_graphics_ns.class_("CtxWrapLeft")
+@register_ctx_draw_command("wrap_left", CtxWrapLeft, CTX_WRAP_LEFT_SCHEMA)
+async def makeCtxWrapLeft(config,typeid):
+   x = config
+   return [MockObj("it").wrapLeft(x)]
+
+
+CtxWrapRight = ctx_graphics_ns.class_("CtxWrapRight")
+@register_ctx_draw_command("wrap_right", CtxWrapRight, CTX_WRAP_RIGHT_SCHEMA)
+async def makeCtxWrapRight(config,typeid):
+   x = config
+   return [MockObj("it").wrapRight(x)]
 
