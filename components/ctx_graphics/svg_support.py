@@ -31,7 +31,7 @@ SVG_IMAGE_SCHEMA = cv.Schema(
 )
 def process_svg(root: vg.SVG, it: ctx.CtxDrawingRef):
     def fl(number: float):
-        return float(f"{number:.2f}")
+        return float(f"{number:.5f}")
     lines = []
 
     def process_graphic_properties(e: vg.GraphicObject):
@@ -65,8 +65,8 @@ def process_svg(root: vg.SVG, it: ctx.CtxDrawingRef):
                 lines.append(it.setTransform(fl(val.a),fl(val.b),fl(val.c),fl(val.d),fl(val.e),fl(val.f),0,0,1))
     
     def process_path(e: vg.Path):
-        lines.append(it.beginPath())
         for op in e:
+            _LOGGER.info(f"  {op}")
             relative = op.relative
             # path op
             if isinstance(op, vg.Move):
@@ -96,14 +96,16 @@ def process_svg(root: vg.SVG, it: ctx.CtxDrawingRef):
                     lines.append( it.lineTo(fl(op.end.x),fl(op.end.y)))
             elif isinstance(op, vg.Close):
                 lines.append( it.closePath())
-
             else:
                 _LOGGER.warning(f"vg path element {op} is not supported")
+        #lines.append(it.beginPath())
 
     def process_shape(e: vg.Shape):
+        _LOGGER.info(f"vg shape element {e}")
         if isinstance(e, vg.Circle):
-            lines.append(it.fontFamily(val)) 
-        pass 
+            process_path (e.segments(transformed=False))
+        else:
+            _LOGGER.warning(f"vg shape element {e} is not supported")
 
     def process_elements(e):
         if e.id != None:
@@ -117,7 +119,7 @@ def process_svg(root: vg.SVG, it: ctx.CtxDrawingRef):
             except (KeyError, AttributeError):
                 pass
 
-            _LOGGER.info(f"got {type(element)} {element}")
+            #_LOGGER.info(f"got {type(element)} {element}")
             if isinstance(element, vg.Transformable):
                 process_transform(element)
 
@@ -170,11 +172,11 @@ async def generate_draw_commands(config, it: ctx.CtxDrawingRef):
     if CONF_HEIGHT in config:
         height = config[CONF_HEIGHT]
     else:
-        height = None
+        height = 1
     if CONF_WIDTH in config:
         width = config[CONF_WIDTH]
     else:
-        width = None
+        width = 1
         
     if conf_file[CONF_SOURCE] == SOURCE_LOCAL:
         path = CORE.relative_config_path(conf_file[CONF_PATH])
@@ -187,7 +189,10 @@ async def generate_draw_commands(config, it: ctx.CtxDrawingRef):
 
     try:
         with open(path, "rb") as f:
-             svg: vg.SVG = vg.SVG.parse(f,on_error="raise",width=width, height=height)
+             svg: vg.SVG = vg.SVG.parse(f,on_error="raise",reify=True)
     except Exception as e:
         raise core.EsphomeError(f"Could not load image file {path}: {e}")
-    return process_svg(svg,it)
+    lines = [ it.save(), it.scale(it.width()/width, it.height()/height) ]
+    lines.extend( process_svg(svg,it))
+    lines.append(it.restore())
+    return lines
