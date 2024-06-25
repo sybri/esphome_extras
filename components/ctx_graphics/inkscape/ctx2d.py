@@ -1,21 +1,5 @@
 # coding=utf-8
-#
-# Copyright (C) 2024 Ian Reinhart Geiser <geiseri@geekcentral.pub>
-#
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 2 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-#
+# SPDX-License-Identifier: GPL-2.0-or-later
 
 """
 Plugin that will convert an inkscape document to ctx2d c code.  Based off of ink2canvas_lib plugin.
@@ -185,17 +169,17 @@ class CCanvas(Canvas):
         self._indent = self._indent - 2
 
     def output(self):
-        c_code = f"""
-#ifndef {make_c_string(self.obj.upper())}_H
-#define {make_c_string(self.obj.upper())}_H
-#include "ctx.h"
+        c_code = [
+            f"#ifndef {make_c_string(self.obj.upper())}_H",
+            f"#define {make_c_string(self.obj.upper())}_H",
+            '#include "ctx.h"',
+            f"void draw_{make_c_string(self.obj.lower())}(Ctx *ctx) {{",
+        ]
+        c_code.extend(self.code)
+        c_code.append("}")
+        c_code.append("#endif")
 
-void draw_{make_c_string(self.obj.lower())}(Ctx *ctx) {{
-{"\n".join(self.code)}
-}}
-#endif
-        """
-        return dedent(c_code)
+        return dedent("\n".join(c_code))
 
     def comment(self, text: str) -> None:
         self.write(f"/* {text} */")
@@ -324,7 +308,6 @@ class CtxCanvas(Canvas):
         super().__init__(context)
         self._indent = 0
 
-
     @staticmethod
     def ctxify(text: str):
         return "".join(
@@ -335,7 +318,9 @@ class CtxCanvas(Canvas):
         return " ".join(self.code)
 
     def comment(self, text: str) -> None:
-        self.write(f"\n# {text}\n")
+        self.write("\n")
+        self.write(f"# {text}")
+        self.write("\n")
 
     def begin_path(self) -> None:
         self.write("N")
