@@ -93,6 +93,8 @@ class CtxDrawing {
 
   int width() const { return ctx_width(ctx_); }
   int height() const { return ctx_height(ctx_); }
+  int xPercent(float ratio) { return width() * ratio; }
+  int yPercent(float ratio) { return height() * ratio; }
 #ifdef USE_SENSOR
   CtxDrawing &sensor(sensor::Sensor *content, size_t precision, bool show_units) {
     if (content->has_state()) {
