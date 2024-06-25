@@ -6,7 +6,7 @@
     <output is_exported="true" savecopyonly="true">
         <extension>.h</extension>
         <mimetype>text/x-c</mimetype>
-        <filetypename>C/C++ Header File (*.h)</filetypename>
+        <filetypename>CTX API Header File (*.h)</filetypename>
         <dataloss>true</dataloss>
     </output>
     <script>
