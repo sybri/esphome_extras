@@ -1,17 +1,16 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
-    <name>Ctx2d API</name>
-    <id>org.geiseri.output.ink2ctx</id>
+    <name>ctx2d protocol</name>
+    <id>org.geiseri.output.ink2ctx.proto</id>
     <dependency type="extension">org.inkscape.output.svg.inkscape</dependency>
-    <param name="export_cpp" type="bool" gui-text="Export C++ instead of C">true</param>
     <output is_exported="true" savecopyonly="true">
-        <extension>.h</extension>
+        <extension>.ctx</extension>
         <mimetype>text/x-c</mimetype>
-        <filetypename>C/C++ Header File (*.h)</filetypename>
+        <filetypename>ctx2d Protocol File (*.ctx)</filetypename>
         <dataloss>true</dataloss>
     </output>
     <script>
-        <command location="inx" interpreter="python">ink2ctx.py</command>
+        <command location="inx" interpreter="python">ink2ctx-proto.py</command>
         <helper_extension>org.inkscape.output.svg.inkscape</helper_extension>
     </script>
 </inkscape-extension>

@@ -270,8 +270,8 @@ class Group(AbstractShape):
                 logger(f"skip element {type(e)}@{e.sourceline}")
 
     def start(self):
-        self.ctx.write(f"// start #{self.node.get_id()}")
-        self.ctx.indent = self.ctx.indent + 2
+        self.ctx.comment(f"start {self.node.get_id()}")
+        self.ctx.indent()
         if (txfm := self.transform) != None:
             self.ctx.save()
             self.ctx.transform(*txfm)
@@ -285,8 +285,8 @@ class Group(AbstractShape):
     def end(self):
         if self.transform != None:
             self.ctx.restore()
-        self.ctx.indent = self.ctx.indent - 2
-        self.ctx.write(f"// finish #{self.node.get_id()}")
+        self.ctx.unindent()
+        self.ctx.comment(f"finish {self.node.get_id()}")
 
 
 class Svg(Group):
@@ -345,14 +345,14 @@ class Shape(Path):
 
 class Use(Shape):
     def start(self):
-        self.ctx.write(f"// start #{self.node.get_id()}")
-        self.ctx.indent = self.ctx.indent + 2
+        self.ctx.comment(f"start {self.node.get_id()}")
+        self.ctx.indent()
         super().start()
 
     def end(self):
         super().end()
-        self.ctx.indent = self.ctx.indent - 2
-        self.ctx.write(f"// finish #{self.node.get_id()}")
+        self.ctx.unindent()
+        self.ctx.comment(f"finish {self.node.get_id()}")
 
 
 class Text(AbstractShape):

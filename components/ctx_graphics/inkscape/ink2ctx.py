@@ -24,18 +24,10 @@ import inkex
 from svg import Svg
 from ctx2d import Canvas
 
+def save(plugin: inkex.OutputExtension, canvas: Canvas):
+    commands = Svg(plugin.svg, canvas, plugin.debug)
+    commands.start()
+    commands.draw()
+    commands.end()
+    return canvas.output().encode("utf-8")
 
-class DrawFunction(inkex.OutputExtension):
-    """Creates a canvas output"""
-
-    def save(self, stream):
-        self.canvas = Canvas(self.name)
-        self.commands = Svg(self.svg, self.canvas, self.debug)
-        self.commands.start()
-        self.commands.draw()
-        self.commands.end()
-        stream.write(self.canvas.output().encode("utf-8"))
-
-
-if __name__ == "__main__":
-    DrawFunction().run()
