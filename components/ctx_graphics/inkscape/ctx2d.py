@@ -24,9 +24,13 @@ class Canvas:
 
     @staticmethod
     def get_color(rgb: Color) -> list[float]:
+
+        def fixup_floats(args):
+            return [float(f"{float(x):.2f}") for x in args]
+
         cols = rgb.to_floats()
         cols[3] = rgb.alpha
-        return cols
+        return fixup_floats(cols)
 
     def indent(self):
         pass
@@ -196,7 +200,7 @@ class CCanvas(Canvas):
     def add_color_stop(self, pos, color):
         stop = self.get_color(color)
         self.write(
-            f"ctx_gradient_add_stop(ctx, {pos}, {stop[0]:0.2f}, {stop[1]:0.2f}, {stop[2]:0.2f}, {stop[3]:0.2f});"
+            f"ctx_gradient_add_stop(ctx, {pos}, {stop[0]}, {stop[1]}, {stop[2]}, {stop[3]});"
         )
 
     def set_opacity(self, value):
@@ -210,9 +214,7 @@ class CCanvas(Canvas):
 
     def set_fill(self, value: Color):
         fill = self.get_color(value)
-        self.write(
-            f"ctx_rgba(ctx, {fill[0]:0.2f}, {fill[1]:0.2f}, {fill[2]:0.2f}, {fill[3]:0.2f});"
-        )
+        self.write(f"ctx_rgba(ctx, {fill[0]}, {fill[1]}, {fill[2]}, {fill[3]});")
 
     def set_stroke_source(self):
         self.write("ctx_stroke_source(ctx);")
@@ -220,7 +222,7 @@ class CCanvas(Canvas):
     def set_stroke(self, value: Color):
         stroke = self.get_color(value)
         self.write(
-            f"ctx_rgba_stroke(ctx, {stroke[0]:0.2f}, {stroke[1]:0.2f}, {stroke[2]:0.2f}, {stroke[3]:0.2f});"
+            f"ctx_rgba_stroke(ctx, {stroke[0]}, {stroke[1]}, {stroke[2]}, {stroke[3]});"
         )
 
     def set_stroke_width(self, value: float):
