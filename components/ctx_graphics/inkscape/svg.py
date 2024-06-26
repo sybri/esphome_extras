@@ -105,12 +105,14 @@ class AbstractShape(Element):
             return None
         self.has_fill = True
         rule = self.get_style()("fill-rule")
-        return {
+        vals = {
             "winding": "CTX_FILL_RULE_WINDING",
             "evenodd": "CTX_FILL_RULE_EVEN_ODD",
-        }[
-            rule
-        ]  # type: ignore
+        }
+        if (val := vals.get(rule, None)) is not None:  # type: ignore
+            self.has_fill = True
+            return val
+        return None
 
     @property
     def stroke_cap(self):
@@ -121,16 +123,15 @@ class AbstractShape(Element):
             "butt": "CTX_CAP_NONE",
             "round": "CTX_CAP_ROUND",
             "square": "CTX_CAP_SQUARE",
-            "miter": None,
-            "bevel": None,
         }
-        if (val := vals[stroke]) is not None:  # type: ignore
+        if (val := vals.get(stroke, None)) is not None:  # type: ignore
             self.has_stroke = True
             return val
+        return None
 
     @property
     def stroke_join(self):
-        if "stroke-miterlimit" not in self.get_style():
+        if "stroke-linejoin" not in self.get_style():
             return None
         stroke = self.get_style()("stroke-linejoin")
         vals = {
@@ -138,9 +139,10 @@ class AbstractShape(Element):
             "round": "CTX_JOIN_ROUND",
             "miter": "CTX_JOIN_MITER",
         }
-        if (val := vals[stroke]) is not None:  # type: ignore
+        if (val := vals.get(stroke, None)) is not None:  # type: ignore
             self.has_stroke = True
             return val
+        return None
 
     @property
     def stroke_miterlimit(self):
