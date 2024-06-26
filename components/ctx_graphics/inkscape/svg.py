@@ -112,6 +112,7 @@ class AbstractShape(Element):
         if (val := vals.get(rule, None)) is not None:  # type: ignore
             self.has_fill = True
             return val
+        self.logger(f"fill-rule {rule} not handled")
         return None
 
     @property
@@ -127,6 +128,7 @@ class AbstractShape(Element):
         if (val := vals.get(stroke, None)) is not None:  # type: ignore
             self.has_stroke = True
             return val
+        self.logger(f"stroke-linecap {stroke} not handled")
         return None
 
     @property
@@ -142,6 +144,7 @@ class AbstractShape(Element):
         if (val := vals.get(stroke, None)) is not None:  # type: ignore
             self.has_stroke = True
             return val
+        self.logger(f"stroke-linejoin {stroke} not handled")
         return None
 
     @property
