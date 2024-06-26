@@ -12,7 +12,7 @@ from ctx2d import Canvas
 
 
 def save(plugin: inkex.OutputExtension, canvas: Canvas):
-    commands = Svg(plugin.svg, canvas, plugin.debug)
+    commands = Svg(plugin.svg, canvas, plugin.msg)
     commands.start()
     commands.draw()
     commands.end()
