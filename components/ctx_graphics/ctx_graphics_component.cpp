@@ -96,3 +96,4 @@ void CtxGraphicsComponent::report_times(uint32_t start) {
   }
   timings_.clear();
 }
+}

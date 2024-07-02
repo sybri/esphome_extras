@@ -19,43 +19,52 @@ _LOGGER = logging.getLogger(__name__)
 ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
 SvgFile = ctx_graphics_ns.class_("SvgFile")
 
-
+CONF_CTX_TEXT = "ctx_text"
 SVG_IMAGE_SCHEMA = cv.Schema(
     cv.All({
             cv.Required(CONF_FILE): FILE_SCHEMA,
             cv.Optional(CONF_HEIGHT): cv.positive_not_null_int,
             cv.Optional(CONF_WIDTH): cv.positive_not_null_int,
+            cv.Optional(CONF_CTX_TEXT): cv.boolean,
             
         },
     )
 )
 def process_svg(root: vg.SVG, it: ctx.CtxDrawingRef):
     def fl(number: float):
-        return float(f"{number:.5f}")
+        #return float(f"{number:.4f}")
+        return number
     lines = []
+    dlines = []
 
     def process_graphic_properties(e: vg.GraphicObject):
         st  = False
+        fil = False
+
         if (val := e.stroke) is not None:
             if val.red != None and val.green != None and val.blue != None:
-                if (al := val.alpha) is not None:
-                    lines.append(it.rgba(StructInitializer(ColorStruct, ("red", val.red), ("green", val.green),("blue", val.blue)), al/255))
-                else:
-                    lines.append(it.rgb(StructInitializer(ColorStruct, ("red", val.red), ("green", val.green),("blue", val.blue))))
+                if (al := val.alpha) is None:
+                    al = 255
+                dlines.append(f"_ rgba {val.red} {val.green} {val.blue} {al/255}")
+                lines.append(it.rgbaStroke(StructInitializer(ColorStruct, ("red", val.red), ("green", val.green),("blue", val.blue)), al/255))
                 st = True
+            
         if (val := e.stroke_width) is not None:
+            if st == False:
+                lines.append(it.rgbStroke(StructInitializer(ColorStruct, ("red", 0), ("green", 0),("blue", 0))))
+            dlines.append(f"lineWidth {val}")
             lines.append(it.lineWidth(fl(val)))    
             st = True
-        if st == True:
-            lines.append(it.stroke())
+            
         if (val := e.fill) is not None:
             if val.red != None and val.green != None and val.blue != None:
-                if (al := val.alpha) is not None:
-                    lines.append(it.rgba(StructInitializer(ColorStruct, ("red", val.red), ("green", val.green),("blue", val.blue)), al/255))
-                else:
-                    lines.append(it.rgb(StructInitializer(ColorStruct, ("red", val.red), ("green", val.green),("blue", val.blue))))
-                lines.append(it.fill())
-
+                if (al := val.alpha) is None:
+                    al = 255
+                fil = True
+                dlines.append(f"rgba {val.red} {val.green} {val.blue} {al/255}")
+                lines.append(it.rgba(StructInitializer(ColorStruct, ("red", val.red), ("green", val.green),("blue", val.blue)), al/255))
+        return (st,fil)
+    
     def process_transform(e: vg.Transformable):
         if e.apply == True:
             if (val := e.transform) is not None:
@@ -64,50 +73,42 @@ def process_svg(root: vg.SVG, it: ctx.CtxDrawingRef):
             if (val := e.transform) is not None:
                 lines.append(it.setTransform(fl(val.a),fl(val.b),fl(val.c),fl(val.d),fl(val.e),fl(val.f),0,0,1))
     
-    def process_path(e: vg.Path):
+    def process_path(e: vg.Path, subpath = False):
+        if subpath == False:
+            lines.append(it.beginPath())
+        op: vg.PathSegment
         for op in e:
-            _LOGGER.info(f"  {op}")
-            relative = op.relative
             # path op
             if isinstance(op, vg.Move):
-                if relative:
-                    lines.append(it.relMoveTo(fl(op.end.x),fl(op.end.y)))
-                else:
-                    lines.append(it.moveTo(fl(op.end.x),fl(op.end.y)))
+                dlines.append(f"M {op.end.x},{op.end.y}")
+                lines.append(it.moveTo(fl(op.end.x),fl(op.end.y)))
             elif isinstance(op, vg.Arc):
-                if relative:
-                    lines.append( it.relArcTo(fl(op.start.x),fl(op.start.y),fl(op.end.x),fl(op.end.y),fl(op.radius.x)))
-                else:
-                    lines.append( it.arcTo(fl(op.start.x),fl(op.start.y),fl(op.end.x),fl(op.end.y),fl(op.radius.x)))
+                lines.append(LineComment(f"begin shape {type(op).__name__}"))
+                process_path(op.as_cubic_curves(), True)
+                lines.append(LineComment(f"end shape {type(op).__name__}"))
             elif isinstance(op, vg.CubicBezier):
-                if relative:
-                    lines.append( it.relCurveTo(fl(op.control1.x), fl(op.control1.y), fl(op.control2.x), fl(op.control2.y),fl(op.end.x), fl(op.end.y)))
-                else:
-                    lines.append( it.curveTo(fl(op.control1.x), fl(op.control1.y), fl(op.control2.x), fl(op.control2.y),fl(op.end.x), fl(op.end.y)))
+                dlines.append(f"C {op.control1.x},{op.control1.y} {op.control2.x},{op.control2.y} {op.end.x},{op.end.y}")
+                lines.append( it.curveTo(fl(op.control1.x), fl(op.control1.y), fl(op.control2.x), fl(op.control2.y),fl(op.start.x), fl(op.start.y)))
             elif isinstance(op, vg.QuadraticBezier):
-                if relative:
-                    lines.append( it.relQuadTo(fl(op.control.x),fl(op.control.y),fl(op.end.x),fl(op.end.y)))
-                else:
-                    lines.append( it.quadTo(fl(op.control.x),fl(op.control.y),fl(op.end.x),fl(op.end.y)))
+                dlines.append(f"Q {op.control.x},{op.control.y}, {op.end.x},{op.end.y}")
+                lines.append( it.quadTo(fl(op.control.x),fl(op.control.y),fl(op.start.x),fl(op.start.y)))
             elif isinstance(op, vg.Line):
-                if relative:
-                    lines.append( it.relLineTo(fl(op.end.x),fl(op.end.y)))
-                else:
-                    lines.append( it.lineTo(fl(op.end.x),fl(op.end.y)))
+                dlines.append(f"L {op.end.x},{op.end.y}")
+                lines.append( it.lineTo(fl(op.end.x),fl(op.end.y)))
             elif isinstance(op, vg.Close):
+                dlines.append(f"Z")
                 lines.append( it.closePath())
             else:
                 _LOGGER.warning(f"vg path element {op} is not supported")
-        #lines.append(it.beginPath())
+        
 
     def process_shape(e: vg.Shape):
-        _LOGGER.info(f"vg shape element {e}")
-        if isinstance(e, vg.Circle):
-            process_path (e.segments(transformed=False))
-        else:
-            _LOGGER.warning(f"vg shape element {e} is not supported")
+        lines.append(LineComment(f"begin shape {type(e).__name__}"))
+        process_path (e.segments(transformed=True), subpath=False)
+        lines.append(LineComment(f"end shape {type(e).__name__}"))
 
     def process_elements(e):
+
         if e.id != None:
             lines.append(LineComment(f"begin {type(e).__name__} {e.id}"))
         else:
@@ -118,13 +119,14 @@ def process_svg(root: vg.SVG, it: ctx.CtxDrawingRef):
                     continue
             except (KeyError, AttributeError):
                 pass
-
-            #_LOGGER.info(f"got {type(element)} {element}")
-            if isinstance(element, vg.Transformable):
-                process_transform(element)
+            if isinstance(element, vg.GraphicObject):
+                st,fil = process_graphic_properties(element)
+            else:
+                st = False 
+                fil = False 
 
             if isinstance(element, vg.Text):
-            # textbox
+                #_LOGGER.info(f"{type(element)} {element}")
                 if element.id != None:
                     lines.append(LineComment(f"text {element.id}"))
                 element.font_family #fontFamily 
@@ -141,31 +143,37 @@ def process_svg(root: vg.SVG, it: ctx.CtxDrawingRef):
                 else:
                     lines.append(it.text(element.text))
             elif isinstance(element, vg.Path):
+                #_LOGGER.info(f"{type(element)} {element}")
                 process_path(element)
             elif isinstance(element, vg.Shape):
+                #_LOGGER.info(f"{type(element)} {element}")
                 process_shape(element)
             elif isinstance(element, vg.ClipPath):
                 _LOGGER.warning(f"vg element {type(element)}")
             elif isinstance(element, vg.Pattern):
                 _LOGGER.warning(f"vg element {type(element)}")
             elif isinstance(element, vg.Group):
-                lines.append(it.save())
+                #if isinstance(element, vg.Transformable):
+                #    process_transform(element)
                 process_elements(element)
-                lines.append(it.restore())
             else:
                 _LOGGER.warning(f"vg element {type(element)} is not supported")
 
-            if isinstance(element, vg.GraphicObject):
-                process_graphic_properties(element)
+            if st:
+                dlines.append("u")
+                lines.append(it.stroke())
+            if fil:
+                dlines.append("F")
+                lines.append(it.fill())
+
         if e.id != None:
             lines.append(LineComment(f"end {type(e).__name__} {e.id}"))
         else:
             lines.append(LineComment(f"end {type(e).__name__}"))
-    lines.append(it.save())
     process_elements(root)
-    lines.append(it.restore())
+    
+    return (lines," ".join(dlines))
 
-    return lines
 
 async def generate_draw_commands(config, it: ctx.CtxDrawingRef):
     conf_file = config[CONF_FILE]
@@ -186,13 +194,19 @@ async def generate_draw_commands(config, it: ctx.CtxDrawingRef):
 
     elif conf_file[CONF_SOURCE] == SOURCE_WEB:
         path = _compute_local_image_path(conf_file).as_posix()
-
+    lines = [ ]
+    lines.append(it.save())
     try:
         with open(path, "rb") as f:
-             svg: vg.SVG = vg.SVG.parse(f,on_error="raise",reify=True)
+             svg: vg.SVG = vg.SVG.parse(f,width=width, height=height, on_error="raise",reify=True)
+             svg.render()
     except Exception as e:
         raise core.EsphomeError(f"Could not load image file {path}: {e}")
-    lines = [ it.save(), it.scale(it.width()/width, it.height()/height) ]
-    lines.extend( process_svg(svg,it))
+    code,text = process_svg(svg,it)
+    if CONF_CTX_TEXT in config and config[CONF_CTX_TEXT] == True:
+            lines.append(it.parse(text))
+    else:
+        lines.extend(code)
     lines.append(it.restore())
+
     return lines
