@@ -11,6 +11,7 @@ import math
 import inkex
 import inkex.interfaces
 import inkex.interfaces.IElement
+import inkex.paths as p
 from ctx2d import Canvas
 
 
@@ -21,10 +22,12 @@ def fixup_floats(args):
 class Element:
     """Base Element"""
 
-    def __init__(self, node: inkex.IBaseElement, ctx: Canvas, logger):
+    def __init__(self, node: inkex.IBaseElement, ctx: Canvas):
         self.node = node
         self.ctx = ctx
-        self.logger = logger
+
+    def logger(self, msg: str):
+        self.ctx.logger(msg)
 
 
 class GradientDef(Element):
@@ -69,12 +72,13 @@ class RadialGradientDef(GradientDef):
 
 class AbstractShape(Element):
 
-    def __init__(self, node: inkex.IBaseElement, ctx: Canvas, logger):
-        super().__init__(node, ctx, logger)
+    def __init__(self, node: inkex.IBaseElement, ctx: Canvas):
+        super().__init__(node, ctx)
         self.has_stroke = False
         self.has_fill = False
 
     def get_style(self) -> inkex.Style:
+        self.logger(f"specified '{self.node.specified_style()}'")
         return self.node.specified_style()
 
     @property
@@ -96,7 +100,25 @@ class AbstractShape(Element):
     @property
     def transform(self):
         if self.node.transform.__bool__() is True:
-            return fixup_floats(self.node.transform.to_hexad())
+            # svg
+            #
+            # [ a, c, e ]
+            # [ b, d, f ]
+            #
+            ###
+            # ctx
+            # [a, b, c]
+            # [d, e, f]
+            return fixup_floats(
+                [
+                    self.node.transform.a,
+                    self.node.transform.c,
+                    self.node.transform.e,
+                    self.node.transform.b,
+                    self.node.transform.d,
+                    self.node.transform.f,
+                ]
+            )
         return None
 
     @property
@@ -199,18 +221,18 @@ class AbstractShape(Element):
 
         if (fill := self.fill) is not None:
             if isinstance(fill, inkex.LinearGradient):
-                LinearGradientDef(fill, self.ctx, self.logger).draw()
+                LinearGradientDef(fill, self.ctx).draw()
             elif isinstance(fill, inkex.RadialGradient):
-                RadialGradientDef(fill, self.ctx, self.logger).draw()
+                RadialGradientDef(fill, self.ctx).draw()
             else:
                 self.ctx.set_fill(fill)  # type: ignore
         if (stroke := self.stroke) is not None:
             if isinstance(fill, inkex.LinearGradient):
                 self.ctx.set_stroke_source()
-                LinearGradientDef(fill, self.ctx, self.logger).draw()
+                LinearGradientDef(fill, self.ctx).draw()
             elif isinstance(fill, inkex.RadialGradient):
                 self.ctx.set_stroke_source()
-                RadialGradientDef(fill, self.ctx, self.logger).draw()
+                RadialGradientDef(fill, self.ctx).draw()
             else:
                 self.ctx.set_stroke(stroke)  # type: ignore
         if (stroke_width := self.stroke_width) is not None:
@@ -241,33 +263,35 @@ class AbstractShape(Element):
 
 
 class Group(AbstractShape):
-    def __init__(self, node, ctx: Canvas, logger):
-        super().__init__(node, ctx, logger)
+
+    def __init__(self, node, ctx: Canvas):
+        super().__init__(node, ctx)
         self.children = []
         for e in list(node):  # type: ignore
             if isinstance(e, inkex.PathElement):
-                self.children.append(Path(e, self.ctx, logger))
+                self.children.append(Path(e, self.ctx))
             elif isinstance(e, inkex.TextElement):
-                self.children.append(Text(e, self.ctx, logger))
+                self.children.append(Text(e, self.ctx))
             elif isinstance(e, inkex.Image):
-                logger(f"skip element {type(e)}@{e.sourceline}")
+                self.logger(f"skip element {type(e)}@{e.sourceline}")
             elif isinstance(e, inkex.Use):
-                self.children.append(Use(e, self.ctx, logger))
+                self.children.append(Use(e, self.ctx))
             elif isinstance(e, inkex.Anchor):
-                self.children.append(Group(e, self.ctx, logger))
+                self.children.append(Group(e, self.ctx))
             elif isinstance(e, inkex.Group):
-                self.children.append(Group(e, self.ctx, logger))
+                self.children.append(Group(e, self.ctx))
             elif isinstance(e, inkex.ShapeElement):
-                self.children.append(Shape(e, self.ctx, logger))
+                self.children.append(Shape(e, self.ctx))
             else:
-                logger(f"skip element {type(e)}@{e.sourceline}")
+                self.logger(f"skip element {type(e)}@{e.sourceline}")
 
     def start(self):
         self.ctx.comment(f"start {self.node.get_id()}")
         self.ctx.indent()
-        if (txfm := self.transform) != None:
-            self.ctx.save()
-            self.ctx.transform(*txfm)
+        # if (txfm := self.transform) != None:
+        #    self.ctx.save()
+        #    self.ctx.transform(*txfm)
+        super().start()
 
     def draw(self):
         for e in self.children:
@@ -276,15 +300,25 @@ class Group(AbstractShape):
             e.end()
 
     def end(self):
-        if self.transform != None:
-            self.ctx.restore()
+        # if self.transform != None:
+        #    self.ctx.restore()
+        super().end()
         self.ctx.unindent()
         self.ctx.comment(f"finish {self.node.get_id()}")
 
 
 class Svg(Group):
     def start(self):
-        self.ctx.set_view_box(*self.node.get_viewbox())
+        # self.ctx.set_view_box(*self.node.get_viewbox())
+
+        x, y, w, h = self.node.get_viewbox()
+
+        factor = w / 240
+        factorh = h / 240
+        if factorh <= factor:
+            factor = factorh
+        self.ctx.translate(-x, -y)
+        self.ctx.scale(factor, factor)
         return super().start()
 
 
@@ -292,26 +326,34 @@ class Path(AbstractShape):
     @property
     def nodes(self):
         path = inkex.Path(self.node.attrib["d"])
-        return path.to_absolute().to_arrays()
+        return path.to_superpath().to_segments()
 
-    def path_move_to(self, data):
-        self.ctx.move_to(*data)
+    def path_move_to(self, data: p.Move):
+        self.ctx.move_to(data.x, data.y)
 
-    def path_line_to(self, data):
-        self.ctx.line_to(*data)
+    def path_line_to(self, data: p.Line):
+        self.ctx.line_to(data.x, data.y)
 
-    def path_curve_to(self, data):
-        self.ctx.bezier_curve_to(*data)
+    def path_curve_to(self, data: p.Curve):
+        self.ctx.bezier_curve_to(data.x2, data.y2, data.x3, data.y3, data.x4, data.y4)
 
     def path_close(self, data):  # pylint: disable=unused-argument
         self.ctx.close_path()
 
-    def path_arc(self, data):
-        self.ctx.arc(*data)
+    def path_arc(self, data: p.Arc):
+        self.ctx.arc(
+            data.rx,
+            data.ry,
+            data.x_axis_rotation,
+            data.large_arc,
+            data.sweep,
+            data.x,
+            data.y,
+        )
 
     def start(self):
-        super().start()
         self.ctx.begin_path()
+        super().start()
 
     def draw(self):
         """Gets the node type and calls the given method"""
@@ -324,22 +366,31 @@ class Path(AbstractShape):
             "A": self.path_arc,
         }
         # Make sure we only have Lines and curves (no arcs etc)
-        for comm, data in self.nodes:
-            if comm in path_command:
-                path_command[comm](fixup_floats(data))
+        for comm in self.nodes:
+            if comm.letter in path_command:
+                path_command[comm.letter](comm)
+            else:
+                self.logger(f"Missing {comm}")
 
 
 class Shape(Path):
     @property
     def nodes(self):
-        path = inkex.Path(self.node.to_path_element().attrib["d"])
-        return path.to_absolute().to_arrays()
+        path = inkex.Path(self.node.get_path()).to_superpath().to_path()
+        self.logger(f"shape {path}")
+        return path.to_absolute()
 
 
-class Use(Shape):
+class Use(Group):
+
+    def __init__(self, node: inkex.IBaseElement, ctx: Canvas):
+        super().__init__(node.unlink(), ctx)
+        self.logger(f"this: {node.attrib} ref: {self.node.attrib}")
+
     def start(self):
         self.ctx.comment(f"start {self.node.get_id()}")
         self.ctx.indent()
+        self.logger(f"used {self.node}")
         super().start()
 
     def end(self):

@@ -14,10 +14,16 @@ def make_c_string(text):
 
 
 class Canvas:
-    def __init__(self, context="ctx"):
+
+    def __init__(self, logger=None, context="ctx"):
         self.obj = context
         self.code = []  # stores the code
         self._indent = 4
+        self._logger = logger
+
+    def logger(self, msg: str):
+        if self._logger is not None:
+            self._logger(msg)
 
     def write(self, text):
         self.code.append(indent(text, self._indent * " "))
@@ -306,8 +312,9 @@ class CCanvas(Canvas):
 
 
 class CtxCanvas(Canvas):
-    def __init__(self, context="ctx"):
-        super().__init__(context)
+
+    def __init__(self, logger, context="ctx"):
+        super().__init__(logger, context)
         self._indent = 0
 
     @staticmethod
@@ -380,7 +387,7 @@ class CtxCanvas(Canvas):
         self.write(f"kf {value}")
 
     def set_view_box(self, x: float, y: float, w: float, h: float) -> None:
-        pass
+        self.write(f"R {x} {y} {w} {h}")
 
     def move_to(self, x: float, y: float) -> None:
         self.write(f"M {x} {y}")
