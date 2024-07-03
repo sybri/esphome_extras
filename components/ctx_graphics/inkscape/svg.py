@@ -78,8 +78,9 @@ class AbstractShape(Element):
         self.has_fill = False
 
     def get_style(self) -> inkex.Style:
-        self.logger(f"specified '{self.node.specified_style()}'")
-        return self.node.specified_style()
+        style = inkex.Style.specified_style(self.node)
+        self.logger(f"specified {self.node.TAG} '{style}'")
+        return style
 
     @property
     def stroke_dasharray(self):
@@ -267,31 +268,38 @@ class Group(AbstractShape):
     def __init__(self, node, ctx: Canvas):
         super().__init__(node, ctx)
         self.children = []
-        for e in list(node):  # type: ignore
-            if isinstance(e, inkex.PathElement):
-                self.children.append(Path(e, self.ctx))
-            elif isinstance(e, inkex.TextElement):
-                self.children.append(Text(e, self.ctx))
-            elif isinstance(e, inkex.Image):
-                self.logger(f"skip element {type(e)}@{e.sourceline}")
-            elif isinstance(e, inkex.Use):
-                self.children.append(Use(e, self.ctx))
-            elif isinstance(e, inkex.Anchor):
-                self.children.append(Group(e, self.ctx))
-            elif isinstance(e, inkex.Group):
-                self.children.append(Group(e, self.ctx))
-            elif isinstance(e, inkex.ShapeElement):
-                self.children.append(Shape(e, self.ctx))
-            else:
-                self.logger(f"skip element {type(e)}@{e.sourceline}")
+        if len(node) > 0:
+            for e in list(node):  # type: ignore
+                self.node_dispatch(e)
+        else:
+            self.node_dispatch(node)
+
+    def node_dispatch(self, e):
+        if isinstance(e, inkex.PathElement):
+            self.children.append(Path(e, self.ctx))
+        elif isinstance(e, inkex.TextElement):
+            self.children.append(Text(e, self.ctx))
+        elif isinstance(e, inkex.Image):
+            self.logger(f"skip element {type(e)}@{e.sourceline}")
+        elif isinstance(e, inkex.Use):
+            self.children.append(Use(e, self.ctx))
+        elif isinstance(e, inkex.Anchor):
+            self.children.append(Group(e, self.ctx))
+        elif isinstance(e, inkex.Group):
+            self.children.append(Group(e, self.ctx))
+        elif isinstance(e, inkex.ShapeElement):
+            self.children.append(Shape(e, self.ctx))
+        else:
+            self.logger(f"skip element {type(e)}@{e.sourceline}")
 
     def start(self):
         self.ctx.comment(f"start {self.node.get_id()}")
         self.ctx.indent()
-        # if (txfm := self.transform) != None:
-        #    self.ctx.save()
-        #    self.ctx.transform(*txfm)
-        super().start()
+        if (txfm := self.transform) != None:
+            self.ctx.save()
+            self.ctx.transform(*txfm)
+        alpha = float(self.get_style()("opacity", 1.0) or 1.0)
+        self.ctx.set_opacity(alpha)
 
     def draw(self):
         for e in self.children:
@@ -300,17 +308,15 @@ class Group(AbstractShape):
             e.end()
 
     def end(self):
-        # if self.transform != None:
-        #    self.ctx.restore()
-        super().end()
+        if self.transform != None:
+            self.ctx.restore()
         self.ctx.unindent()
         self.ctx.comment(f"finish {self.node.get_id()}")
 
 
 class Svg(Group):
-    def start(self):
-        # self.ctx.set_view_box(*self.node.get_viewbox())
 
+    def start(self):
         x, y, w, h = self.node.get_viewbox()
 
         factor = w / 240
@@ -326,7 +332,7 @@ class Path(AbstractShape):
     @property
     def nodes(self):
         path = inkex.Path(self.node.attrib["d"])
-        return path.to_superpath().to_segments()
+        return path.to_superpath().to_path()
 
     def path_move_to(self, data: p.Move):
         self.ctx.move_to(data.x, data.y)
@@ -335,6 +341,9 @@ class Path(AbstractShape):
         self.ctx.line_to(data.x, data.y)
 
     def path_curve_to(self, data: p.Curve):
+        # self.logger(
+        #    f"draw C {data.x2}, {data.y2}, {data.x3}, {data.y3}, {data.x4}, {data.y4}"
+        # )
         self.ctx.bezier_curve_to(data.x2, data.y2, data.x3, data.y3, data.x4, data.y4)
 
     def path_close(self, data):  # pylint: disable=unused-argument
@@ -366,6 +375,7 @@ class Path(AbstractShape):
             "A": self.path_arc,
         }
         # Make sure we only have Lines and curves (no arcs etc)
+        self.logger(f"nodes {self.nodes}")
         for comm in self.nodes:
             if comm.letter in path_command:
                 path_command[comm.letter](comm)
@@ -377,15 +387,16 @@ class Shape(Path):
     @property
     def nodes(self):
         path = inkex.Path(self.node.get_path()).to_superpath().to_path()
-        self.logger(f"shape {path}")
         return path.to_absolute()
 
 
 class Use(Group):
 
     def __init__(self, node: inkex.IBaseElement, ctx: Canvas):
-        super().__init__(node.unlink(), ctx)
-        self.logger(f"this: {node.attrib} ref: {self.node.attrib}")
+        target = node.unlink()
+        target.style.update(node.specified_style())
+        super().__init__(target, ctx)
+        self.logger(f"before: {node.attrib}, now: {self.node.attrib}")
 
     def start(self):
         self.ctx.comment(f"start {self.node.get_id()}")
