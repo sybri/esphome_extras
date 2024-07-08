@@ -325,15 +325,11 @@ class Svg(Group):
         factorh = h / 240
         if factorh <= factor:
             factor = factorh
-        # self.ctx.translate(-x, -y)
+        if x != 0 or y != 0:
+            self.ctx.translate(-x, -y)
         # self.ctx.scale(factor, factor)
+        # self.ctx.set_view_box(x, y, w, h)
         return super().start()
-
-    def end(self):
-        x, y, w, h = self.node.get_viewbox()
-        self.ctx.set_view_box(x, y, w, h)
-        return super().end()
-
 
 class Path(AbstractShape):
     @property
