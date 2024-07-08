@@ -79,7 +79,7 @@ class AbstractShape(Element):
 
     def get_style(self) -> inkex.Style:
         style = inkex.Style.specified_style(self.node)
-        self.logger(f"specified {self.node.TAG} '{style}'")
+        # self.logger(f"specified {self.node.TAG} '{style}'")
         return style
 
     @property
@@ -87,6 +87,8 @@ class AbstractShape(Element):
         if "stroke-dasharray" not in self.get_style():
             return None
         stroke = self.get_style()("stroke-dasharray")
+        if stroke is None:
+            return None
         self.has_stroke = True
         return fixup_floats([float(self._fu(x)) for x in stroke])  # type: ignore
 
@@ -228,12 +230,12 @@ class AbstractShape(Element):
             else:
                 self.ctx.set_fill(fill)  # type: ignore
         if (stroke := self.stroke) is not None:
-            if isinstance(fill, inkex.LinearGradient):
+            if isinstance(stroke, inkex.LinearGradient):
                 self.ctx.set_stroke_source()
-                LinearGradientDef(fill, self.ctx).draw()
-            elif isinstance(fill, inkex.RadialGradient):
+                LinearGradientDef(stroke, self.ctx).draw()
+            elif isinstance(stroke, inkex.RadialGradient):
                 self.ctx.set_stroke_source()
-                RadialGradientDef(fill, self.ctx).draw()
+                RadialGradientDef(stroke, self.ctx).draw()
             else:
                 self.ctx.set_stroke(stroke)  # type: ignore
         if (stroke_width := self.stroke_width) is not None:
@@ -271,7 +273,7 @@ class Group(AbstractShape):
         if len(node) > 0:
             for e in list(node):  # type: ignore
                 self.node_dispatch(e)
-        else:
+        elif not isinstance(node, inkex.Group):
             self.node_dispatch(node)
 
     def node_dispatch(self, e):
@@ -298,7 +300,7 @@ class Group(AbstractShape):
         if (txfm := self.transform) != None:
             self.ctx.save()
             self.ctx.transform(*txfm)
-        alpha = float(self.get_style()("opacity", 1.0) or 1.0)
+        alpha = float(self.get_style()("opacity", 1.0) or 1.0)  # type: ignore
         self.ctx.set_opacity(alpha)
 
     def draw(self):
@@ -323,9 +325,14 @@ class Svg(Group):
         factorh = h / 240
         if factorh <= factor:
             factor = factorh
-        self.ctx.translate(-x, -y)
-        self.ctx.scale(factor, factor)
+        # self.ctx.translate(-x, -y)
+        # self.ctx.scale(factor, factor)
         return super().start()
+
+    def end(self):
+        x, y, w, h = self.node.get_viewbox()
+        self.ctx.set_view_box(x, y, w, h)
+        return super().end()
 
 
 class Path(AbstractShape):
@@ -396,12 +403,12 @@ class Use(Group):
         target = node.unlink()
         target.style.update(node.specified_style())
         super().__init__(target, ctx)
-        self.logger(f"before: {node.attrib}, now: {self.node.attrib}")
+        # self.logger(f"before: {node.attrib}, now: {self.node.attrib}")
 
     def start(self):
         self.ctx.comment(f"start {self.node.get_id()}")
         self.ctx.indent()
-        self.logger(f"used {self.node}")
+        # self.logger(f"used {self.node}")
         super().start()
 
     def end(self):
