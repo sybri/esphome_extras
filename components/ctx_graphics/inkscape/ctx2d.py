@@ -396,7 +396,7 @@ class CtxCanvas(Canvas):
         self.write(f"L {x} {y}")
 
     def close_path(self) -> None:
-        self.write("z")
+        self.write("Z")
 
     def quadratic_curve_to(self, cpx: float, cpy: float, x: float, y: float) -> None:
         self.write(f"Q {cpx} {cpy} {x} {y}")
@@ -404,7 +404,7 @@ class CtxCanvas(Canvas):
     def bezier_curve_to(
         self, x1: float, y1: float, x2: float, y2: float, x: float, y: float
     ) -> None:
-        self.write(f"C {x} {y} {x1} {y1} {x2} {y2}")
+        self.write(f"C {x1} {y1} {x2} {y2} {x} {y} ")
 
     def arc(
         self,
