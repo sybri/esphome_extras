@@ -251,17 +251,17 @@ ENUM_BACKEND_TYPE = {
 
 CtxClientFlags = ctx_graphics_ns.enum("CtxClientFlags")
 ENUM_CLIENT_FLAGS = {
-  "ui_resizable": CtxClientFlags.ITK_CLIENT_UI_RESIZABLE,
-  "can_launch": CtxClientFlags.ITK_CLIENT_CAN_LAUNCH,
-  "maximized": CtxClientFlags.ITK_CLIENT_MAXIMIZED,
-  "iconified": CtxClientFlags.ITK_CLIENT_ICONIFIED,
-  "shaded": CtxClientFlags.ITK_CLIENT_SHADED,
-  "titlebar": CtxClientFlags.ITK_CLIENT_TITLEBAR,
-  "layer2": CtxClientFlags.ITK_CLIENT_LAYER2,
-  "keep_alive": CtxClientFlags.ITK_CLIENT_KEEP_ALIVE,
-  "finished": CtxClientFlags.ITK_CLIENT_FINISHED,
-  "preload": CtxClientFlags.ITK_CLIENT_PRELOAD,
-  "live": CtxClientFlags.ITK_CLIENT_LIVE,
+  "ui_resizable": CtxClientFlags.CSS_CLIENT_UI_RESIZABLE,
+  "can_launch": CtxClientFlags.CSS_CLIENT_CAN_LAUNCH,
+  "maximized": CtxClientFlags.CSS_CLIENT_MAXIMIZED,
+  "iconified": CtxClientFlags.CSS_CLIENT_ICONIFIED,
+  "shaded": CtxClientFlags.CSS_CLIENT_SHADED,
+  "titlebar": CtxClientFlags.CSS_CLIENT_TITLEBAR,
+  "layer2": CtxClientFlags.CSS_CLIENT_LAYER2,
+  "keep_alive": CtxClientFlags.CSS_CLIENT_KEEP_ALIVE,
+  "finished": CtxClientFlags.CSS_CLIENT_FINISHED,
+  "preload": CtxClientFlags.CSS_CLIENT_PRELOAD,
+  "live": CtxClientFlags.CSS_CLIENT_LIVE,
 }
 
 
