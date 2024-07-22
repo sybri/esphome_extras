@@ -5,7 +5,18 @@ from pyparsing import line
 from esphome import core
 from esphome.components.color import ColorStruct
 from esphome.components.font import TYPE_WEB
-from esphome.components.image import FILE_SCHEMA, IMAGE_TYPE, LOCAL_SCHEMA, MDI_SCHEMA, SOURCE_LOCAL, SOURCE_MDI, SOURCE_WEB, WEB_SCHEMA, _compute_local_icon_path, _compute_local_image_path
+from esphome.components.image import (
+    FILE_SCHEMA,
+    IMAGE_TYPE,
+    LOCAL_SCHEMA,
+    MDI_SCHEMA,
+    SOURCE_LOCAL,
+    SOURCE_MDI,
+    SOURCE_WEB,
+    WEB_SCHEMA,
+    _compute_local_icon_path,
+    compute_local_image_path,
+)
 import esphome.config_validation as cv
 import esphome.codegen as cg
 from esphome.const import CONF_FILE, CONF_HEIGHT, CONF_PATH, CONF_SOURCE, CONF_TYPE, CONF_URL, CONF_WIDTH, TYPE_LOCAL
@@ -185,7 +196,7 @@ async def generate_draw_commands(config, it: ctx.CtxDrawingRef):
         width = config[CONF_WIDTH]
     else:
         width = 1
-        
+
     if conf_file[CONF_SOURCE] == SOURCE_LOCAL:
         path = CORE.relative_config_path(conf_file[CONF_PATH])
 
@@ -193,18 +204,18 @@ async def generate_draw_commands(config, it: ctx.CtxDrawingRef):
         path = _compute_local_icon_path(conf_file).as_posix()
 
     elif conf_file[CONF_SOURCE] == SOURCE_WEB:
-        path = _compute_local_image_path(conf_file).as_posix()
+        path = compute_local_image_path(conf_file).as_posix()
     lines = [ ]
     lines.append(it.save())
     try:
         with open(path, "rb") as f:
-             svg: vg.SVG = vg.SVG.parse(f,width=width, height=height, on_error="raise",reify=True)
-             svg.render()
+            svg: vg.SVG = vg.SVG.parse(f,width=width, height=height, on_error="raise",reify=True)
+            svg.render()
     except Exception as e:
         raise core.EsphomeError(f"Could not load image file {path}: {e}")
     code,text = process_svg(svg,it)
     if CONF_CTX_TEXT in config and config[CONF_CTX_TEXT] == True:
-            lines.append(it.parse(text))
+        lines.append(it.parse(text))
     else:
         lines.extend(code)
     lines.append(it.restore())

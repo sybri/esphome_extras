@@ -98,6 +98,10 @@ CtxGraphicsComponent = ctx_graphics_ns.class_(
 )
 FontResource = ctx_graphics_ns.class_("FontResource")
 TextureResource = ctx_graphics_ns.class_("TextureResource")
+SensorParams = ctx_graphics_ns.class_("SensorParams")
+BinarySensorParams = ctx_graphics_ns.class_("BinarySensorParams")
+NumberParams = ctx_graphics_ns.class_("NumberParams")
+
 
 TYPED_FILE_SCHEMA = cv.typed_schema(
     {
