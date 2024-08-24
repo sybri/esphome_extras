@@ -9,7 +9,7 @@ blacklist = [
     "ctx_apply_matrix",
     "ctx_cb_extent",
     "ctx_cb_set_flags",
-    "ctx_cb_set_memory_budget",
+    #"ctx_cb_set_memory_budget",
     "ctx_clip_extents",
     "ctx_colorspace",
     "ctx_current_point",
