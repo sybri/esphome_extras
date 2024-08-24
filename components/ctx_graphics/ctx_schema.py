@@ -522,6 +522,9 @@ CTX_BEGIN_PATH_SCHEMA = cv.Schema({})
 CTX_BLEND_MODE_SCHEMA = cv.enum(ENUM_BLEND)
 
 
+CTX_CB_SET_MEMORY_BUDGET_SCHEMA = cv.int_
+
+
 CTX_CLIP_SCHEMA = cv.Schema({})
 
 
@@ -744,6 +747,9 @@ CTX_LINEAR_GRADIENT_SCHEMA = cv.Schema({
    cv.Required("x1"): cv.float_,
    cv.Required("y1"): cv.float_,
 })
+
+
+CTX_LOGGER_SCHEMA = cv.templatable(cv.string)
 
 
 CTX_LOGO_SCHEMA = cv.Schema({
@@ -1032,6 +1038,13 @@ CtxBlendMode = ctx_graphics_ns.class_("CtxBlendMode")
 async def makeCtxBlendMode(config,typeid):
    mode = config
    return [MockObj("it").blendMode(mode)]
+
+
+CtxCbSetMemoryBudget = ctx_graphics_ns.class_("CtxCbSetMemoryBudget")
+@register_ctx_draw_command("cb_set_memory_budget", CtxCbSetMemoryBudget, CTX_CB_SET_MEMORY_BUDGET_SCHEMA)
+async def makeCtxCbSetMemoryBudget(config,typeid):
+   memory_budget = config
+   return [MockObj("it").cbSetMemoryBudget(memory_budget)]
 
 
 CtxClip = ctx_graphics_ns.class_("CtxClip")
@@ -1375,6 +1388,13 @@ async def makeCtxLinearGradient(config,typeid):
    x1 = config["x1"]
    y1 = config["y1"]
    return [MockObj("it").linearGradient(x0,y0,x1,y1)]
+
+
+CtxLogger = ctx_graphics_ns.class_("CtxLogger")
+@register_ctx_draw_command("logger", CtxLogger, CTX_LOGGER_SCHEMA)
+async def makeCtxLogger(config,typeid):
+   format = await cg.templatable(config, [], cg.std_string)
+   return [MockObj("it").logger(format)]
 
 
 CtxLogo = ctx_graphics_ns.class_("CtxLogo")

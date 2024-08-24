@@ -158,6 +158,7 @@ class CtxDrawing {
    inline CtxDrawing &arcTo(float x1, float y1, float x2, float y2, float radius) { ctx_arc_to(this->ctx_, x1, y1, x2, y2, radius);  return *this;}
    inline CtxDrawing &beginPath() { ctx_begin_path(this->ctx_);  return *this;}
    inline CtxDrawing &blendMode(CtxBlend mode) { ctx_blend_mode(this->ctx_, mode);  return *this;}
+   inline CtxDrawing &cbSetMemoryBudget(int memory_budget) { ctx_cb_set_memory_budget(this->ctx_, memory_budget);  return *this;}
    inline CtxDrawing &clip() { ctx_clip(this->ctx_);  return *this;}
    inline CtxDrawing &closePath() { ctx_close_path(this->ctx_);  return *this;}
    inline CtxDrawing &cmyk(float c, float m, float y, float k) { ctx_cmyk(this->ctx_, c, m, y, k);  return *this;}
@@ -199,6 +200,7 @@ class CtxDrawing {
    inline CtxDrawing &lineTo(float x, float y) { ctx_line_to(this->ctx_, x, y);  return *this;}
    inline CtxDrawing &lineWidth(float x) { ctx_line_width(this->ctx_, x);  return *this;}
    inline CtxDrawing &linearGradient(float x0, float y0, float x1, float y1) { ctx_linear_gradient(this->ctx_, x0, y0, x1, y1);  return *this;}
+   inline CtxDrawing &logger(const detail::TemplatableValue<std::string> & format) { ctx_logger(this->ctx_, format.value().c_str());  return *this;}
    inline CtxDrawing &logo(float x, float y, float dim) { ctx_logo(this->ctx_, x, y, dim);  return *this;}
    inline CtxDrawing &miterLimit(float limit) { ctx_miter_limit(this->ctx_, limit);  return *this;}
    inline CtxDrawing &moveTo(float x, float y) { ctx_move_to(this->ctx_, x, y);  return *this;}

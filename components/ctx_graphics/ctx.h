@@ -1,4 +1,4 @@
-/* ctx git commit: b890a3ff */
+/* ctx git commit: f2660e87 */
 /* 
  * ctx.h is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -112,6 +112,32 @@ Ctx *ctx_new_for_drawlist   (int    width,
                              int    height,
                              void  *data,
                              size_t length);
+
+/**
+ * ctx_set_logger_cb:
+ * @ctx: a ctx context
+ * @userdata: opaque pointer to userdata
+ * @logger: A function pointer to the logger command.
+ *
+ * Sets a custom logger that can be useful for embedded
+ * platforms that might not have a stdout or stderr.
+ * 
+ * The signature of the logger is void (*)(void *userdata, char *fmt, va_list args)
+ * 
+ * If not set it will be the same as fprintf(stderr, ...)
+ */
+void ctx_set_logger_cb(Ctx* ctx, void *userdata, void(*logger)(void *userdata, const char *format, va_list args));
+
+/**
+ * ctx_log:
+ * @ctx: a ctx context
+ * @format: The printf style formatting string
+ * @args: The arguments supplied to the printer
+ *
+ * Logs to the custom logger set by ctx_set_logger_cb.
+ */
+void ctx_logger(Ctx* ctx, const char *format, ...);
+
 
 /**
  * ctx_set_drawlist:
@@ -5091,7 +5117,7 @@ static inline void ctx_list_prepend_full (CtxList **list, void *data,
     void (*freefunc)(void *data, void *freefunc_data),
     void *freefunc_data)
 {
-  CtxList *new_= (CtxList*)ctx_calloc (sizeof (CtxList), 1);
+  CtxList *new_= (CtxList*)ctx_calloc (1, sizeof (CtxList));
   new_->next = *list;
   new_->data=data;
   new_->freefunc=freefunc;
@@ -5109,7 +5135,7 @@ static inline int ctx_list_length (CtxList *list)
 
 static inline void ctx_list_prepend (CtxList **list, void *data)
 {
-  CtxList *new_ = (CtxList*) ctx_calloc (sizeof (CtxList), 1);
+  CtxList *new_ = (CtxList*) ctx_calloc (1, sizeof (CtxList));
   new_->next= *list;
   new_->data=data;
   *list = new_;
@@ -5150,7 +5176,7 @@ ctx_list_insert_before (CtxList **list, CtxList *sibling,
         }
       if (prev)
         {
-          CtxList *new_ = (CtxList*)ctx_calloc (sizeof (CtxList), 1);
+          CtxList *new_ = (CtxList*)ctx_calloc (1, sizeof (CtxList));
           new_->next = sibling;
           new_->data = data;
           prev->next=new_;
@@ -5249,7 +5275,7 @@ static inline void ctx_list_append_full (CtxList **list, void *data,
     void (*freefunc)(void *data, void *freefunc_data),
     void *freefunc_data)
 {
-  CtxList *new_ = (CtxList*) ctx_calloc (sizeof (CtxList), 1);
+  CtxList *new_ = (CtxList*) ctx_calloc (1, sizeof (CtxList));
   new_->data=data;
   new_->freefunc = freefunc;
   new_->freefunc_data = freefunc_data;
@@ -5283,7 +5309,7 @@ ctx_list_insert_at (CtxList **list,
         }
       if (prev)
         {
-          CtxList *new_ = (CtxList*)ctx_calloc (sizeof (CtxList), 1);
+          CtxList *new_ = (CtxList*)ctx_calloc (1, sizeof (CtxList));
           new_->next = sibling;
           new_->data = data;
           prev->next=new_;
@@ -11228,6 +11254,7 @@ void ctx_client_unlock (CtxClient *client);
 #include <stdio.h>
 #include <unistd.h>
 #include <math.h>
+#include <stdarg.h>
 #endif
 
 
@@ -11815,8 +11842,8 @@ struct _Ctx
   CtxFont *fonts; // a copy to keep it alive with mp's
                   // garbage collector, the fonts themselves
                   // are static and shared beyond ctx contexts
- 
-
+  void (*logger_cb)(void *userdata, const char *format, va_list args);
+  void            *logger_user_data;
 };
 
 #if 0
@@ -23132,7 +23159,7 @@ ctx_rasterizer_find_term_glyph (CtxRasterizer *rasterizer, int col, int row)
       }
     }
 
-    glyph = ctx_calloc (sizeof (CtxTermGlyph), 1);
+    glyph = ctx_calloc (1, sizeof (CtxTermGlyph));
     ctx_list_append (&rasterizer->glyphs, glyph);
     glyph->col = col;
     glyph->row = row;
@@ -23614,8 +23641,9 @@ ctx_rasterizer_stroke (CtxRasterizer *rasterizer)
           (entry1->y1 == entry2->y1) &
           (entry2->x1 == entry3->x1)
 #if CTX_ENABLE_SHADOW_BLUR
-           & !rasterizer->in_shadow
+           & (!rasterizer->in_shadow)
 #endif
+	   & (rasterizer->state->gstate.source_fill.type != CTX_SOURCE_TEXTURE)
          )
        {
         float x0 = entry3->x1 * 1.0f / CTX_SUBDIV;
@@ -25188,7 +25216,7 @@ ctx_new_for_buffer (CtxBuffer *buffer)
 {
   Ctx *ctx = _ctx_new_drawlist (buffer->width, buffer->height);
   ctx_set_backend (ctx,
-                    ctx_rasterizer_init ( (CtxRasterizer *) ctx_calloc (sizeof (CtxRasterizer), 1),
+                    ctx_rasterizer_init ( (CtxRasterizer *) ctx_calloc (1, sizeof (CtxRasterizer)),
                                           ctx, NULL, &ctx->state,
                                           buffer->data, 0, 0, buffer->width, buffer->height,
                                           buffer->stride, buffer->format->pixel_format,
@@ -25203,7 +25231,7 @@ ctx_new_for_framebuffer (void *data, int width, int height,
                          CtxPixelFormat pixel_format)
 {
   Ctx *ctx = _ctx_new_drawlist (width, height);
-  CtxRasterizer *r = ctx_rasterizer_init ( (CtxRasterizer *) ctx_calloc (sizeof (CtxRasterizer), 1),
+  CtxRasterizer *r = ctx_rasterizer_init ( (CtxRasterizer *) ctx_calloc (1, sizeof (CtxRasterizer)),
                                           ctx, NULL, &ctx->state, data, 0, 0, width, height,
                                           stride, pixel_format, CTX_ANTIALIAS_DEFAULT);
   ctx_set_backend (ctx, r);
@@ -33710,7 +33738,7 @@ int ctx_append_drawlist (Ctx *ctx, void *data, int length)
   CtxEntry *entries = (CtxEntry *) data;
   if (length % sizeof (CtxEntry) )
     {
-      ctx_log("drawlist not multiple of 9\n");
+      ctx_logger(ctx, "drawlist not multiple of 9\n");
       return -1;
     }
 #if 0
@@ -36210,7 +36238,7 @@ static void ctx_state_set_blob (CtxState *state, uint32_t key, uint8_t *data, in
       memcpy (copy, state->stringpool, state->gstate.stringpool_pos);
       ctx_free (state->stringpool);
     }
-    state->stringpool = copy;
+    state->stringpool = (char*)copy;
     state->stringpool_size = desired;
   }
 
@@ -36355,7 +36383,7 @@ float ctx_u8_float[256];
 
 CtxColor *ctx_color_new (void)
 {
-  CtxColor *color = (CtxColor*)ctx_calloc (sizeof (CtxColor), 1);
+  CtxColor *color = (CtxColor*)ctx_calloc (1, sizeof (CtxColor));
   return color;
 }
 
@@ -39354,7 +39382,7 @@ void ctx_remove_idle (Ctx *ctx, int handle)
 int ctx_add_timeout_full (Ctx *ctx, int ms, int (*idle_cb)(Ctx *ctx, void *idle_data), void *idle_data,
                           void (*destroy_notify)(void *destroy_data), void *destroy_data)
 {
-  CtxIdleCb *item = (CtxIdleCb*)ctx_calloc (sizeof (CtxIdleCb), 1);
+  CtxIdleCb *item = (CtxIdleCb*)ctx_calloc (1, sizeof (CtxIdleCb));
   item->cb              = idle_cb;
   item->idle_data       = idle_data;
   item->id              = ++ctx->events.idle_id;
@@ -39377,7 +39405,7 @@ int ctx_add_timeout (Ctx *ctx, int ms, int (*idle_cb)(Ctx *ctx, void *idle_data)
 int ctx_add_idle_full (Ctx *ctx, int (*idle_cb)(Ctx *ctx, void *idle_data), void *idle_data,
                                  void (*destroy_notify)(void *destroy_data), void *destroy_data)
 {
-  CtxIdleCb *item = (CtxIdleCb*)ctx_calloc (sizeof (CtxIdleCb), 1);
+  CtxIdleCb *item = (CtxIdleCb*)ctx_calloc (1, sizeof (CtxIdleCb));
   item->cb = idle_cb;
   item->idle_data = idle_data;
   item->id = ++ctx->events.idle_id;
@@ -39560,7 +39588,7 @@ void ctx_listen_full (Ctx     *ctx,
       }
     }
 
-    item = ctx_calloc (sizeof (CtxItem), 1);
+    item = ctx_calloc (1, sizeof (CtxItem));
     item->x0 = x;
     item->y0 = y;
     item->x1 = x + width;
@@ -41938,7 +41966,7 @@ static int evsource_kb_raw_init ()
         // Grab input
         if( -1 == ioctl( kb_fd, EVIOCGRAB, (void*)1 ))
         {
-            fprintf(stderr, "Failed to grab input %s: (%i) %m", name, errno );
+           // fprintf(stderr, "Failed to grab input %s: (%i) %m", name, errno );
             kb_fd = 0;
             return -1;
         }
@@ -44563,7 +44591,7 @@ void ctx_string_append_str (CtxString *string, const char *str)
 
 CtxString *ctx_string_new_with_size (const char *initial, int initial_size)
 {
-  CtxString *string = (CtxString*)ctx_calloc (sizeof (CtxString), 1);
+  CtxString *string = (CtxString*)ctx_calloc (1, sizeof (CtxString));
   ctx_string_init (string, initial_size);
   if (initial)
     { _ctx_string_append_str (string, initial); }
@@ -44677,7 +44705,7 @@ void ctx_string_replace_utf8 (CtxString *string, int pos, const char *new_glyph)
       char *tmp;
       char *defer;
       string->allocated_length = string->length + new_len + 2;
-      tmp = (char*) ctx_calloc (string->allocated_length + 1 + 8, 1);
+      tmp = (char*) ctx_calloc (1, string->allocated_length + 1 + 8);
       strcpy (tmp, string->str);
       defer = string->str;
       string->str = tmp;
@@ -44748,7 +44776,7 @@ void ctx_string_insert_utf8 (CtxString *string, int pos, const char *new_glyph)
       char *tmp;
       char *defer;
       string->allocated_length = string->length + new_len + 1;
-      tmp = (char*) ctx_calloc (string->allocated_length + 1, 1);
+      tmp = (char*) ctx_calloc (1, string->allocated_length + 1);
       strcpy (tmp, string->str);
       defer = string->str;
       string->str = tmp;
@@ -44993,7 +45021,7 @@ ctx_drawlist_process (Ctx *ctx, const CtxCommand *command)
 
 static CtxBackend *ctx_drawlist_backend_new (void)
 {
-  CtxBackend *backend = (CtxBackend*)ctx_calloc (sizeof (CtxCtx), 1);
+  CtxBackend *backend = (CtxBackend*)ctx_calloc (1, sizeof (CtxCtx));
                        // the sizeof(CtxCtx) should actually be sizeof(CtxBackend)
                        // but static analysis complains about event code
                        // initializing the extra members - which might most
@@ -45626,7 +45654,7 @@ Ctx *ctx_hasher_new (int width, int height, int cols, int rows, CtxDrawlist *dra
 {
   Ctx *ctx           = _ctx_new_drawlist (width, height);
   CtxState    *state = &ctx->state;
-  CtxRasterizer *rasterizer = (CtxRasterizer *) ctx_calloc (sizeof (CtxHasher), 1);
+  CtxRasterizer *rasterizer = (CtxRasterizer *) ctx_calloc (1, sizeof (CtxHasher));
   ctx_hasher_init (rasterizer, ctx, state, width, height, cols, rows, drawlist);
   ctx_set_backend (ctx, (void*)rasterizer);
   return ctx;
@@ -46411,7 +46439,7 @@ Ctx *
 ctx_new_pdf (const char *path, float width, float height)
 {
   Ctx *ctx = _ctx_new_drawlist (width, height);
-  CtxPDF *pdf = ctx_calloc(sizeof(CtxPDF),1);
+  CtxPDF *pdf = ctx_calloc(1, sizeof(CtxPDF));
   CtxBackend *backend  = (CtxBackend*)pdf;
   if (width <= 0) width = 595;
   if (width <= 0) height = 842;
@@ -46652,7 +46680,7 @@ static char *encode_in_terms_of_previous (
   int length = CHUNK_SIZE;
   for (start = 0; start < src_len; start += length)
   {
-    CtxSpan *span = ctx_calloc (sizeof (CtxSpan), 1);
+    CtxSpan *span = ctx_calloc (1, sizeof (CtxSpan));
     span->start = start;
     if (start + length > src_len)
       span->length = src_len - start;
@@ -46707,7 +46735,7 @@ static char *encode_in_terms_of_previous (
 
             if (curr_pos)
             {
-              CtxSpan *prev = ctx_calloc (sizeof (CtxSpan), 1);
+              CtxSpan *prev = ctx_calloc (1, sizeof (CtxSpan));
               prev->start = start;
               prev->length =  curr_pos;
             dassert (prev->start >= 0, prev_pos, prev_start, prev->start);
@@ -46719,7 +46747,7 @@ static char *encode_in_terms_of_previous (
 
             if (match_len + curr_pos < start + length)
             {
-              CtxSpan *next = ctx_calloc (sizeof (CtxSpan), 1);
+              CtxSpan *next = ctx_calloc (1, sizeof (CtxSpan));
               next->start = start + curr_pos + match_len;
               next->length = (start + length) - next->start;
             dassert (next->start >= 0, prev_pos, prev_start, next->start);
@@ -47066,7 +47094,7 @@ Ctx *ctx_new_ctx (int width, int height)
 {
   float font_size = 12.0;
   Ctx *ctx = _ctx_new_drawlist (width, height);
-  CtxCtx *ctxctx = (CtxCtx*)ctx_calloc (sizeof (CtxCtx), 1);
+  CtxCtx *ctxctx = (CtxCtx*)ctx_calloc (1, sizeof (CtxCtx));
   CtxBackend *backend = (CtxBackend*)ctxctx;
   fprintf (stdout, "\033[?1049h");
   fflush (stdout);
@@ -47696,7 +47724,7 @@ Ctx *ctx_new_headless (int width, int height)
     height = 780;
   }
 #if CTX_RASTERIZER
-  CtxHeadless *fb = ctx_calloc (sizeof (CtxHeadless), 1);
+  CtxHeadless *fb = ctx_calloc (1, sizeof (CtxHeadless));
   CtxBackend *backend = (CtxBackend*)fb;
   CtxTiled *tiled     = (CtxTiled*)fb;
   ctx_headless = fb;
@@ -47709,10 +47737,10 @@ Ctx *ctx_new_headless (int width, int height)
   fb->fb_mapped_size = width * height * 4;
 #endif
 
-  tiled->fb = ctx_calloc (fb->fb_mapped_size, 1);
+  tiled->fb = ctx_calloc (1, fb->fb_mapped_size);
   if (!tiled->fb)
     return NULL;
-  tiled->pixels = ctx_calloc (fb->fb_mapped_size, 1);
+  tiled->pixels = ctx_calloc (1, fb->fb_mapped_size);
   tiled->show_frame = (void*)ctx_headless_show_frame;
 
 
@@ -48166,7 +48194,7 @@ Ctx *ctx_new_fb (int width, int height)
 #if CTX_RASTERIZER
   if (getenv ("CTX_FB_SINGLE_BUFFER"))
     ctx_fb_single_buffer = atoi (getenv ("CTX_FB_SINGLE_BUFFER"));
-  CtxFb *fb = ctx_calloc (sizeof (CtxFb), 1);
+  CtxFb *fb = ctx_calloc (1, sizeof (CtxFb));
   CtxTiled *tiled = (void*)fb;
   CtxBackend *backend = (void*)fb;
   ctx_fb = fb;
@@ -48312,7 +48340,7 @@ Ctx *ctx_new_fb (int width, int height)
   if (ctx_fb_single_buffer)
     tiled->pixels = tiled->fb;
   else
-    tiled->pixels = ctx_calloc (fb->fb_mapped_size, 1);
+    tiled->pixels = ctx_calloc (1, fb->fb_mapped_size);
   tiled->show_frame = (void*)ctx_fb_show_frame;
 
 #if CTX_BABL
@@ -48492,10 +48520,10 @@ struct _CtxKMS
   #define fbdrmuint_t uint64_t
 #endif
 
-void *ctx_fbkms_new (CtxKMS *fb, int *width, int *height)
+static void *ctx_fbkms_new_int (CtxKMS *fb, int *width, int *height, const char *path)
 {
    int got_master = 0;
-   fb->fb_fd = open("/dev/dri/card0", O_RDWR | O_CLOEXEC);
+   fb->fb_fd = open(path, O_RDWR | O_CLOEXEC);
    if (!fb->fb_fd)
      return NULL;
    static fbdrmuint_t res_conn_buf[20]={0}; // this is static since its contents
@@ -48606,6 +48634,14 @@ cleanup:
      ioctl(fb->fb_fd, DRM_IOCTL_DROP_MASTER, 0);
    fb->fb_fd = 0;
    return NULL;
+}
+
+void *ctx_fbkms_new (CtxKMS *fb, int *width, int *height)
+{
+   void *ret = ctx_fbkms_new_int (fb, width, height, "/dev/dri/card0");
+   if (!ret)
+     ret = ctx_fbkms_new_int (fb, width, height, "/dev/dri/card1");
+   return ret;
 }
 
 void ctx_fbkms_flip (CtxKMS *fb)
@@ -48928,7 +48964,7 @@ static int ctx_kms_get_mice_fd (Ctx *ctx)
 Ctx *ctx_new_kms (int width, int height)
 {
 #if CTX_RASTERIZER
-  CtxKMS *fb = ctx_calloc (sizeof (CtxKMS), 1);
+  CtxKMS *fb = ctx_calloc (1, sizeof (CtxKMS));
   CtxBackend *backend = (CtxBackend*)fb;
 
   CtxTiled *tiled = (void*)fb;
@@ -48949,7 +48985,7 @@ Ctx *ctx_new_kms (int width, int height)
   }
   if (!tiled->fb)
     return NULL;
-  tiled->pixels = ctx_calloc (fb->fb_mapped_size, 1);
+  tiled->pixels = ctx_calloc (1, fb->fb_mapped_size);
 
 #if CTX_BABL
   ctx_get_contents ("file:///tmp/ctx.icc", &sdl_icc, &sdl_icc_length);
@@ -49462,7 +49498,7 @@ void ctx_sdl_consume_events (Ctx *ctx)
           sdl->texture = SDL_CreateTexture (sdl->backend, SDL_PIXELFORMAT_ABGR8888,
                           SDL_TEXTUREACCESS_STREAMING, width, height);
           ctx_free (tiled->pixels);
-          tiled->pixels = ctx_calloc (4, width * height);
+          tiled->pixels = ctx_calloc (width * height, 4);
 
           tiled->width  = width;
           tiled->height = height;
@@ -49533,7 +49569,7 @@ Ctx *ctx_new_sdl (int width, int height)
 {
 #if CTX_RASTERIZER
 
-  CtxSDL *sdl = (CtxSDL*)ctx_calloc (sizeof (CtxSDL), 1);
+  CtxSDL *sdl = (CtxSDL*)ctx_calloc (1, sizeof (CtxSDL));
   CtxTiled *tiled = (void*)sdl;
   CtxBackend *backend = (CtxBackend*)sdl;
 #if CTX_BABL
@@ -49698,7 +49734,7 @@ void ctx_term_set (CtxTerm *term,
   if (col < 1 || row < 1 || col > term->cols  || row > term->rows) return;
   while (ctx_list_length (term->lines) < row)
   {
-    ctx_list_append (&term->lines, ctx_calloc (sizeof (CtxTermLine), 1));
+    ctx_list_append (&term->lines, ctx_calloc (1, sizeof (CtxTermLine)));
   }
   CtxTermLine *line = ctx_list_nth_data (term->lines, row-1);
   assert (line);
@@ -50280,7 +50316,7 @@ static void ctx_term_output_buf_braille (uint8_t *pixels,
             rgba[1][2] = 0;
           }
 
-          int pixels_set = 0;
+          //int pixels_set = 0;
           for (int x = 0; x < 2; x++)
             for (int y = 0; y < 3; y++)
               {
@@ -50293,7 +50329,7 @@ static void ctx_term_output_buf_braille (uint8_t *pixels,
                 if (reverse) { set = !set; }
                 if (set)
                   { unicode |=  (1<< (bitno) ); 
-                    pixels_set ++; 
+           //       pixels_set ++; 
                   }
                 bitno++;
               }
@@ -50305,8 +50341,8 @@ static void ctx_term_output_buf_braille (uint8_t *pixels,
             no = (row * 4 + y) * stride + (col*2+x+1) * 4;
             int setB = CHECK_IS_SET;
 
-            pixels_set += setA;
-            pixels_set += setB;
+            //pixels_set += setA;
+            //pixels_set += setB;
 #undef CHECK_IS_SET
             if (reverse) { setA = !setA; }
             if (reverse) { setB = !setB; }
@@ -50539,7 +50575,7 @@ Ctx *ctx_new_term (int width, int height)
 {
   Ctx *ctx = _ctx_new_drawlist (width, height);
 #if CTX_RASTERIZER
-  CtxTerm *term = (CtxTerm*)ctx_calloc (sizeof (CtxTerm), 1);
+  CtxTerm *term = (CtxTerm*)ctx_calloc (1, sizeof (CtxTerm));
   CtxBackend *backend = (void*)term;
  
   const char *mode = getenv ("CTX_TERM_MODE");
@@ -50706,7 +50742,7 @@ Ctx *ctx_new_termimg (int width, int height)
 #if CTX_RASTERIZER
   fprintf (stdout, "\033[?1049h");
   fprintf (stdout, "\033[?25l"); // cursor off
-  CtxTermImg *termimg = (CtxTermImg*)ctx_calloc (sizeof (CtxTermImg), 1);
+  CtxTermImg *termimg = (CtxTermImg*)ctx_calloc (1, sizeof (CtxTermImg));
   CtxBackend *backend = (void*)termimg;
 
 
@@ -51471,7 +51507,7 @@ Ctx *ctx_new_cb (int width, int height, CtxPixelFormat format,
                  int   flags)
 {
   Ctx *ctx                   = ctx_new_drawlist (width, height);
-  CtxBackend    *backend     = (CtxBackend*)ctx_calloc (sizeof (CtxCbBackend), 1);
+  CtxBackend    *backend     = (CtxBackend*)ctx_calloc (1, sizeof (CtxCbBackend));
   CtxCbBackend  *cb_backend  = (CtxCbBackend*)backend;
   backend->start_frame       = ctx_cb_start_frame;
   backend->end_frame         = ctx_cb_end_frame;
@@ -51544,7 +51580,7 @@ get_fb(int w, int h) {
   }
   width  = w;
   height = h;
-  fb = calloc (w *h, 4);
+  fb = calloc (w * h, 4);
   if (em_ctx) ctx_destroy (em_ctx);
   em_ctx = NULL;
   return fb;
@@ -54742,8 +54778,8 @@ ctx_current_path_iterator (Ctx *ctx)
 CtxDrawlist *
 ctx_current_path (Ctx *ctx)
 {
-  CtxDrawlist *drawlist = (CtxDrawlist*)ctx_calloc (sizeof (CtxDrawlist) + 
-                              ctx->current_path.count * 9, 1);
+  CtxDrawlist *drawlist = (CtxDrawlist*)ctx_calloc (1, sizeof (CtxDrawlist) + 
+                              ctx->current_path.count * 9);
   drawlist->entries = (CtxEntry*)(&drawlist[1]);
   drawlist->size = drawlist->count = ctx->current_path.count;
   drawlist->flags = CTX_DRAWLIST_DOESNT_OWN_ENTRIES;
@@ -55191,7 +55227,7 @@ static void ctx_define_texture_full (Ctx *ctx,
     {
        ctx_rasterizer_define_texture (
 		(CtxRasterizer*)ctx->texture_cache->backend,
-		eid, width, height, format, data, steal_data);
+		eid, width, height, format, (unsigned char*)data, steal_data);
        do_texture = 1;
     }
     else
@@ -55200,7 +55236,7 @@ static void ctx_define_texture_full (Ctx *ctx,
       int command_size = 1 + (data_len+1+1)/9 + 1 + (eid_len+1+1)/9 + 1 +   8;
       if (ctx->backend && (void*)ctx->backend->process != (void*)ctx_drawlist_process)
       {
-         commands = (CtxEntry*)ctx_calloc (sizeof (CtxEntry), command_size);
+         commands = (CtxEntry*)ctx_calloc (command_size, sizeof (CtxEntry));
       }
       else
       {
@@ -55252,7 +55288,7 @@ static void ctx_define_texture_full (Ctx *ctx,
     }
 
     {
-      CtxEidInfo *eid_info = (CtxEidInfo*)ctx_calloc (sizeof (CtxEidInfo), 1);
+      CtxEidInfo *eid_info = (CtxEidInfo*)ctx_calloc (1, sizeof (CtxEidInfo));
       eid_info->width      = width;
       eid_info->height     = height;
       eid_info->frame      = ctx->texture_cache->frame;
@@ -55432,7 +55468,7 @@ static void ctx_draw_svg_clipped (Ctx *ctx, const char *path, float x, float y, 
     }
 #endif
 
-    int path_id = ctx_strhash (path);
+    uint32_t path_id = ctx_strhash (path);
     CtxSvgCache *cached = NULL;
 
     for(cached = ctx_svg_cache; cached; cached = cached->next)
@@ -55477,12 +55513,12 @@ static void ctx_draw_svg_clipped (Ctx *ctx, const char *path, float x, float y, 
       ctx_get_contents (path, &contents, &length);
       if (contents)
       {
-        cached = ctx_calloc (sizeof (CtxSvgCache), 1);
+        cached = ctx_calloc (1, sizeof (CtxSvgCache));
         cached->path_id = path_id;
         cached->next = ctx_svg_cache;
         cached->drawlist = ctx_new_drawlist (-1, -1);
         Css *css= css_new (cached->drawlist);
-        float width, height;
+        //float width, height;
         css_xml_extent (css, contents, &cached->width, &cached->height, &cached->viewbox[0], &cached->viewbox[1], &cached->viewbox[2], &cached->viewbox[3]);
         css_xml_render (css, NULL/*uri*/, NULL /* http(s) fetch cb*/, NULL, NULL, NULL, (char*)contents);
         css_destroy (css);
@@ -57022,6 +57058,10 @@ void *ctx_get_backend (Ctx *ctx)
   return ctx->backend;
 }
 
+static void ctx_default_logger_cb(void *userdata, const char *format, va_list args)
+{
+   vfprintf(stderr, format, args);
+}
 
 static Ctx *
 _ctx_new_drawlist (int width, int height)
@@ -57036,6 +57076,7 @@ _ctx_new_drawlist (int width, int height)
 
   ctx_set_backend (ctx, ctx_drawlist_backend_new ());
   ctx_set_size (ctx, width, height);
+  ctx_set_logger_cb(ctx, NULL, ctx_default_logger_cb);
   return ctx;
 }
 
@@ -57167,6 +57208,21 @@ ctx_new_for_drawlist (int width, int height, void *data, size_t length)
   return ctx;
 }
 
+void 
+ctx_set_logger_cb(Ctx* ctx, void *userdata, void(*logger)(void*, const char *, va_list ))
+{
+  ctx->logger_cb = logger;
+  ctx->logger_user_data = userdata;
+}
+
+void 
+ctx_logger(Ctx* ctx, const char *format, ...)
+{
+  va_list args;
+  va_start(args, format);
+  (*ctx->logger_cb)(ctx->logger_user_data, format, args);
+  va_end(args);
+}
 
 static void ctx_setup (Ctx *ctx)
 {
@@ -58018,7 +58074,7 @@ typedef struct CtxDeferredCommand {
 
 static CtxDeferredCommand *deferred_new (Ctx *ctx, const char *name)
 {
-   CtxDeferredCommand *deferred = (CtxDeferredCommand*)calloc (sizeof (CtxDeferredCommand), 1);
+   CtxDeferredCommand *deferred = (CtxDeferredCommand*)calloc (1, sizeof (CtxDeferredCommand));
    if (name)
      deferred->name = ctx_strhash (name);
    deferred->offset = ctx->drawlist.count;
@@ -69829,7 +69885,7 @@ CtxClient *ctx_client_new (Ctx *ctx,
                            void *user_data,
                            CtxClientFinalize finalize)
 {
-  CtxClient *client = ctx_calloc (sizeof (CtxClient), 1);
+  CtxClient *client = ctx_calloc (1, sizeof (CtxClient));
   ctx_list_append (&ctx->events.clients, client);
   ctx_client_init (ctx, client, x, y, width, height, font_size, flags, user_data, finalize);
   float line_spacing = 2.0f;
@@ -69843,7 +69899,7 @@ CtxClient *ctx_client_new (Ctx *ctx,
 CtxClient *ctx_client_new_argv (Ctx *ctx, char **argv, int x, int y, int width, int height, float font_size, CtxClientFlags flags, void *user_data, CtxClientFinalize finalize)
 {
 
-  CtxClient *client = ctx_calloc (sizeof (CtxClient), 1);
+  CtxClient *client = ctx_calloc (1, sizeof (CtxClient));
   ctx_client_init (ctx, client, x, y, width, height, font_size, flags, user_data, finalize);
   ctx_list_append (&ctx->events.clients, client);
 
@@ -69874,7 +69930,7 @@ static void *launch_client_thread (void *data)
 CtxClient *ctx_client_new_thread (Ctx *ctx, void (*start_routine)(Ctx *ctx, void *user_data),
                                   int x, int y, int width, int height, float font_size, CtxClientFlags flags, void *user_data, CtxClientFinalize finalize)
 {
-  CtxClient *client = ctx_calloc (sizeof (CtxClient), 1);
+  CtxClient *client = ctx_calloc (1, sizeof (CtxClient));
   ctx_client_init (ctx, client, x, y, width, height, font_size, flags, user_data, finalize);
 
   ctx_list_append (&ctx->events.clients, client);
@@ -74004,7 +74060,7 @@ static void ctx_css_parse_selector (Css *mrg, const char *selector, CtxStyleEntr
 
 static void ctx_stylesheet_add_selector (Css *mrg, const char *selector, const char *css, int priority)
 {
-  CtxStyleEntry *entry = calloc (sizeof (CtxStyleEntry), 1);
+  CtxStyleEntry *entry = calloc (1, sizeof (CtxStyleEntry));
   entry->selector = strdup (selector);
   entry->css = strdup (css);
   entry->specificity = ctx_css_compute_specifity (selector, priority);
@@ -74064,7 +74120,7 @@ static void _ctx_stylesheet_add (CtxCssParseState *ps, Css *mrg, const char *css
 {
   const char *p;
   if (!ps)
-    ps = mrg->css_parse_state = calloc (sizeof (CtxCssParseState), 1);
+    ps = mrg->css_parse_state = calloc (1, sizeof (CtxCssParseState));
 
   if (!css)
     return;
@@ -76376,7 +76432,7 @@ static CtxString *css_svg_add_def (ItkCssDef **defs, uint32_t id)
       return iter->str;
     iter = iter->next;
   }
-  iter = ctx_calloc (sizeof (ItkCssDef),1);
+  iter = ctx_calloc (1, sizeof (ItkCssDef));
   iter->str = ctx_string_new ("");
   iter->id = id;
   iter->next = *defs;
@@ -77769,7 +77825,7 @@ static int css_print_wrap2 (Css        *mrg,
   int gotspace = 0;
   int cursor_start = -1;
 
-  CssGlyph *g = calloc (sizeof (CssGlyph), 1);
+  CssGlyph *g = calloc (1, sizeof (CssGlyph));
   g->x = length;
   g->y = 42;
   g->index = 44;
@@ -78735,7 +78791,7 @@ void _mrg_layout_post (Css *mrg, CtxFloatRectangle *ret_rect)
     const CtxEntry *entries = ctx_get_drawlist (mrg->ctx, &end_offset);
     int count = end_offset - start_offset;
 
-    CssAbsolute *absolute = calloc (sizeof (CssAbsolute) + count * 9, 1);
+    CssAbsolute *absolute = calloc (1, sizeof (CssAbsolute) + count * 9);
     absolute->z_index = style->z_index;
     absolute->top    = top;
     absolute->left   = left;
@@ -79045,6 +79101,7 @@ again:
             s++;
             goto again;
           }
+	  /* FALLTHROUGH */
         case 'A':
           if (numbers == 7)
           {
@@ -79052,7 +79109,7 @@ again:
             s++;
             goto again;
           }
-          /* fallthrough */
+	  /* FALLTHROUGH */
         case 'm':
           if (numbers == 2)
           {
@@ -79364,7 +79421,7 @@ static CssImage *_mrg_image (Css *mrg, const char *path)
 
   if (w)
   {
-    CssImage *image = calloc (sizeof (CssImage), 1);
+    CssImage *image = calloc (1, sizeof (CssImage));
     image->width = w;
     image->height = h;
     image->uri = strdup (path);
@@ -79838,7 +79895,7 @@ void css_xml_render (Css *mrg,
 	break;
       case t_endtag:
 	{
-        int i;
+        //int i;
         uint32_t data_hash = ctx_strhash (data);
      // for (i = 0; data[i]; i++)
      //   data[i] = tolower (data[i]);
@@ -79929,8 +79986,8 @@ void css_xml_render (Css *mrg,
 	      // SQZ_fr,
 	      if (id)
 	      {
-	      GRAD_PROP_STR(gradientUnits, "userSpaceOnUse");
-	      GRAD_PROP_STR(spreadMethod, "pad");
+	   // GRAD_PROP_STR(gradientUnits, "userSpaceOnUse");
+	   // GRAD_PROP_STR(spreadMethod, "pad");
 	        const char *transform = ctx_get_string (mrg->ctx, SQZ_gradientTransform);
 
 	      GRAD_PROP_X(cx, "50%");
@@ -79969,8 +80026,8 @@ void css_xml_render (Css *mrg,
 
 	      if (id)
 	      {
-	        GRAD_PROP_STR(gradientUnits, "userSpaceOnUse");
-	        GRAD_PROP_STR(spreadMethod, "pad");
+	        //GRAD_PROP_STR(gradientUnits, "userSpaceOnUse");
+	        //GRAD_PROP_STR(spreadMethod, "pad");
 	        const char *transform = ctx_get_string (mrg->ctx, SQZ_gradientTransform);
 	        GRAD_PROP_X(x1, "0%");
 	        GRAD_PROP_Y(y1, "0%");
@@ -80752,9 +80809,6 @@ int css_xml_extent (Css *mrg, uint8_t *contents, float *width, float *height, fl
   CssXml *xmltok;
   int pos             = 0;
   int type            = t_none;
-  int in_style        = 0;
-  int in_defs         = 0;
-  int tagpos          = 0;
 
   float c_width = 0.0f;
   float c_height = 0.0f;
@@ -80764,7 +80818,6 @@ int css_xml_extent (Css *mrg, uint8_t *contents, float *width, float *height, fl
 
   type = t_none;
   unsigned int att = 0;
-  in_style = 0;
   xmltok = xmltok_buf_new ((char*)contents);
 
   while (type != t_eof)
@@ -80790,7 +80843,6 @@ int css_xml_extent (Css *mrg, uint8_t *contents, float *width, float *height, fl
         //ctx_save (mrg->ctx);
 	{
           uint32_t data_hash = ctx_strhash (data);
-          tagpos = pos;
 
 	  in_svg = 0;
 	  if (data_hash == SQZ_html)
@@ -80928,7 +80980,7 @@ _mrg_file_get_contents (const char  *path,
 
   if (!strncmp (path, "/proc", 4))
   {
-    buffer = calloc(2048, 1);
+    buffer = calloc(1, 2048);
     *contents = buffer;
     *length = fread (buffer, 1, 2047, file);
     buffer[*length] = 0;
@@ -81093,7 +81145,7 @@ mrg_get_contents_default (const char  *referer,
   }
 
   {
-    CacheEntry *entry = calloc (sizeof (CacheEntry), 1);
+    CacheEntry *entry = calloc (1, sizeof (CacheEntry));
     char *c = NULL;
     long  l = 0;
 
@@ -81200,7 +81252,7 @@ Css *mrg_new (Ctx *ctx, int width, int height)
 {
   Css *mrg;
 
-  mrg = calloc (sizeof (Css), 1);
+  mrg = calloc (1, sizeof (Css));
   mrg->do_clip = 1;
   css_init (mrg, ctx, width, height);
   ctx_style_defaults (mrg);
@@ -81384,7 +81436,7 @@ float css_rel_ver_advance (Css *itk)
 
 Css *css_new (Ctx *ctx)
 {
-  Css *itk              = calloc (sizeof (Css), 1);
+  Css *itk              = calloc (1, sizeof (Css));
   //itk->ctx              = ctx;
   //itk->panels = NULL;
   itk->focus_wraparound = 1;
@@ -81549,7 +81601,7 @@ CssPanel *add_panel (Css *itk, const char *label, float x, float y, float width,
     if (!strcmp (panel->title, label))
       return panel;
   }
-  panel = calloc (sizeof (CssPanel), 1);
+  panel = calloc (1, sizeof (CssPanel));
   panel->title = strdup (label);
   panel->x = x;
   panel->y = y;
@@ -81589,7 +81641,7 @@ CtxControl *css_add_control (Css *itk,
                              float x, float y,
                              float width, float height)
 {
-  CtxControl *control = calloc (sizeof (CtxControl), 1);
+  CtxControl *control = calloc (1, sizeof (CtxControl));
   float em = css_em (itk);
   control->flags = itk->next_flags;
   itk->next_flags = CSS_FLAG_DEFAULT;
@@ -82705,7 +82757,7 @@ int css_choice (Css *itk, const char *label, int val)
 
 void css_choice_add (Css *itk, int value, const char *label)
 {
-  UiChoice *choice= calloc (sizeof (UiChoice), 1);
+  UiChoice *choice= calloc (1, sizeof (UiChoice));
   choice->val = value;
   choice->label = strdup (label);
   ctx_list_append (&itk->choices, choice);
