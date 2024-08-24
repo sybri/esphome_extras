@@ -27,6 +27,16 @@ int esphome::ctx_graphics::Upcaller::update_fb(Ctx *ctx, void *user_data) {
   return 0;
 }
 
+void esphome::ctx_graphics::Upcaller::log_message(void *user_data, const char* format, va_list args)
+{
+  auto graphics = static_cast<CtxGraphicsComponent *>(user_data);
+  std::string buffer;
+  size_t length = std::vsnprintf(nullptr, 0, format, args);
+  buffer.resize(length);
+  std::vsnprintf(&buffer[0], length + 1, format, args);
+  ESP_LOGD("CTX_INTERNAL", buffer.c_str());
+}
+
 namespace esphome::ctx_graphics {
 CtxGraphicsComponent::CtxGraphicsComponent(/* args */) : PollingComponent() {}
 
@@ -45,6 +55,7 @@ void CtxGraphicsComponent::setup() {
 
   ctx_ = ctx_new_cb(disp_->get_width(), disp_->get_height(), CTX_FORMAT_RGB565, Upcaller::set_pixels, this,
                     Upcaller::update_fb, this, scratch_.size(), (void *) scratch_.data(), flags);
+  ctx_set_logger_cb(ctx_, this, Upcaller::log_message);
   ESP_LOGD(TAG, "New ctx_graphics...");
   for (auto *tx : textures_) {
     if (!tx->setup_texture(this)) {

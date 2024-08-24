@@ -6,6 +6,7 @@
 #include "ctx_drawing.h"
 
 #include <vector>
+#include <stdarg.h>
 
 #ifdef USE_TEXT_SENSOR
 #include "esphome/components/text_sensor/text_sensor.h"
@@ -33,6 +34,7 @@ namespace ctx_graphics {
 struct Upcaller {
   static void set_pixels(Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf);
   static int update_fb(Ctx *ctx, void *user_data);
+  static void log_message(void *user_data, const char *format,  va_list args);
 };
 
 namespace detail {
