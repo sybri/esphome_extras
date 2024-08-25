@@ -102,6 +102,9 @@ class Canvas:
     def set_font_size(self, value: float) -> None:
         raise NotImplementedError()
 
+    def set_text_alignment(self, value: str) -> None:
+        raise NotImplementedError()
+
     def set_view_box(self, x: float, y: float, w: float, h: float) -> None:
         raise NotImplementedError()
 
@@ -238,7 +241,7 @@ class CCanvas(Canvas):
         self.write(f"ctx_line_cap(ctx, {value});")
 
     def set_stroke_linejoin(self, value):
-        self.write(f"ctx_line_join(ctx, {value})';")
+        self.write(f"ctx_line_join(ctx, {value});")
 
     def set_stroke_miterlimit(self, value: float):
         self.write(f"ctx_miter_limit(ctx, {value});")
@@ -248,6 +251,9 @@ class CCanvas(Canvas):
 
     def set_font_size(self, value: float):
         self.write(f"ctx_font_size(ctx, {value});")
+
+    def set_text_alignment(self, value: str):
+        self.write(f"ctx_text_align(ctx, {value});")
 
     def set_view_box(self, x, y, w, h):
         self.write(f"ctx_view_box(ctx, {x}, {y}, {w}, {h});")
@@ -381,10 +387,13 @@ class CtxCanvas(Canvas):
         self.write(f"kl {value}")
 
     def set_font_family(self, value: str) -> None:
-        self.write(f"n {value}")
+        self.write(f'n "{value}"')
 
     def set_font_size(self, value: float) -> None:
         self.write(f"kf {value}")
+
+    def set_text_alignment(self, value: str) -> None:
+        self.write(f"kt {value}")
 
     def set_view_box(self, x: float, y: float, w: float, h: float) -> None:
         self.write(f"R {x} {y} {w} {h}")
@@ -419,7 +428,7 @@ class CtxCanvas(Canvas):
         self.write(f"A {rx} {ry} {rotation} {large} {sweep} {x1} {y1}")
 
     def fill_text(self, text: str, x: float, y: float) -> None:
-        self.write(f"M {x} {y} {text}")
+        self.write(f'M {x} {y} x "{text}"')
 
     def translate(self, cx: float, cy: float) -> None:
         self.write(f"Y {cx} {cy}")

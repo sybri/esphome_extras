@@ -281,6 +281,8 @@ class Group(AbstractShape):
             self.children.append(Path(e, self.ctx))
         elif isinstance(e, inkex.TextElement):
             self.children.append(Text(e, self.ctx))
+        elif isinstance(e, inkex.Tspan):
+            self.children.append(Text(e, self.ctx))
         elif isinstance(e, inkex.Image):
             self.logger(f"skip element {type(e)}@{e.sourceline}")
         elif isinstance(e, inkex.Use):
@@ -412,7 +414,7 @@ class Use(Group):
         self.ctx.unindent()
         self.ctx.comment(f"finish {self.node.get_id()}")
 
-
+"""
 class Text(AbstractShape):
     def set_text_style(self):
         keys = ("font-style", "font-weight", "font-size", "font-family")
@@ -424,9 +426,82 @@ class Text(AbstractShape):
     def draw(self):
         self.set_text_style()
         if (txt := self.node.text) is not None:
-            self.ctx.fill_text(txt, self.node.get("x", 0), self.node.get("y", 0))
+            txt = txt.strip()
+            if len(txt) != 0:
+                self.logger(f"tspan {txt}")
+                self.ctx.fill_text(
+                    txt, float(self.node.get("x", 0)), float(self.node.get("y", 0))
+                )
 
-        for tspan in self.node.tspans():
-            cur_x = float(tspan.get("x"))
-            cur_y = float(tspan.get("y"))
-            self.ctx.fill_text(tspan.text, cur_x, cur_y)
+        def expand_tspan(spans, parent):
+            for tspan in spans:
+                self.logger(f"tspan {tspan.text}")
+                if tspan.text != None:
+                    txt = tspan.text.strip()
+                    if len(txt) != 0:
+                        self.ctx.fill_text(
+                            tspan.text,
+                            float(tspan.get("x", parent.get("x", 0))),
+                            float(tspan.get("y", parent.get("x", 0))),
+                        )
+                for sub in tspan.iter():
+                    expand_tspan(sub, tspan)
+
+        expand_tspan(self.node.tspans(), self.node)
+"""
+
+
+class Text(AbstractShape):
+
+    def __init__(self, node, ctx: Canvas):
+        super().__init__(node, ctx)
+        self.needs_restore = False
+        self.children = []
+        if len(node) > 0:
+            for e in list(node.iterchildren()):  # type: ignore
+                if isinstance(e, inkex.TextElement):
+                    self.children.append(Text(e, self.ctx))
+                elif isinstance(e, inkex.Tspan):
+                    self.children.append(Text(e, self.ctx))
+
+    def set_text_style(self):
+        keys = ("font-style", "font-weight", "font-size", "font-family")
+        fam = self.node.get("font-family", None)
+        if fam is None and "font-family" in self.get_style():
+            fam = self.get_style()("font-family")
+        if fam is not None:
+            self.ctx.set_font_family(fam)
+            self.needs_restore = True
+
+        sz = self.node.get("font-size", None)
+        if sz is None and "font-size" in self.get_style():
+            sz = self.get_style()("font-size")
+        if sz is not None:
+            self.ctx.set_font_size(sz)
+            self.needs_restore = True
+
+        align = self.node.get("text-align", None)
+        if align is None and "text-align" in self.get_style():
+            align = self.get_style()("text-align")
+        if align is not None:
+            self.ctx.set_text_alignment(align)
+            self.needs_restore = True
+
+    def draw(self):
+        if (txt := self.node.text) is not None:
+            txt = txt.strip()
+            if len(txt) != 0:
+                self.logger(f"tspan {txt}")
+                self.set_text_style()
+                self.ctx.fill_text(
+                    txt, float(self.node.get("x", 0)), float(self.node.get("y", 0))
+                )
+        else:
+            for child in self.children:
+                if (child.node.get("x", None)) is None:
+                    child.node.set("x", self.node.get("x", 0))
+                if (child.node.get("y", None)) is None:
+                    child.node.set("y", self.node.get("y", 0))
+                child.start()
+                child.draw()
+                child.end()
