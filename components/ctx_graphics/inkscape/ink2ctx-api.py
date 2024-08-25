@@ -15,7 +15,7 @@ class DrawFunction(inkex.OutputExtension):
     """Creates a canvas output"""
 
     def save(self, stream):
-        stream.write(save(self, CCanvas(self.name)))
+        stream.write(save(self, CCanvas(self.msg, self.name)))
 
 
 if __name__ == "__main__":
