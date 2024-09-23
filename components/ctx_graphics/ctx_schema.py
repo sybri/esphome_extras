@@ -124,6 +124,7 @@ ENUM_FLAGS = {
   "keep_data": CtxFlags.CTX_FLAG_KEEP_DATA,
   "intra_update": CtxFlags.CTX_FLAG_INTRA_UPDATE,
   "stay_low": CtxFlags.CTX_FLAG_STAY_LOW,
+  "double_buffer": CtxFlags.CTX_FLAG_DOUBLE_BUFFER,
 }
 
 
@@ -352,6 +353,7 @@ ENUM_CODE = {
   "close_path": CtxCode.CTX_CLOSE_PATH,
   "start_group": CtxCode.CTX_START_GROUP,
   "end_group": CtxCode.CTX_END_GROUP,
+  "round_rectangle": CtxCode.CTX_ROUND_RECTANGLE,
   "fill_rule": CtxCode.CTX_FILL_RULE,
   "blend_mode": CtxCode.CTX_BLEND_MODE,
   "miter_limit": CtxCode.CTX_MITER_LIMIT,
@@ -378,7 +380,6 @@ ENUM_CODE = {
   "feather": CtxCode.CTX_FEATHER,
   "stroke_rect": CtxCode.CTX_STROKE_RECT,
   "fill_rect": CtxCode.CTX_FILL_RECT,
-  "round_rectangle": CtxCode.CTX_ROUND_RECTANGLE,
 }
 
 
@@ -747,9 +748,6 @@ CTX_LINEAR_GRADIENT_SCHEMA = cv.Schema({
    cv.Required("x1"): cv.float_,
    cv.Required("y1"): cv.float_,
 })
-
-
-CTX_LOGGER_SCHEMA = cv.templatable(cv.string)
 
 
 CTX_LOGO_SCHEMA = cv.Schema({
@@ -1388,13 +1386,6 @@ async def makeCtxLinearGradient(config,typeid):
    x1 = config["x1"]
    y1 = config["y1"]
    return [MockObj("it").linearGradient(x0,y0,x1,y1)]
-
-
-CtxLogger = ctx_graphics_ns.class_("CtxLogger")
-@register_ctx_draw_command("logger", CtxLogger, CTX_LOGGER_SCHEMA)
-async def makeCtxLogger(config,typeid):
-   format = await cg.templatable(config, [], cg.std_string)
-   return [MockObj("it").logger(format)]
 
 
 CtxLogo = ctx_graphics_ns.class_("CtxLogo")

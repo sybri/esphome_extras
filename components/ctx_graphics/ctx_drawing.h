@@ -200,7 +200,6 @@ class CtxDrawing {
    inline CtxDrawing &lineTo(float x, float y) { ctx_line_to(this->ctx_, x, y);  return *this;}
    inline CtxDrawing &lineWidth(float x) { ctx_line_width(this->ctx_, x);  return *this;}
    inline CtxDrawing &linearGradient(float x0, float y0, float x1, float y1) { ctx_linear_gradient(this->ctx_, x0, y0, x1, y1);  return *this;}
-   inline CtxDrawing &logger(const detail::TemplatableValue<std::string> & format) { ctx_logger(this->ctx_, format.value().c_str());  return *this;}
    inline CtxDrawing &logo(float x, float y, float dim) { ctx_logo(this->ctx_, x, y, dim);  return *this;}
    inline CtxDrawing &miterLimit(float limit) { ctx_miter_limit(this->ctx_, limit);  return *this;}
    inline CtxDrawing &moveTo(float x, float y) { ctx_move_to(this->ctx_, x, y);  return *this;}
