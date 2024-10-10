@@ -109,6 +109,14 @@ class Command(object):
                 val = "cv.int_"
             if type == "bool":
                 val = "cv.boolean"
+            if "TemplatableValue<float>" in type:
+                val = "cv.templatable(cv.float_)"
+            if "TemplatableValue<uint16_t>" in type:
+                val = "cv.templatable(cv.uint16_t)"
+            if "TemplatableValue<uint8_t>" in type:
+                val = "cv.templatable(cv.uint8_t)"
+            if "TemplatableValue<int>" in type:
+                val = "cv.templatable(cv.int_)"
             if "TemplatableValue<std::string>" in type:
                 val = "cv.templatable(cv.string)"
             if "Color" in type:
@@ -138,7 +146,16 @@ class Command(object):
             if "TemplatableValue<std::string>" in type:
                 return f"await cg.templatable({name}, [], cg.std_string)"   
             if "Color" in type:
-                return f"await cg.get_variable({name})"                
+                return f"await cg.get_variable({name})"   
+            if "TemplatableValue<int>" in type:
+                return f"await cg.templatable({name}, [], cg.int_)"      
+            if "TemplatableValue<float>" in type:
+                return f"await cg.templatable({name}, [], cg.float_)"            
+            if "TemplatableValue<uint8_t>" in type:
+                return f"await cg.templatable({name}, [], cg.uint8_t)"            
+            if "TemplatableValue<uint16_t>" in type:
+                return f"await cg.templatable({name}, [], cg.uint16_t)"            
+            
             return name
             
         lines = []
@@ -163,7 +180,7 @@ class Command(object):
 
 
     @property 
-    def cpp_params(self) -> list[tuple[str,str]]:
+    def cpp_params(self):
         params = ["this->ctx_"]
         for type, arg in self.cppargs:
             if "Color" in type:
@@ -190,6 +207,8 @@ class Command(object):
                             break
             elif "std::vector" in type:
                 params.extend([f"{arg}.data()", f"{arg}.size()"])
+            elif "TemplatableValue<" in type:
+                params.append(f"{arg}.value()")
             else:
                 params.append(arg)   
         return ", ".join(params)
@@ -253,6 +272,18 @@ class Command(object):
                         return (True, start)
             return (False, args) 
         
+        def template_numbers(args):
+            args = list(args)
+            for i in range(len(args)):
+                (type1, arg1) = args[i]
+                print(f"got '{type1}' for '{arg1}'")
+                if type1 == "float" or type1 == "uint8_t" or type1 == "uint16_t" or type1 == "int":
+                    args[i] = (f"const detail::TemplatableValue<{type1}> &", arg1)
+                    return (True, args)
+            return (False, args)
+
+
+        
         if len(self.args) == 0:
             return self.args
         simple_args = list(self.args)
@@ -265,6 +296,9 @@ class Command(object):
         fixed = True
         while fixed:
             fixed, simple_args = merge_lists(simple_args)
+        fixed = True
+        while fixed:
+            fixed, simple_args = template_numbers(simple_args)
         return simple_args
 
 class Enum(object):
@@ -377,10 +411,11 @@ args=[
 "-DCTX_THREAD=1",
 "-DCTX_THREADS=0",
 "-DCTX_TILED=0",
-"-DCTX_TINYVG=1",
+"-DCTX_CSS=1",
 "-DCTX_VT=0",
 "-DCTX_VT_STYLE_SIZE=32",
-   "-DCTX_IMPLEMENTATION=1",   
+"-DCTX_IMPLEMENTATION=1",   
+"-DCTX_1BIT_CLIP"
 ]
 
 index = clang.cindex.Index.create()
