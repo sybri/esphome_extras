@@ -27,15 +27,15 @@ int esphome::ctx_graphics::Upcaller::update_fb(Ctx *ctx, void *user_data) {
   return 0;
 }
 
-void esphome::ctx_graphics::Upcaller::log_message(void *user_data, const char* format, va_list args)
-{
-  auto graphics = static_cast<CtxGraphicsComponent *>(user_data);
-  std::string buffer;
-  size_t length = std::vsnprintf(nullptr, 0, format, args);
-  buffer.resize(length);
-  std::vsnprintf(&buffer[0], length + 1, format, args);
-  ESP_LOGD("CTX_INTERNAL", buffer.c_str());
-}
+void esphome::ctx_graphics::Upcaller::consume_events(Ctx *ctx, void *user_data) {}
+int esphome::ctx_graphics::Upcaller::renderer_init(Ctx *ctx, void *user_data) { return 0; }
+void esphome::ctx_graphics::Upcaller::renderer_idle(Ctx *ctx, void *user_data) {}
+void esphome::ctx_graphics::Upcaller::renderer_stop(Ctx *ctx, void *user_data) {}
+void esphome::ctx_graphics::Upcaller::set_fullscreen(Ctx *ctx, void *user_data, int fullscreen) {}
+int esphome::ctx_graphics::Upcaller::get_fullscreen(Ctx *ctx, void *user_data) { return 0; }
+void esphome::ctx_graphics::Upcaller::windowtitle(Ctx *ctx, void *user_data, const char *utf8) {}
+void esphome::ctx_graphics::Upcaller::set_clipboard(Ctx *ctx, void *user_data, const char *text) {}
+char *esphome::ctx_graphics::Upcaller::get_clipboard(Ctx *ctx, void *user_data) { return nullptr; }
 
 namespace esphome::ctx_graphics {
 CtxGraphicsComponent::CtxGraphicsComponent(/* args */) : PollingComponent() {}
@@ -48,14 +48,40 @@ void CtxGraphicsComponent::setup() {
   ESP_LOGCONFIG(TAG, "Scratch area %d bytes", scratch_.size());
   ESP_LOGCONFIG(TAG, "%d draw commands", commands_.size());
 
-  int flags = CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA;
+  cfg_.format = CTX_FORMAT_RGB565;
+  // or CTX_FORMAT_RGB565_BYTESWAPPED or CTX_FORMAT_GRAY1 or CTX_FORMAT_GRAY8
+  cfg_.buffer = scratch_.data();
+  cfg_.buffer_size = scratch_.size();
+  cfg_.flags = CTX_FLAG_HASH_CACHE | CTX_FLAG_KEEP_DATA;
   if (show_fps_) {
-    flags |= CTX_FLAG_SHOW_FPS;
+    cfg_.flags |= CTX_FLAG_SHOW_FPS;
   }
+  // TODO: other CtxFlags
+  cfg_.user_data = this;
+  cfg_.set_pixels = Upcaller::set_pixels;
+  cfg_.set_pixels_user_data = this;
+  cfg_.update_fb = Upcaller::update_fb;
+  cfg_.update_fb_user_data = this;
+  cfg_.consume_events = Upcaller::consume_events;
+  cfg_.consume_events_user_data = this;
+  cfg_.renderer_init = Upcaller::renderer_init;
+  cfg_.renderer_init_user_data = this;
+  cfg_.renderer_idle = Upcaller::renderer_idle;
+  cfg_.renderer_idle_user_data = this;
+  cfg_.renderer_stop = Upcaller::renderer_stop;
+  cfg_.renderer_stop_user_data = this;
+  cfg_.set_fullscreen = Upcaller::set_fullscreen;
+  cfg_.set_fullscreen_user_data = this;
+  cfg_.get_fullscreen = Upcaller::get_fullscreen;
+  cfg_.set_fullscreen_user_data = this;
+  cfg_.windowtitle = Upcaller::windowtitle;
+  cfg_.windowtitle_user_data = this;
+  cfg_.set_clipboard = Upcaller::set_clipboard;
+  cfg_.set_clipboard_user_data = this;
+  cfg_.get_clipboard = Upcaller::get_clipboard;
+  cfg_.get_clipboard_user_data = this;
 
-  ctx_ = ctx_new_cb(disp_->get_width(), disp_->get_height(), CTX_FORMAT_RGB565, Upcaller::set_pixels, this,
-                    Upcaller::update_fb, this, scratch_.size(), (void *) scratch_.data(), flags);
-  ctx_set_logger_cb(ctx_, this, Upcaller::log_message);
+  ctx_ = ctx_new_cb(disp_->get_width(), disp_->get_height(), &cfg_);
   ESP_LOGD(TAG, "New ctx_graphics...");
   for (auto *tx : textures_) {
     if (!tx->setup_texture(this)) {
@@ -74,7 +100,6 @@ void CtxGraphicsComponent::setup() {
 void CtxGraphicsComponent::update() {
   const uint32_t now = millis();
   ESP_LOGV(TAG, "Starting draw on display.");
-
 
   ctx_start_frame(ctx_);
   if (test_screen_) {
@@ -107,4 +132,4 @@ void CtxGraphicsComponent::report_times(uint32_t start) {
   }
   timings_.clear();
 }
-}
+}  // namespace esphome::ctx_graphics

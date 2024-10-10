@@ -64,7 +64,6 @@ from esphome.helpers import cpp_string_escape, snake_case
 from esphome.util import Registry, run_external_process
 from esphome.components.image import Image_
 from . import ctx_schema as ctx
-from . import svg_support as svg
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -75,7 +74,6 @@ MULTI_CONF = False
 
 CONF_DISPLAY = "display"
 CONF_MAX_SCANLINE_LENGTH = "max_scanline_length"
-CONF_SVG_FILE = "svg_file"
 CONF_RESOURCES = "resources"
 CONF_IMAGE = "image"
 CONF_TEST_SCREEN = "test_screen"
@@ -233,11 +231,6 @@ async def generate_texture_code(config, type_id):
     return var
 
 
-@ctx.register_ctx_draw_command(CONF_SVG_FILE, svg.SvgFile, svg.SVG_IMAGE_SCHEMA)
-async def makeSvgDrawing(config, typeid):
-    return await svg.generate_draw_commands(config, cg.MockObj("it"))
-
-
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
@@ -307,7 +300,7 @@ async def to_code(config):
     cg.add_define("CTX_ENABLE_GRAY4", 1)
     cg.add_define("CTX_ENABLE_RGB565_BYTESWAPPED", 1)
     cg.add_define("CTX_ENABLE_RGB565", 1)
-    cg.add_define("CTX_EVENTS", 0)  # dont use events from itk
+    #cg.add_define("CTX_EVENTS", 0)  # dont use events from itk
     cg.add_define("CTX_FORCE_INLINES", 0)
     cg.add_define("CTX_FORMATTER", 0)
     cg.add_define("CTX_FRAGMENT_SPECIALIZE", 1)
@@ -340,7 +333,7 @@ async def to_code(config):
     cg.add_define("CTX_THREAD", 1)
     cg.add_define("CTX_THREADS", 0)
     cg.add_define("CTX_TILED", 0)
-    cg.add_define("CTX_TINYVG", 1)
+    cg.add_define("CTX_CSS", 1)
     cg.add_define("CTX_VT_STYLE_SIZE", 32)
     cg.add_define("CTX_VT", 0)
     cg.add_define(

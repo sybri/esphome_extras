@@ -5,7 +5,7 @@ export PKG_CONFIG_PATH=${1}/installed/x64-linux/lib/pkgconfig
 pushd ${SCRATCH}/
 git clone "https://gitlab.com/geiseri/ctx.graphics.git"  || exit 1
 cd ${SCRATCH}/ctx.graphics
-./configure.sh --disable-all --enable-stb_image --enable-tinyvg --disable-events|| exit 1
+./configure.sh --disable-all --enable-stb_image --enable-css --disable-events || exit 1
 make ctx.h || exit 1
 make tools/ctx-fontdef
 popd

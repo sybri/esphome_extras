@@ -33,8 +33,16 @@ namespace ctx_graphics {
 
 struct Upcaller {
   static void set_pixels(Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf);
-  static int update_fb(Ctx *ctx, void *user_data);
-  static void log_message(void *user_data, const char *format,  va_list args);
+  static int update_fb(Ctx *ctx, void *user_data);        // runs after all subregion updates in renderer thread
+  static void consume_events(Ctx *ctx, void *user_data);  // runs in the main (not renderer thread)
+  static int renderer_init(Ctx *ctx, void *user_data);    // return non 0 on failure to init
+  static void renderer_idle(Ctx *ctx, void *user_data);
+  static void renderer_stop(Ctx *ctx, void *user_data);
+  static void set_fullscreen(Ctx *ctx, void *user_data, int fullscreen);
+  static int get_fullscreen(Ctx *ctx, void *user_data);
+  static void windowtitle(Ctx *ctx, void *user_data, const char *utf8);
+  static void set_clipboard(Ctx *ctx, void *user_data, const char *text);
+  static char *get_clipboard(Ctx *ctx, void *user_data);
 };
 
 namespace detail {
@@ -54,13 +62,13 @@ class CtxDrawing;
 class CtxGraphicsComponent : public PollingComponent {
  private:
   Ctx *ctx_ = nullptr;
+  CtxCbConfig cfg_{};
   display::Display *disp_ = nullptr;
   std::vector<uint8_t> scratch_;
   std::vector<std::function<void(CtxDrawing &)>> commands_;
   std::vector<FontResource *> fonts_;
   std::vector<TextureResource *> textures_;
   bool test_screen_ = false;
-  size_t scratch_size_ = 1024;
   std::vector<detail::timing> timings_;
   bool trace_times_ = false;
   bool show_fps_ = false;
