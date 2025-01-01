@@ -1,6 +1,7 @@
 import hashlib
 import importlib
 import io
+import os
 import itertools
 import logging
 import re
@@ -36,6 +37,7 @@ from esphome.components.font import (
     CONF_GLYPHS,
     CONF_ITALIC,
     DEFAULT_GLYPHS,
+    DOMAIN,
     GFONTS_SCHEMA,
     LOCAL_SCHEMA,
     TYPE_GFONTS,
@@ -47,6 +49,7 @@ from esphome.components.font import (
     validate_weight_name,
     validate_glyphs,
 )
+import esphome.components.font as Fonts
 from esphome.components.display import DisplayBuffer
 from esphome.core import CORE, ID, Lambda
 from esphome.cpp_generator import (
@@ -60,7 +63,7 @@ from esphome.cpp_generator import (
 )
 from esphome.cpp_helpers import extract_registry_entry_config
 from esphome.cpp_types import EntityBase
-from esphome.helpers import cpp_string_escape, snake_case
+from esphome.helpers import copy_file_if_changed, cpp_string_escape, snake_case
 from esphome.util import Registry, run_external_process
 from esphome.components.image import Image_
 from . import ctx_schema as ctx
@@ -82,7 +85,6 @@ CONF_TRACE_TIMES = "trace_times"
 CONF_SHOW_FPS = "show_fps"
 CONF_HASH_ROWS = "hash_rows"
 CONF_HASH_COLS = "hash_cols"
-CONF_DITHER = "enable_dither"
 CONF_BLENDING_AND_COMPOSITING = "enable_blending_and_compositing"
 CONF_PROTOCOL_U8_COLOR = "enable_u8_color"
 CONF_COMPOSITING_GROUPS = "enable_compositing_groups"
@@ -117,11 +119,18 @@ def _file_schema(value):
 
 
 def get_font_local_path(file):
+    path = file[CONF_PATH]
     ftype = file[CONF_TYPE]
+    local_path = external_files.compute_local_file_dir(
+        Fonts.DOMAIN,
+    ) / os.path.basename(path)
+
+    copy_file_if_changed(path, local_path)
+    _LOGGER.info(f"path {path} local {local_path}")
     if ftype == TYPE_LOCAL:
         return CORE.relative_config_path(file[CONF_PATH])
     elif ftype in (TYPE_WEB, TYPE_GFONTS):
-        return get_font_path(file, ftype)
+        return local_path
     else:
         raise cv.Invalid(f"Could not load font: unknown type: {ftype}")
 
@@ -131,20 +140,16 @@ def camel_to_snake(name):
     return re.sub("([a-z0-9])([A-Z])", r"\1_\2", name).lower()
 
 
-FILE_SCHEMA = cv.All(_file_schema)
-
-FONT_SCHEMA = cv.Schema(
-    {
-        cv.Required(CONF_ID): cv.declare_id(FontResource),
-        cv.Optional(CONF_WEIGHT, default="regular"): cv.Any(
-            cv.int_, validate_weight_name
-        ),
-        cv.Optional(CONF_ITALIC, default=False): cv.boolean,
-        cv.Optional(CONF_GLYPHS, default=DEFAULT_GLYPHS): validate_glyphs,
-        cv.Required(CONF_FILE): FILE_SCHEMA,
-    }
+FONT_SCHEMA = Fonts.FONT_SCHEMA.extend(
+    cv.Schema(
+        {
+            cv.Optional(CONF_WEIGHT, default="regular"): cv.Any(
+                cv.int_, validate_weight_name
+            ),
+            cv.Optional(CONF_ITALIC, default=False): cv.boolean,
+        }
+    )
 )
-
 TEXTURE_SCHEMA = cv.Schema(
     {
         cv.Required(CONF_ID): cv.declare_id(TextureResource),
@@ -249,7 +254,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_HASH_COLS): cv.int_range(min=1, max=10),
         cv.Optional(CONF_HASH_ROWS): cv.int_range(min=1, max=10),
         cv.Optional(CONF_RASTERIZER_AA): cv.one_of(3, 5, 15),
-        cv.Optional(CONF_DITHER): cv.boolean,
+        cv.Optional(ctx.CONF_DITHER): cv.boolean,
         cv.Optional(CONF_PROTOCOL_U8_COLOR): cv.boolean,
         cv.Optional(CONF_BLENDING_AND_COMPOSITING): cv.boolean,
         cv.Optional(CONF_COMPOSITING_GROUPS): cv.boolean,
@@ -269,10 +274,9 @@ async def to_code(config):
         elif default_value != None:
             cg.add_define(flag, default_value)
 
-    maybe_enable(CONF_DITHER, "CTX_DITHER", 1)
-    maybe_enable(CONF_PROTOCOL_U8_COLOR, "CTX_PROTOCOL_U8_COLOR", 1)
-    maybe_enable(CONF_BLENDING_AND_COMPOSITING, "CTX_BLENDING_AND_COMPOSITING", 0)
-    maybe_enable(CONF_COMPOSITING_GROUPS, "CTX_COMPOSITING_GROUPS", 0)
+    for conf_define_name, conf_define_value in ctx.CTX_DEFINES.items():
+        maybe_enable(conf_define_name, *conf_define_value)
+
     maybe_enable(
         CONF_ALWAYS_USE_NEAREST_FOR_SCALE1, "CTX_ALWAYS_USE_NEAREST_FOR_SCALE1", 1
     )
@@ -282,60 +286,44 @@ async def to_code(config):
     maybe_enable(CONF_HASH_COLS, "CTX_HASH_COLS", 5)
     maybe_enable(CONF_HASH_ROWS, "CTX_HASH_ROWS", 5)
 
+    cg.add_define("CTX_PTY", 0)
+
     if CORE.is_esp32 == True:
         cg.add_define("CTX_ESP", 1)
+        cg.add_define("CTX_THREADS", 1)
+        cg.add_define("CTX_COMPOSITE_O3", 1)
+        cg.add_define("CTX_RASTERIZER_O2", 1)
+        cg.add_define("CTX_GROUP_MAX", 1)
+        cg.add_define("CTX_MIN_JOURNAL_SIZE", 1024)
+        cg.add_define("CTX_MAX_JOURNAL_SIZE", 2048)
+        cg.add_define("CTX_MIN_EDGE_LIST_SIZE", 1024)
+        cg.add_define("CTX_RASTERIZER_MAX_CIRCLE_SEGMENTS", 64)
+        cg.add_define("CTX_PARSER_MAXLEN", 512)
+        cg.add_define("CTX_STRINGPOOL_SIZE", 256)
+        cg.add_define("CTX_THREAD", 1)
     else:
         cg.add_define("CTX_ESP", 0)
+
     if CORE.is_rp2040 == True:
         cg.add_define("CTX_PICO", 1)
+        cg.add_define("CTX_THREAD", 0)
+
+        cg.add_define("CTX_RASTERIZER_MAX_CIRCLE_SEGMENTS", 36)
+        cg.add_define("CTX_MIN_EDGE_LIST_SIZE", 800)
+        cg.add_define("CTX_MAX_EDGE_LIST_SIZE", 800)
+        cg.add_define("CTX_MIN_JOURNAL_SIZE", 6000)
+        cg.add_define("CTX_MAX_JOURNAL_SIZE", 6000)
+
+        cg.add_define("CTX_BITPACK_PACKER", 0)
+        cg.add_define("CTX_RENDERSTREAM_STATIC", 0)
+        cg.add_define("CTX_BLOATY_FAST_PATHS", 0)
+
+        cg.add_define("CTX_PARSER_MAXLEN", 3 * 1024)
+        cg.add_define("CTX_RAW_KB_EVENTS", 0)
+        cg.add_define("CTX_STRINGPOOL_SIZE", 512)
     else:
         cg.add_define("CTX_PICO", 0)
 
-    cg.add_define("CTX_32BIT_SEGMENTS", 0)
-    cg.add_define("CTX_AVOID_CLIPPED_SUBDIVISION", 0)
-    cg.add_define("CTX_BAREMETAL", 1)
-    cg.add_define("CTX_COMPOSITE_O2", 1)
-    cg.add_define("CTX_ENABLE_GRAY1", 1)
-    cg.add_define("CTX_ENABLE_GRAY2", 1)
-    cg.add_define("CTX_ENABLE_GRAY4", 1)
-    cg.add_define("CTX_ENABLE_RGB565_BYTESWAPPED", 1)
-    cg.add_define("CTX_ENABLE_RGB565", 1)
-    #cg.add_define("CTX_EVENTS", 0)  # dont use events from itk
-    cg.add_define("CTX_FORCE_INLINES", 0)
-    cg.add_define("CTX_FORMATTER", 0)
-    cg.add_define("CTX_FRAGMENT_SPECIALIZE", 1)
-    cg.add_define("CTX_GRADIENT_CACHE_ELEMENTS", 128)
-    cg.add_define("CTX_GSTATE_PROTECT", 1)
-    cg.add_define("CTX_LIMIT_FORMATS", 1)
-    cg.add_define("CTX_MAX_CBS", 8)
-    cg.add_define("CTX_MAX_DASHES", 32)
-    cg.add_define("CTX_MAX_DEVICES", 1)
-    cg.add_define("CTX_MAX_EDGES", 127)
-    cg.add_define("CTX_MAX_GRADIENT_STOPS", 10)
-    cg.add_define("CTX_MAX_JOURNAL_SIZE", 32768)
-    cg.add_define("CTX_MAX_KEYBINDINGS", 24)
-    cg.add_define("CTX_MAX_KEYDB", 16)
-    cg.add_define("CTX_MAX_LISTEN_FDS", 1)
-    cg.add_define("CTX_MAX_PENDING", 64)
-    cg.add_define("CTX_MAX_STATES", 16)
-    cg.add_define("CTX_MIN_EDGE_LIST_SIZE", 512)
-    cg.add_define("CTX_NATIVE_GRAYA8", 0)
-    cg.add_define("CTX_ONE_FONT_ENGINE", 0)
-    cg.add_define("CTX_FONT_ENGINE_CTX", 1)
-    cg.add_define("CTX_PARSER_FIXED_TEMP", 1)
-    cg.add_define("CTX_PARSER_MAXLEN", 512)
-    cg.add_define("CTX_PARSER", 1)
-    cg.add_define("CTX_PTY", 0)
-    cg.add_define("CTX_RASTERIZER_MAX_CIRCLE_SEGMENTS", 64)
-    cg.add_define("CTX_RASTERIZER", 1)
-    cg.add_define("CTX_STRINGPOOL_SIZE", 256)
-    cg.add_define("CTX_TERMINAL_EVENTS", 0)
-    cg.add_define("CTX_THREAD", 1)
-    cg.add_define("CTX_THREADS", 0)
-    cg.add_define("CTX_TILED", 0)
-    cg.add_define("CTX_CSS", 1)
-    cg.add_define("CTX_VT_STYLE_SIZE", 32)
-    cg.add_define("CTX_VT", 0)
     cg.add_define(
         "CTX_MAX_FONTS", resource_count(config[CONF_RESOURCES], FontResource) + 1
     )

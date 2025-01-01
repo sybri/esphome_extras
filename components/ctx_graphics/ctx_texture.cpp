@@ -34,7 +34,7 @@ bool TextureResource::setup_texture(CtxGraphicsComponent *ctx) {
   }
 
   ctx_define_texture(ctx->ctx(), this->id_, image_->get_width(), image_->get_height(),
-                     image_->get_width() * image::image_type_to_bpp(image_->get_type()), format,
+                     image_->get_width() * image_->get_bpp(), format,
                      (void *) image_->get_data_start(), nullptr);
 
   return true;

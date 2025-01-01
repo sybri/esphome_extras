@@ -115,9 +115,10 @@ enum _CtxPixelFormat
   CTX_FORMAT_CMYKA8, // 15 
   CTX_FORMAT_GRAY2,  // 16 // matching flags
   CTX_FORMAT_YUV420, // 17
+  CTX_FORMAT_BGR8,   // 
+  CTX_FORMAT_RGBA8_SEPARATE_ALPHA, //
   CTX_FORMAT_GRAY4 =32, // to match flags
   CTX_FORMAT_BGRA8Z,    // 
-  CTX_FORMAT_RGBA8_SEPARATE_ALPHA, //
 };
 typedef enum   _CtxPixelFormat CtxPixelFormat;
 
@@ -318,7 +319,7 @@ void  ctx_line_to         (Ctx *ctx, float x, float y);
  * Adds a quad curve segment to x, y to the current path.
  */
 void  ctx_curve_to        (Ctx *ctx,
-		           float cx0, float cy0,
+                           float cx0, float cy0,
                            float cx1, float cy1,
                            float x, float y);
 /**
@@ -332,7 +333,7 @@ void  ctx_curve_to        (Ctx *ctx,
  * Adds a quad curve segment to x, y to the current path.
  */
 void  ctx_quad_to         (Ctx  *ctx,
-		           float cx, float cy,
+                           float cx, float cy,
                            float x,  float y);
 /**
  * ctx_arc:
@@ -350,17 +351,17 @@ void  ctx_arc             (Ctx  *ctx,
  * @ctx: a context
  */
 void  ctx_arc_to          (Ctx *ctx,
-		           float x1, float y1,
+                           float x1, float y1,
                            float x2, float y2,
-			   float radius);
+                           float radius);
 /**
  * ctx_rel_arc_to:
  * @ctx: a context
  */
 void  ctx_rel_arc_to      (Ctx *ctx,
-		           float x1, float y1,
+                           float x1, float y1,
                            float x2, float y2,
-			   float radius);
+                           float radius);
 
 
 /**
@@ -587,7 +588,7 @@ void ctx_preserve         (Ctx *ctx);
 void ctx_stroke           (Ctx *ctx);
 
 
-/*** h4: stroking attributes */
+/*** h4: stroking options */
 /**
  * ctx_miter_limit:
  * @ctx: a context.
@@ -864,7 +865,7 @@ CtxBlend ctx_get_blend_mode (Ctx *ctx);
  */
 void
 ctx_set_pixel_u8 (Ctx *ctx, uint16_t x, uint16_t y,
-		  uint8_t r, uint8_t g, uint8_t b, uint8_t a);
+                  uint8_t r, uint8_t g, uint8_t b, uint8_t a);
 
 /**
  * ctx_global_alpha:
@@ -1185,19 +1186,29 @@ ctx_source_transform_matrix (Ctx *ctx, CtxMatrix *matrix);
 
 /*** h3: shadow */
 
-/* sets the color of the shadow-blur, use a < 1.0 for softer blur
+/**
+ * ctx_shadow_rgba:
+ * sets the color of the shadow-blur, use a < 1.0 for softer blur
  */
 void ctx_shadow_rgba      (Ctx *ctx, float r, float g, float b, float a);
 
-/* set the shadow_blur radius, which in HTML5 canvas is double the standard
+/**
+ * ctx_shadow_blur:
+ * set the shadow_blur radius, which in HTML5 canvas is double the standard
  * deviation of an expected gaussian blur.
  */
 void ctx_shadow_blur      (Ctx *ctx, float stddev_x_2);
 
 /**
+ * ctx_shadow_offset_x:
  * specify offset of generated shadow blur
  */
 void ctx_shadow_offset_x  (Ctx *ctx, float x);
+
+/**
+ * ctx_shadow_offset_y:
+ * specify offset of generated shadow blur
+ */
 void ctx_shadow_offset_y  (Ctx *ctx, float y);
 
 
@@ -1237,12 +1248,23 @@ void
 ctx_clip_extents (Ctx *ctx, float *x0, float *y0,
                             float *x1, float *y1);
 
-
+/**
+ * ctx_get_image_data:
+ *
+ * Get a copy of pixel values - depending on backend might cause rendering
+ * temporary rendering or providing the data directly from an immediate buffer.
+ *
+ */
 void
 ctx_get_image_data (Ctx *ctx, int sx, int sy, int sw, int sh,
                     CtxPixelFormat format, int dst_stride,
                     uint8_t *dst_data);
 
+/**
+ * ctx_put_image_data:
+ *
+ * draws a texture at the given coordinates.
+ */
 void
 ctx_put_image_data (Ctx *ctx, int w, int h, int stride, int format,
                     uint8_t *data,
@@ -1251,7 +1273,10 @@ ctx_put_image_data (Ctx *ctx, int w, int h, int stride, int format,
                     int dirtyWidth, int dirtyHeight);
 
 
-/* loads an image file from disk into texture, returning pixel width, height
+/**
+ * ctx_texture_load:
+ *
+ * loads an image file from disk into texture, returning pixel width, height
  * and eid, the eid is based on the path; not the contents - avoiding doing
  * sha1 checksum of contents. The width and height of the image is returned
  * along with the used eid, width height or eid can be NULL if we
@@ -1263,31 +1288,69 @@ void ctx_texture_load (Ctx        *ctx,
                        int        *height,
                        char       *eid);
 
-/* sets the paint source to be a texture by eid
+/**
+ * ctx_texture:
+ *
+ * sets the paint source to be a texture by eid
  */
 void ctx_texture              (Ctx *ctx, const char *eid, float x, float y);
 
+/**
+ * ctx_draw_texture:
+ *
+ * draw a texture at given coordinates with specified with/height.
+ */
 void ctx_draw_texture         (Ctx *ctx, const char *eid, float x, float y, float w, float h);
 
 void ctx_draw_texture_clipped (Ctx *ctx, const char *eid, float x, float y, float w, float h, float sx, float sy, float swidth, float sheight);
 
+/**
+ * ctx_draw_image:
+ *
+ * Load an possibly cache an image from a png/svg/jpg sufficed file, at x, y with width and height
+ */
 void ctx_draw_image           (Ctx *ctx, const char *path, float x, float y, float w, float h);
 
 void ctx_draw_image_clipped   (Ctx *ctx, const char *path, float x, float y, float w, float h, float sx, float sy, float swidth, float sheight);
 
-/* used by the render threads of fb and sdl backends.
+/**
+ * ctx_set_texture_source:
+ *
+ * used by the render threads of fb and sdl backends.
  */
 void ctx_set_texture_source (Ctx *ctx, Ctx *texture_source);
-/* used when sharing cache state of eids between clients
+
+/**
+ * ctx_set_texture_cache:
+ *
+ * used when sharing cache state of eids between clients
  */
 void ctx_set_texture_cache (Ctx *ctx, Ctx *texture_cache);
 
+
+/**
+ * ctx_pixel_format_bits_per_pixel:
+ *
+ * Returns bits per pixel for a pixel format.
+ */
 int ctx_pixel_format_bits_per_pixel (CtxPixelFormat format); // bits per pixel
+/**
+ * ctx_pixel_format_get_stride:
+ *
+ * Computes the stride of a scanline in bytes, rounding up to the neatest byte for 1/2/4bits
+ */
 int ctx_pixel_format_get_stride     (CtxPixelFormat format, int width);
-int ctx_pixel_format_components     (CtxPixelFormat format);
 
-
+/**
+ * ctx_hasher_new:
+ *
+ * Create a new hashing context, for use with replays from another master context.
+ */
 Ctx *ctx_hasher_new          (int width, int height, int cols, int rows, CtxDrawlist *drawlist);
+
+/**
+ * ctx_hasher_get_hash:
+ */
 uint32_t ctx_hasher_get_hash (Ctx *ctx, int col, int row);
 
 
@@ -1295,12 +1358,33 @@ uint32_t ctx_hasher_get_hash (Ctx *ctx, int col, int row);
 /*  In progress for implementing rubber spacing or space bands, in one pass layouting.
  */
 void ctx_deferred_scale       (Ctx *ctx, const char *name, float x, float y);
+
+/**
+ * ctx_deferred_translate:
+ */
 void ctx_deferred_translate   (Ctx *ctx, const char *name, float x, float y);
+/**
+ * ctx_deferred_move_to:
+ */
 void ctx_deferred_move_to     (Ctx *ctx, const char *name, float x, float y);
+/**
+ * ctx_deferred_rel_line_to:
+ */
 void ctx_deferred_rel_line_to (Ctx *ctx, const char *name, float x, float y);
+/**
+ * ctx_deferred_rel_move_to:
+ */
 void ctx_deferred_rel_move_to (Ctx *ctx, const char *name, float x, float y);
+/**
+ * ctx_deferred_rectangle:
+ */
 void ctx_deferred_rectangle   (Ctx *ctx, const char *name, float x, float y,
                                                            float width, float height);
+
+/**
+ * ctx_resolve:
+ *
+ */
 void ctx_resolve              (Ctx *ctx, const char *name,
                                void (*set_dim) (Ctx *ctx,
                                                 void *userdata,
@@ -1326,26 +1410,38 @@ typedef enum CtxFlags {
   CTX_FLAG_GRAY2         = 1 << 4, // 4 level grayscale, implies lowfi
   CTX_FLAG_GRAY4         = 1 << 5, // 16 level grayscale, implies lowfi
   CTX_FLAG_DAMAGE_CONTROL = 1 << 6,
-  CTX_FLAG_SHOW_FPS      = 1 << 7, // possibly show fps in titlebar or printed to a log
+  CTX_FLAG_SHOW_FPS      = 1 << 7, // possibly show fps in titlebar or shown in overlay
   CTX_FLAG_KEEP_DATA     = 1 << 8, // keep existing fb-data instead of doing an initial clear
   CTX_FLAG_INTRA_UPDATE  = 1 << 9,
   CTX_FLAG_STAY_LOW      = 1 << 10,  // stay with the color fidelity drop in lowfi
-  CTX_FLAG_RENDER_THREAD = 1 << 11,  // 
-				     
+  CTX_FLAG_RENDER_THREAD = 1 << 11,  // do rendering in separate thread
+                                     
   CTX_FLAG_POINTER       = 1 << 12,  //  draw software cursor
+
   CTX_FLAG_HANDLE_ESCAPES = 1 << 13, // applies to parser config
   CTX_FLAG_FORWARD_EVENTS = 1 << 14, // applies to parser config
+
   CTX_FLAG_SYNC           = 1 << 15, // applies to ctx-backend
+  CTX_FLAG_FULL_FB        = 1 << 16, // only valid with a fb pointer passed in,
+                                     // swap/render the whole frame when drawlist
+                                     // is full, this is slower than hash cache
+                                     // unless geometry is simpler, can not be
+                                     // combined with CTX_FLAG_HASH_CACHE
 } CtxFlags;
 
 typedef struct CtxCbConfig {
    CtxPixelFormat format;
    int            buffer_size;
-   void          *buffer;
+   void          *buffer;    // scratch buffer should be in sram if possible
    int            flags;
 
+   int            chunk_size; // number of entries in drawlist before flush,
+                              // full flush on end-frame
+
+   void          *fb;        // if provided is a backing-fb for rendering
+                             // buffer comes on top as a scratch area;
    void          *user_data; // provided to the callback functions
-			     //
+                             //
    void (*set_pixels)     (Ctx *ctx, void *user_data, 
                            int x, int y, int w, int h, void *buf);
    void  *set_pixels_user_data;
@@ -1379,10 +1475,17 @@ typedef struct CtxCbConfig {
    char *(*get_clipboard) (Ctx *ctx, void *user_data);
    void *get_clipboard_user_data;
 
+   void *padding[10];
 } CtxCbConfig;
 
+/**
+ * ctx_new_cb:
+ */
 Ctx *ctx_new_cb (int width, int height, CtxCbConfig *config);
 
+/**
+ * ctx_new_cb_old:
+ */
 Ctx *ctx_new_cb_old (int width, int height, CtxPixelFormat format,
                  void (*set_pixels) (Ctx *ctx, void *user_data, 
                                      int x, int y, int w, int h, void *buf),
@@ -1393,11 +1496,19 @@ Ctx *ctx_new_cb_old (int width, int height, CtxPixelFormat format,
                  void *scratch_fb,
                  int   flags);
 
+/**
+ * ctx_cb_set_flags:
+ */
 void ctx_cb_set_flags (Ctx *ctx, int flags);
+/**
+ * ctx_cb_get_flags:
+ */
 int  ctx_cb_get_flags (Ctx *ctx);
 
+/**
+ * ctx_cb_set_memory_budget:
+ */
 void ctx_cb_set_memory_budget (Ctx *ctx, int memory_budget);
-void ctx_cb_extent            (Ctx *ctx, float *x0, float *y0, float *x1, float *y1);
 
 /***h3: serialization/formatting API */
 
@@ -1625,7 +1736,7 @@ int   ctx_load_font_ttf_file (const char *name, const char *path);
 
 float ctx_glyph_width   (Ctx *ctx, int unichar);
 
-/**
+/*
  * low level glyph drawing calls, unless you are integrating harfbuzz
  * you probably want to use ctx_text instead.
  */
@@ -1639,17 +1750,22 @@ _CtxGlyph
 };
 
 /**
+ * ctx_glyph_allocate:
  */
 CtxGlyph *ctx_glyph_allocate     (int n_glyphs);
 
 /**
+ * ctx_glyph_free:
  */
 void      ctx_glyph_free         (CtxGlyph   *glyphs);
 
 /**
+ * ctx_glyph_id:
  */
 int       ctx_glyph_id           (Ctx *ctx, uint32_t glyphid, int stroke);
 
+
+/* XXX : investigate why there is differences here */
 int       ctx_glyph_unichar      (Ctx *ctx, uint32_t unichar, int stroke);
 
 int       ctx_glyph              (Ctx *ctx, uint32_t unichar, int stroke);
@@ -2436,7 +2552,7 @@ void ctx_parse            (Ctx *ctx, const char *string);
  */
 void
 ctx_parse_animation (Ctx *ctx, const char *string,
-		     float *elapsed_time, 
+                     float *elapsed_time, 
                      int   *scene_no);
 
 
@@ -2760,7 +2876,7 @@ typedef enum
   CTX_TRANSLATE        = 'Y', // x y  
 
   CTX_CLOSE_PATH2      = 'Z', //
-			      
+                              
   CTX_START_FRAME      = ':', // 
   CTX_KERNING_PAIR     = '[', // glA glB kerning, glA and glB in u16 kerning in s32
   CTX_COLOR_SPACE      = ']', // IccSlot  data  data_len,
@@ -2773,7 +2889,7 @@ typedef enum
   CTX_CLIP             = 'b',
   CTX_REL_CURVE_TO     = 'c', // cx1 cy1 cx2 cy2 x y
   CTX_LINE_DASH        = 'd', // dashlen0 [dashlen1 ...]
-		     //  'e'  -- scientific notation for SVG numbers
+                     //  'e'  -- scientific notation for SVG numbers
   CTX_LINEAR_GRADIENT  = 'f', // x1 y1 x2 y2
   CTX_SAVE             = 'g',
   CTX_REL_HOR_LINE_TO  = 'h', // x
@@ -2843,7 +2959,7 @@ typedef enum
                               
   CTX_STROKE_POS       = 150, // kp
   CTX_FEATHER          = 151, // kp
-			     
+                             
 #define CTX_LAST_COMMAND  CTX_FEATHER
 
   CTX_STROKE_RECT      = 200, // strokeRect - only exist in long form
@@ -2986,7 +3102,7 @@ struct
 
     struct  // NYI - should be able to do old-style numerals, regular ligs, discretionary ligs
     {       //       the shaper shall look after current glyph, for matching utf8 and flags
-	    //       matching of 0 length utf8 maps to stylistic replacement.
+            //       matching of 0 length utf8 maps to stylistic replacement.
       uint8_t  code;
       uint32_t glyph;
       uint32_t replacement;
@@ -3503,6 +3619,11 @@ int       ctx_get_render_threads   (Ctx *ctx);
 #endif
 #endif
 
+#if CTX_SDL
+#undef CTX_THREADS
+#define CTX_THREADS 1
+#endif
+
 // fb and kms support has to be opted in to .. perhaps we could use
 // defined from their includes as well? TODO
 #ifndef CTX_FB
@@ -3861,6 +3982,7 @@ int       ctx_get_render_threads   (Ctx *ctx);
 #define CTX_ENABLE_RGB8                 1
 #define CTX_ENABLE_RGBA8                1
 #define CTX_ENABLE_BGRA8                1
+#define CTX_ENABLE_BGR8                 1
 #define CTX_ENABLE_RGB332               1
 #define CTX_ENABLE_RGB565               1
 #define CTX_ENABLE_RGB565_BYTESWAPPED   1
@@ -3890,7 +4012,7 @@ int       ctx_get_render_threads   (Ctx *ctx);
 
 #ifndef CTX_RESOLVED_FONTS
 #define CTX_RESOLVED_FONTS 8   // how many font-strings to cache the resolution for in a static
-			       // hash-table
+                               // hash-table
 #endif
 
 /* by including ctx-font-regular.h, or ctx-font-mono.h the
@@ -4173,12 +4295,19 @@ int       ctx_get_render_threads   (Ctx *ctx);
 #define CTX_CURL 0
 #endif
 
+#if ESP_PLATFORM
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#endif
+
 #if CTX_THREADS
 #if ESP_PLATFORM
 #include <pthread.h>
+
+#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5, 2, 0)
 #include <esp_pthread.h>
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#endif
+
 #else
 #include <pthread.h>
 #endif
@@ -4451,9 +4580,19 @@ int       ctx_get_render_threads   (Ctx *ctx);
 #define CTX_FIX_SCALE 1024
 #define CTX_FIX_SHIFT 10
 
+#ifndef CTX_WIFI_NAME
+#define CTX_WIFI_NAME     "test"
+#endif
+#ifndef CTX_WIFI_PASSWORD
+#define CTX_WIFI_PASSWORD "testtesttest"
+#endif
 
 #ifndef assert
 #define assert(a)
+#endif
+
+#ifndef CTX_NET
+#define CTX_NET 0
 #endif
 #ifndef _DEFAULT_SOURCE
 #define _DEFAULT_SOURCE
@@ -7251,11 +7390,11 @@ int ctx_a85len (const char *src, int count);
 //static CTX_INLINE int   ctx_maxi (const int a, const int b)     { if (a > b) return a; return b; }
 static CTX_INLINE int   ctx_mini (const int a, const int b)     {
 return (a<b)*a+(a>=b)*b;
-	//if (a < b) return a; return b; 
+        //if (a < b) return a; return b; 
 }
 static CTX_INLINE int   ctx_maxi (const int a, const int b)     {
 return (a>b)*a+(a<=b)*b;
-	//if (a > b) return a; return b; 
+        //if (a > b) return a; return b; 
 }
 static CTX_INLINE float ctx_minf (const float a, const float b) { if (a < b) return a; return b; }
 static CTX_INLINE float ctx_maxf (const float a, const float b) { if (a > b) return a; return b; }
@@ -12928,10 +13067,10 @@ struct _CtxRasterizer
 
   uint16_t   color_native;  //
 
-			   //
+                           //
   int edges[CTX_MAX_EDGES]; // integer position in edge array
   CtxDrawlist edge_list;
-			   
+                           
   unsigned int  preserve;
   unsigned int  in_text;
 
@@ -13032,10 +13171,10 @@ enum {
 void _ctx_mouse (Ctx *term, int mode);
 void nc_at_exit (void);
 
-int ctx_terminal_width  (void);
-int ctx_terminal_height (void);
-int ctx_terminal_cols   (void);
-int ctx_terminal_rows   (void);
+int ctx_terminal_width  (int in_fd, int out_fd);
+int ctx_terminal_height (int in_fd, int out_fd);
+int ctx_terminal_cols   (int in_fd, int out_fd);
+int ctx_terminal_rows   (int in_fd, int out_fd);
 extern int ctx_frame_ack;
 
 
@@ -13350,8 +13489,8 @@ void ctx_sha1_free (CtxSHA1 *sha1);
 int ctx_sha1_process(CtxSHA1 *sha1, const unsigned char * msg, unsigned long len);
 int ctx_sha1_done(CtxSHA1 * sha1, unsigned char *out);
 
-void _ctx_texture_lock (void);
-void _ctx_texture_unlock (void);
+static void _ctx_texture_lock (void);
+static void _ctx_texture_unlock (void);
 uint8_t *ctx_define_texture_pixel_data (const CtxEntry *entry);
 uint32_t ctx_define_texture_pixel_data_length (const CtxEntry *entry);
 void ctx_buffer_pixels_free (void *pixels, void *userdata);
@@ -13403,6 +13542,7 @@ typedef struct CtxCbBackend
   CtxBackend     backend;
 
   Ctx           *drawlist_copy;
+  Ctx           *rctx; // only used by FULL_FB
   int            rendering;
   int            re_render;
   int            frame_no;
@@ -13414,7 +13554,7 @@ typedef struct CtxCbBackend
   int            min_row; // hasher cols and rows
   int            max_col; // hasher cols and rows
   int            max_row; // hasher cols and rows
-  uint16_t      *fb;
+  uint16_t      *scratch;
   int            allocated_fb;
   Ctx           *ctx;
 
@@ -13432,7 +13572,7 @@ typedef struct CtxCbBackend
 
   CtxHasher     rasterizer;
   uint8_t res[CTX_HASH_ROWS * CTX_HASH_COLS]; // when non-0 we have non-full res rendered
-					   
+                                           
   mtx_t mtx;
 } CtxCbBackend;
 
@@ -13554,12 +13694,22 @@ int         ctx_get_int        (Ctx *ctx, uint32_t hash);
 int         ctx_get_is_set     (Ctx *ctx, uint32_t hash);
 Ctx        *ctx_new_for_buffer (CtxBuffer *buffer);
 
+/**
+ * ctx_pixel_format_components:
+ *
+ * Returns the number of components for a given pixel format.
+ */
+int ctx_pixel_format_components     (CtxPixelFormat format);
+
 
 
 
 void ctx_init (int *argc, char ***argv); // is a no-op but could launch
                                          // terminal
 
+void ctx_svg_arc_to (Ctx *ctx, float rx, float ry, 
+                     float rotation,  int large, int sweep,
+                     float x1, float y1);
 
 /**
  * ctx_clear_bindings:
@@ -13568,8 +13718,16 @@ void ctx_init (int *argc, char ***argv); // is a no-op but could launch
  * Clears registered key-bindings.
  */
 void  ctx_clear_bindings     (Ctx *ctx);
+Ctx *ctx_new_net (int width, int height, int flags, const char *hostip, int port);
+Ctx *ctx_new_fds (int width, int height, int in_fd, int out_fd, int flags);
 
 #endif
+
+void
+ctx_path_extents_path (Ctx *ctx, float *ex1, float *ey1, float *ex2, float *ey2, CtxDrawlist *path);
+int ctx_in_fill_path (Ctx *ctx, float x, float y, CtxDrawlist *path);
+
+void ctx_wait_frame (Ctx *ctx, VT *vt);
 
 #if CTX_EVENTS
 #include <sys/select.h>
@@ -14034,7 +14192,8 @@ _ctx_fragment_gradient_1d_RGBA8 (CtxRasterizer *rasterizer, float x, float y, ui
 {
   float v = x;
   uint8_t global_alpha_u8 = rasterizer->state->gstate.global_alpha_u8;
-  CtxGradient *g = &rasterizer->state->gradient;
+  CtxState *state = rasterizer->state;
+  CtxGradient *g = &state->gradient;
   v *= (v>0);
   if (v > 1) { v = 1; }
 
@@ -14069,8 +14228,8 @@ _ctx_fragment_gradient_1d_RGBA8 (CtxRasterizer *rasterizer, float x, float y, ui
     {
       uint8_t stop_rgba[4];
       uint8_t next_rgba[4];
-      ctx_color_get_rgba8 (rasterizer->state, & (stop->color), stop_rgba);
-      ctx_color_get_rgba8 (rasterizer->state, & (next_stop->color), next_rgba);
+      ctx_color_get_rgba8 (state, & (stop->color), stop_rgba);
+      ctx_color_get_rgba8 (state, & (next_stop->color), next_rgba);
       int dx = (int)((v - stop->pos) * 255 / (next_stop->pos - stop->pos));
       ((uint32_t*)rgba)[0] = ctx_lerp_RGBA8 (((uint32_t*)stop_rgba)[0],
                                              ((uint32_t*)next_rgba)[0], dx);
@@ -14088,7 +14247,7 @@ _ctx_fragment_gradient_1d_RGBA8 (CtxRasterizer *rasterizer, float x, float y, ui
     {
       color = & (g->stops[g->n_stops-1].color);
     }
-  ctx_color_get_rgba8 (rasterizer->state, color, rgba);
+  ctx_color_get_rgba8 (state, color, rgba);
   if (rasterizer->swap_red_green)
   {
     uint8_t tmp = rgba[0];
@@ -14173,7 +14332,8 @@ CTX_INLINE static void
 ctx_fragment_gradient_1d_GRAYA8 (CtxRasterizer *rasterizer, float x, float y, uint8_t *rgba)
 {
   float v = x;
-  CtxGradient *g = &rasterizer->state->gradient;
+  CtxState *state = rasterizer->state;
+  CtxGradient *g = &state->gradient;
   if (v < 0) { v = 0; }
   if (v > 1) { v = 1; }
   if (g->n_stops == 0)
@@ -14207,8 +14367,8 @@ ctx_fragment_gradient_1d_GRAYA8 (CtxRasterizer *rasterizer, float x, float y, ui
     {
       uint8_t stop_rgba[4];
       uint8_t next_rgba[4];
-      ctx_color_get_graya_u8 (rasterizer->state, & (stop->color), stop_rgba);
-      ctx_color_get_graya_u8 (rasterizer->state, & (next_stop->color), next_rgba);
+      ctx_color_get_graya_u8 (state, & (stop->color), stop_rgba);
+      ctx_color_get_graya_u8 (state, & (next_stop->color), next_rgba);
       int dx = (int)((v - stop->pos) * 255 / (next_stop->pos - stop->pos));
       for (int c = 0; c < 2; c++)
         { rgba[c] = ctx_lerp_u8 (stop_rgba[c], next_rgba[c], dx); }
@@ -14218,14 +14378,15 @@ ctx_fragment_gradient_1d_GRAYA8 (CtxRasterizer *rasterizer, float x, float y, ui
     {
       color = & (g->stops[g->n_stops-1].color);
     }
-  ctx_color_get_graya_u8 (rasterizer->state, color, rgba);
+  ctx_color_get_graya_u8 (state, color, rgba);
 }
 
 CTX_INLINE static void
 ctx_fragment_gradient_1d_RGBAF (CtxRasterizer *rasterizer, float v, float y, float *rgba)
 {
   float global_alpha = rasterizer->state->gstate.global_alpha_f;
-  CtxGradient *g = &rasterizer->state->gradient;
+  CtxState *state = rasterizer->state;
+  CtxGradient *g = &state->gradient;
   v *= (v>0);
   if (v > 1) { v = 1; }
   if (g->n_stops == 0)
@@ -14259,8 +14420,8 @@ ctx_fragment_gradient_1d_RGBAF (CtxRasterizer *rasterizer, float v, float y, flo
     {
       float stop_rgba[4];
       float next_rgba[4];
-      ctx_color_get_rgba (rasterizer->state, & (stop->color), stop_rgba);
-      ctx_color_get_rgba (rasterizer->state, & (next_stop->color), next_rgba);
+      ctx_color_get_rgba (state, & (stop->color), stop_rgba);
+      ctx_color_get_rgba (state, & (next_stop->color), next_rgba);
       float dx = (v - stop->pos) / (next_stop->pos - stop->pos);
       for (int c = 0; c < 4; c++)
         { rgba[c] = ctx_lerpf (stop_rgba[c], next_rgba[c], dx); }
@@ -14274,7 +14435,7 @@ ctx_fragment_gradient_1d_RGBAF (CtxRasterizer *rasterizer, float v, float y, flo
     {
       color = & (g->stops[g->n_stops-1].color);
     }
-  ctx_color_get_rgba (rasterizer->state, color, rgba);
+  ctx_color_get_rgba (state, color, rgba);
   rgba[3] *= global_alpha;
   for (int c = 0; c < 3; c++)
     rgba[c] *= rgba[3];
@@ -14338,7 +14499,7 @@ ctx_fragment_image_RGBA8 (CtxRasterizer *rasterizer, float x, float y, float z, 
                                    ctx_lerp_u8 (src10[0], src11[0], dxb), dyb);
             rgba[3] = global_alpha_u8;
             break;
-	  case 2: // TODO : could be RGB565
+          case 2: // TODO : could be RGB565
             rgba[0] = rgba[1] = rgba[2] = ctx_lerp_u8 (ctx_lerp_u8 (src00[0], src01[0], dxb),
                                    ctx_lerp_u8 (src10[0], src11[0], dxb), dyb);
             rgba[3] = ctx_lerp_u8 (ctx_lerp_u8 (src00[1], src01[1], dxb),
@@ -14802,7 +14963,7 @@ ctx_fragment_image_rgb8_RGBA8 (CtxRasterizer *rasterizer,
 #endif
   int image_smoothing = rasterizer->state->gstate.image_smoothing;
   if (buffer->width == 1 || buffer->height == 1)
-	image_smoothing = 0;
+        image_smoothing = 0;
   if (rasterizer->swap_red_green)
   {
     if (image_smoothing)
@@ -15828,18 +15989,19 @@ ctx_fragment_image_rgba8_RGBA8_bi_affine_with_alpha (CtxRasterizer *rasterizer,
                                           void *out, int scount,
                                           float dx, float dy, float dz)
 {
-  uint8_t global_alpha_u8 = rasterizer->state->gstate.global_alpha_u8;
+  CtxState *state = rasterizer->state;
+  uint8_t global_alpha_u8 = state->gstate.global_alpha_u8;
         x-=0.5f;
         y-=0.5f;
   uint32_t count = scount;
   uint8_t *rgba = (uint8_t *) out;
-  CtxSource *g = &rasterizer->state->gstate.source_fill;
+  CtxSource *g = &state->gstate.source_fill;
 #if CTX_ENABLE_CM
   CtxBuffer *buffer = g->texture.buffer->color_managed?g->texture.buffer->color_managed:g->texture.buffer;
 #else
   CtxBuffer *buffer = g->texture.buffer;
 #endif
-  CtxExtend extend = rasterizer->state->gstate.extend;
+  CtxExtend extend = state->gstate.extend;
   const int bwidth = buffer->width;
   const int bheight = buffer->height;
   unsigned int i = 0;
@@ -16388,10 +16550,10 @@ ctx_fragment_image_yuv420_RGBA8_nearest (CtxRasterizer *rasterizer,
       uint32_t uv = (v / 2) * bwidth_div_2;
 
       if ((v < 0) | (v >= bheight) | 
-	  (u < 0) | (u >= bwidth) |
+          (u < 0) | (u >= bwidth) |
           (((iy + ideltay * count)>>16) < 0) | (((iy + ideltay *count)>>16) >= bheight) | 
           (((ix + ideltax * count)>>16) < 0) | (((ix + ideltax *count)>>16) >= bwidth))
-	return;
+        return;
 
       if ((v >= 0) & (v < bheight))
       {
@@ -16430,10 +16592,10 @@ ctx_fragment_image_yuv420_RGBA8_nearest (CtxRasterizer *rasterizer,
       int v = iy >> 16;
 
       if ((v < 0) | (v >= bheight) | 
-	  (u < 0) | (u >= bwidth) |
+          (u < 0) | (u >= bwidth) |
           (((iy + ideltay * count)>>16) < 0) | (((iy + ideltay *count)>>16) >= bheight) | 
           (((ix + ideltax * count)>>16) < 0) | (((ix + ideltax *count)>>16) >= bwidth))
-	return;
+        return;
 
 #if CTX_DITHER
        if (bits < 24)
@@ -16515,7 +16677,7 @@ ctx_fragment_image_rgba8_RGBA8 (CtxRasterizer *rasterizer,
 #endif
   int image_smoothing = rasterizer->state->gstate.image_smoothing;
   if (buffer->width == 1 || buffer->height == 1)
-	image_smoothing = 0;
+        image_smoothing = 0;
   if (image_smoothing)
   {
     float factor = ctx_matrix_get_scale (&rasterizer->state->gstate.transform);
@@ -17040,7 +17202,7 @@ static int ctx_sane_transform(CtxMatrix *transform)
   if ((int)(ctx_fabsf (transform->m[0][0]) < 0.0001f) |
       (int)(ctx_fabsf (transform->m[1][1]) < 0.0001f) |
       (int)(ctx_fabsf (transform->m[2][2]) < 0.0001f))
-	  return 0;
+          return 0;
   return 1;
   //return (ctx_fabsf(ctx_matrix_determinant (&gstate->transform)) >= 0.0001f);
 }
@@ -17064,12 +17226,12 @@ static CtxFragment ctx_rasterizer_get_fragment_RGBA8 (CtxRasterizer *rasterizer)
           return ctx_fragment_none_RGBA8;
 
 #if CTX_FRAGMENT_SPECIALIZE
-	 int image_smoothing = gstate->image_smoothing;
-	 if (buffer->width == 1 || buffer->height == 1)
-	   image_smoothing = 0;
+         int image_smoothing = gstate->image_smoothing;
+         if (buffer->width == 1 || buffer->height == 1)
+           image_smoothing = 0;
 #endif
   
-	if (!ctx_sane_transform(&gstate->source_fill.transform))
+        if (!ctx_sane_transform(&gstate->source_fill.transform))
           return ctx_fragment_none_RGBA8;
 
 
@@ -17407,7 +17569,7 @@ ctx_porter_duff_factors(mode, foo, bar)\
 
 static inline void
 ctx_u8_source_over_normal_color (int components,
-		                 unsigned int count,
+                                 unsigned int count,
                                  uint8_t * __restrict__ dst,
                                  uint8_t * __restrict__ src,
                                  uint8_t * __restrict__ coverage,
@@ -19706,20 +19868,97 @@ ctx_composite_CMYK8 (CTX_COMPOSITE_ARGUMENTS)
 }
 #endif
 
+
+#if CTX_ENABLE_BGR8
+
+inline static void
+ctx_BGR8_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *rgba, int count)
+{
+  const uint8_t *pixel = (const uint8_t *) buf;
+  uint32_t *dst = (uint32_t*)rgba;
+  while (count--)
+    {
+      *dst = pixel[1] +  (pixel[0] << 8) + (pixel[2] << 16) + (((unsigned)0xff) << 24);
+      pixel+=3;
+      dst++;
+    }
+}
+
+inline static void
+ctx_RGBA8_to_BGR8 (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void *buf, int count)
+{
+  uint8_t *pixel = (uint8_t *) buf;
+  const uint32_t *src = (const uint32_t*)rgba;
+  while (count--)
+    {
+      uint32_t s = *src;
+      uint8_t r = s & 0xff;
+      uint8_t g = (s>>8) & 0xff;
+      uint8_t b = (s>>16) & 0xff;
+      pixel[0] = g;
+      pixel[1] = r;
+      pixel[2] = b;
+      pixel+=3;
+      src++;
+    }
+}
+
+static void
+ctx_composite_BGR8 (CTX_COMPOSITE_ARGUMENTS)
+{
+#if 1 // code is OK - but less code is better
+  if (rasterizer->comp_op == ctx_RGBA8_source_over_normal_color)
+  {
+    uint8_t *src = ((uint8_t*)rasterizer->color);
+    uint8_t *dst_u8 = (uint8_t*)dst;
+    while (count--)
+    {
+        uint32_t cov = ((*coverage++) * src[3] + 255) >> 8;
+        dst_u8[0] = ctx_lerp_u8 (dst_u8[0], src[1], cov);
+        dst_u8[1] = ctx_lerp_u8 (dst_u8[1], src[0], cov);
+        dst_u8[2] = ctx_lerp_u8 (dst_u8[2], src[2], cov);
+        dst_u8+=3;
+    }
+    return;
+  }
+#endif
+#if 1
+  if (rasterizer->comp_op == ctx_RGBA8_source_copy_normal_color)
+  {
+    uint8_t *src = ((uint8_t*)rasterizer->color);
+    uint8_t *dst_u8 = (uint8_t*)dst;
+    while (count--)
+    {
+        uint32_t cov = *coverage++;
+        dst_u8[0] = ctx_lerp_u8 (dst_u8[0], src[1], cov);
+        dst_u8[1] = ctx_lerp_u8 (dst_u8[1], src[0], cov);
+        dst_u8[2] = ctx_lerp_u8 (dst_u8[2], src[2], cov);
+        dst_u8+=3;
+    }
+    return;
+  }
+#endif
+
+  uint8_t pixels[count * 4];
+  ctx_BGR8_to_RGBA8 (rasterizer, x0, dst, &pixels[0], count);
+  rasterizer->comp_op (count, &pixels[0], rasterizer->color, coverage, rasterizer, x0);
+  ctx_RGBA8_to_BGR8 (rasterizer, x0, &pixels[0], dst, count);
+}
+
+#endif
+
 #if CTX_ENABLE_RGB8
 
 inline static void
 ctx_RGB8_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *rgba, int count)
 {
   const uint8_t *pixel = (const uint8_t *) buf;
+  uint32_t *dst = (uint32_t*)rgba;
   while (count--)
     {
-      rgba[0] = pixel[0];
-      rgba[1] = pixel[1];
-      rgba[2] = pixel[2];
-      rgba[3] = 255;
+      *dst = pixel[0] +  (pixel[1] << 8) + (pixel[2] << 16) + (((unsigned)0xff) << 24);
       pixel+=3;
-      rgba +=4;
+      dst++;
     }
 }
 
@@ -19727,14 +19966,62 @@ inline static void
 ctx_RGBA8_to_RGB8 (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void *buf, int count)
 {
   uint8_t *pixel = (uint8_t *) buf;
+  const uint32_t *src = (const uint32_t*)rgba;
   while (count--)
     {
-      pixel[0] = rgba[0];
-      pixel[1] = rgba[1];
-      pixel[2] = rgba[2];
+      uint32_t s = *src;
+      uint8_t r = s & 0xff;
+      uint8_t g = (s>>8) & 0xff;
+      uint8_t b = (s>>16) & 0xff;
+      pixel[0] = r;
+      pixel[1] = g;
+      pixel[2] = b;
       pixel+=3;
-      rgba +=4;
+      src++;
     }
+}
+
+static void
+ctx_composite_RGB8 (CTX_COMPOSITE_ARGUMENTS)
+{
+#if 1 // code is OK - but less code is better
+  if (rasterizer->comp_op == ctx_RGBA8_source_over_normal_color)
+  {
+    uint8_t *src = ((uint8_t*)rasterizer->color);
+    uint8_t *dst_u8 = (uint8_t*)dst;
+    while (count--)
+    {
+        uint32_t cov = ((*coverage++) * src[3] + 255) >> 8;
+        dst_u8[0] = ctx_lerp_u8 (dst_u8[0], src[0], cov);
+        dst_u8[1] = ctx_lerp_u8 (dst_u8[1], src[1], cov);
+        dst_u8[2] = ctx_lerp_u8 (dst_u8[2], src[2], cov);
+        dst_u8+=3;
+    }
+    return;
+  }
+#endif
+#if 1
+  if (rasterizer->comp_op == ctx_RGBA8_source_copy_normal_color)
+  {
+    uint8_t *src = ((uint8_t*)rasterizer->color);
+    uint8_t *dst_u8 = (uint8_t*)dst;
+    while (count--)
+    {
+        //uint32_t cov = ((*coverage++) * src[3] + 255) >> 8;
+        uint32_t cov = *coverage++;
+        dst_u8[0] = ctx_lerp_u8 (dst_u8[0], src[0], cov);
+        dst_u8[1] = ctx_lerp_u8 (dst_u8[1], src[1], cov);
+        dst_u8[2] = ctx_lerp_u8 (dst_u8[2], src[2], cov);
+        dst_u8+=3;
+    }
+    return;
+  }
+#endif
+
+  uint8_t pixels[count * 4];
+  ctx_RGB8_to_RGBA8 (rasterizer, x0, dst, &pixels[0], count);
+  rasterizer->comp_op (count, &pixels[0], rasterizer->color, coverage, rasterizer, x0);
+  ctx_RGBA8_to_RGB8 (rasterizer, x0, &pixels[0], dst, count);
 }
 
 #endif
@@ -19804,11 +20091,11 @@ ctx_GRAY1_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *
   while (count--)
     {
       int bitno = x&7;
-
+      uint8_t pval = *pixel;
       if ((bitno == 0) & (count >=7))
       {
         /* special case some bit patterns when decoding */
-        if (*pixel == 0)
+        if (pval == 0)
         {
           *dst++ = 0xff000000;
           *dst++ = 0xff000000;
@@ -19821,7 +20108,7 @@ ctx_GRAY1_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *
           x+=8; count-=7; pixel++;
           continue;
         }
-        else if (*pixel == 0xff)
+        else if (pval == 0xff)
         {
           *dst++ = 0xffffffff;
           *dst++ = 0xffffffff;
@@ -19834,7 +20121,7 @@ ctx_GRAY1_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *
           x+=8; count-=7; pixel++;
           continue;
         }
-        else if (*pixel == 0x0f)
+        else if (pval == 0x0f)
         {
           *dst++ = 0xff000000;
           *dst++ = 0xff000000;
@@ -19847,7 +20134,7 @@ ctx_GRAY1_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *
           x+=8; count-=7; pixel++;
           continue;
         }
-        else if (*pixel == 0xfc)
+        else if (pval == 0xfc)
         {
           *dst++ = 0xffffffff;
           *dst++ = 0xffffffff;
@@ -19860,7 +20147,7 @@ ctx_GRAY1_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *
           x+=8; count-=7; pixel++;
           continue;
         }
-        else if (*pixel == 0x3f)
+        else if (pval == 0x3f)
         {
           *dst++ = 0xff000000;
           *dst++ = 0xff000000;
@@ -19874,7 +20161,7 @@ ctx_GRAY1_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *
           continue;
         }
       }
-      *dst++=0xff000000 + 0x00ffffff * ((*pixel & (1<< bitno ) )!=0);
+      *dst++=0xff000000 + 0x00ffffff * ((pval & (1<< bitno ) )!=0);
       pixel += (bitno ==7);
       x++;
     }
@@ -20028,9 +20315,10 @@ inline static void
 ctx_RGBA8_to_GRAY2 (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void *buf, int count)
 {
   uint8_t *pixel = (uint8_t *) buf;
+  CtxState *state = rasterizer->state;
   while (count--)
     {
-      int val = ctx_u8_color_rgb_to_gray (rasterizer->state, rgba);
+      int val = ctx_u8_color_rgb_to_gray (state, rgba);
       val >>= 6;
       *pixel = (*pixel & (~ (3 << ((x&3) <<1) ) ))
                       | ( (val << ((x&3) <<1) ) );
@@ -20103,9 +20391,10 @@ inline static void
 ctx_RGBA8_to_GRAY4 (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void *buf, int count)
 {
   uint8_t *pixel = (uint8_t *) buf;
+  CtxState *state = rasterizer->state;
   while (count--)
     {
-      int val = ctx_u8_color_rgb_to_gray (rasterizer->state, rgba);
+      int val = ctx_u8_color_rgb_to_gray (state, rgba);
       val >>= 4;
       *pixel = *pixel & (~ (15 << ( (x&1) <<2) ) );
       *pixel = *pixel | ( (val << ( (x&1) <<2) ) );
@@ -20165,9 +20454,10 @@ inline static void
 ctx_RGBA8_to_GRAY8 (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void *buf, int count)
 {
   uint8_t *pixel = (uint8_t *) buf;
+  CtxState *state = rasterizer->state;
   for (int i = 0; i < count; i ++)
     {
-      pixel[i] = ctx_u8_color_rgb_to_gray (rasterizer->state, rgba + i * 4);
+      pixel[i] = ctx_u8_color_rgb_to_gray (state, rgba + i * 4);
     }
 }
 #endif
@@ -20194,9 +20484,10 @@ inline static void
 ctx_RGBA8_to_GRAYA8 (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void *buf, int count)
 {
   uint8_t *pixel = (uint8_t *) buf;
+  CtxState *state = rasterizer->state;
   while (count--)
     {
-      pixel[0] = ctx_u8_color_rgb_to_gray (rasterizer->state, rgba);
+      pixel[0] = ctx_u8_color_rgb_to_gray (state, rgba);
       pixel[1] = rgba[3];
       pixel+=2;
       rgba +=4;
@@ -20606,7 +20897,7 @@ ctx_RGBA8_to_RGB332 (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void
 static void
 ctx_composite_RGB332 (CTX_COMPOSITE_ARGUMENTS)
 {
-#if 1
+#if 0 // it is slower
   if (CTX_LIKELY(rasterizer->comp_op == ctx_RGBA8_source_over_normal_color))
   {
     uint32_t si_ga = ((uint32_t*)rasterizer->color)[1];
@@ -20776,47 +21067,6 @@ ctx_RGBA8_source_copy_normal_color (CTX_COMPOSITE_ARGUMENTS);
 static void
 ctx_composite_RGB565 (CTX_COMPOSITE_ARGUMENTS)
 {
-#if 0 // code is OK - but less code is better
-  if (rasterizer->comp_op == ctx_RGBA8_source_over_normal_color)
-  {
-    uint32_t si_ga = ((uint32_t*)rasterizer->color)[1];
-    uint32_t si_rb = ((uint32_t*)rasterizer->color)[2];
-    uint32_t si_a  = si_ga >> 16;
-    while (count--)
-    {
-        uint32_t cov   = *coverage++;
-        uint32_t rcov  = (((255+si_a * cov)>>8))^255;
-        uint32_t di    = ctx_565_to_888 (*((uint16_t*)dst), 0);
-        uint32_t di_ga = ((di & 0xff00ff00) >> 8);
-        uint32_t di_rb = (di & 0x00ff00ff);
-        *((uint16_t*)(dst)) =
-        ctx_888_to_565((((si_rb * cov + 0xff00ff + di_rb * rcov) & 0xff00ff00) >> 8)  |
-         ((si_ga * cov + 0xff00ff + di_ga * rcov) & 0xff00ff00), 0);
-         dst+=2;
-    }
-    return;
-  }
-  if (rasterizer->comp_op == ctx_RGBA8_source_copy_normal_color)
-  {
-    uint32_t si_ga = ((uint32_t*)rasterizer->color)[1];
-    uint32_t si_rb = ((uint32_t*)rasterizer->color)[2];
-    uint32_t si_a  = si_ga >> 16;
-    while (count--)
-    {
-        uint32_t cov   = *coverage++;
-        uint32_t rcov  = cov^255;
-        uint32_t di    = ctx_565_to_888 (*((uint16_t*)dst), 0);
-        uint32_t di_ga = ((di & 0xff00ff00) >> 8);
-        uint32_t di_rb = (di & 0x00ff00ff);
-        *((uint16_t*)(dst)) =
-        ctx_888_to_565((((si_rb * cov + 0xff00ff + di_rb * rcov) & 0xff00ff00) >> 8)  |
-         ((si_ga * cov + 0xff00ff + di_ga * rcov) & 0xff00ff00), 0);
-         dst+=2;
-    }
-    return;
-  }
-#endif
-
   uint8_t pixels[count * 4];
   ctx_RGB565_to_RGBA8 (rasterizer, x0, dst, &pixels[0], count);
   rasterizer->comp_op (count, &pixels[0], rasterizer->color, coverage, rasterizer, x0);
@@ -20825,57 +21075,14 @@ ctx_composite_RGB565 (CTX_COMPOSITE_ARGUMENTS)
 #endif
 #if CTX_ENABLE_RGB565_BYTESWAPPED
 
-void
+static void
 ctx_RGB565_BS_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *rgba, int count);
-void
+static void
 ctx_RGBA8_to_RGB565_BS (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void *buf, int count);
 
 static void
 ctx_composite_RGB565_BS (CTX_COMPOSITE_ARGUMENTS)
 {
-#if 0 // code is OK - but not faster - at least no on risc-V
-  if ((rasterizer->comp_op == ctx_RGBA8_source_over_normal_color)
-      ||(rasterizer->comp_op == ctx_RGBA8_source_copy_normal_color))
-  {
-    uint32_t si_ga = ((uint32_t*)rasterizer->color)[1];
-    uint32_t si_rb = ((uint32_t*)rasterizer->color)[2];
-    uint32_t si_a  = si_ga >> 16;
-    while (count--)
-    {
-      uint32_t cov   = *coverage++;
-      uint32_t rcov  = (((255+si_a * cov)>>8))^255;
-      uint32_t di    = ctx_565_to_888 (*((uint16_t*)dst), 1);
-      uint32_t di_ga = ((di & 0xff00ff00) >> 8);
-      uint32_t di_rb = (di & 0x00ff00ff);
-      *((uint16_t*)(dst)) =
-      ctx_888_to_565((((si_rb * cov + 0xff00ff + di_rb * rcov) & 0xff00ff00) >> 8)  |
-       ((si_ga * cov + 0xff00ff + di_ga * rcov) & 0xff00ff00), 1);
-       dst+=2;
-    }
-    return;
-  }
-#endif
-#if 1
-  if (rasterizer->comp_op == ctx_RGBA8_source_copy_normal_color)
-  {
-    uint32_t si_ga = ((uint32_t*)rasterizer->color)[1];
-    uint32_t si_rb = ((uint32_t*)rasterizer->color)[2];
-    while (count--)
-    {
-        uint8_t cov   = *coverage++;
-        uint8_t rcov  = cov^255;
-        uint32_t di    = ctx_565_to_888 (*((uint16_t*)dst), 1);
-        uint32_t di_ga = ((di & 0xff00ff00) >> 8);
-        uint32_t di_rb = (di & 0x00ff00ff);
-        *((uint16_t*)(dst)) =
-        ctx_888_to_565((((si_rb * cov + 0xff00ff + di_rb * rcov) & 0xff00ff00) >> 8)  |
-         ((si_ga * cov + 0xff00ff + di_ga * rcov) & 0xff00ff00), 1);
-         dst+=2;
-    }
-    return;
-  }
-#endif
-
   uint8_t pixels[count * 4];
   ctx_RGB565_BS_to_RGBA8 (rasterizer, x0, dst, &pixels[0], count);
   rasterizer->comp_op (count, &pixels[0], rasterizer->color, coverage, rasterizer, x0);
@@ -21451,20 +21658,12 @@ CTX_SIMD_SUFFIX (ctx_composite_fill_rect) (CtxRasterizer *rasterizer,
 
   y1 += 1.0f;
   x1 += 7.0f/8.0f;
-  x0 = ctx_maxi (x0, blit_x);
-  x1 = ctx_mini (x1, blit_x + blit_width - 1);
-  y0 = ctx_maxi (y0, blit_y);
-  y1 = ctx_mini (y1, blit_y + blit_height - 1);
 
   uint8_t left = (int)(255-x0_fm * 255);
   uint8_t top  = (int)(255-y0_fm * 255);
   uint8_t right  = (int)(x1_fm * 255);
   uint8_t bottom = (int)(y1_fm * 255);
 
-  x0 = ctx_floorf (x0);
-  y0 = ctx_floorf (y0);
-  x1 = ctx_floorf (x1);
-  y1 = ctx_floorf (y1);
 
   int has_top    = (top < 255);
   int has_bottom = (bottom < 255);
@@ -21473,6 +21672,15 @@ CTX_SIMD_SUFFIX (ctx_composite_fill_rect) (CtxRasterizer *rasterizer,
 
   has_right *= !(x1 >= blit_x + blit_width);
   has_bottom *= !(y1 >= blit_y + blit_height);
+
+  x0 = ctx_maxi (x0, blit_x);
+  x1 = ctx_mini (x1, blit_x + blit_width);
+  y0 = ctx_maxi (y0, blit_y);
+  y1 = ctx_mini (y1, blit_y + blit_height);
+  x0 = ctx_floorf (x0);
+  y0 = ctx_floorf (y0);
+  x1 = ctx_floorf (x1);
+  y1 = ctx_floorf (y1);
 
   int width = (int)(x1 - x0);
   int height = (int)(y1 - y0);
@@ -21717,12 +21925,6 @@ const CtxPixelFormatInfo CTX_SIMD_SUFFIX(ctx_pixel_formats)[]=
     NULL, NULL, NULL, ctx_setup_RGBAF,
   },
 #endif
-#if CTX_ENABLE_RGB8
-  {
-    CTX_FORMAT_RGB8, 3, 24, 4, 0, 0, CTX_FORMAT_RGBA8,
-    ctx_RGB8_to_RGBA8, ctx_RGBA8_to_RGB8, ctx_composite_convert, ctx_setup_RGB8,
-  },
-#endif
 #if CTX_ENABLE_GRAY1
   {
 #if CTX_NATIVE_GRAYA8
@@ -21790,6 +21992,20 @@ const CtxPixelFormatInfo CTX_SIMD_SUFFIX(ctx_pixel_formats)[]=
     CTX_FORMAT_RGB565, 3, 16, 4, 16, 32, CTX_FORMAT_RGBA8,
     ctx_RGB565_to_RGBA8,  ctx_RGBA8_to_RGB565,
     ctx_composite_RGB565, ctx_setup_RGB565,
+  },
+#endif
+#if CTX_ENABLE_RGB8
+  {
+    CTX_FORMAT_RGB8, 3, 24, 4, 0, 0, CTX_FORMAT_RGBA8,
+    ctx_RGB8_to_RGBA8, ctx_RGBA8_to_RGB8,
+    ctx_composite_RGB8, ctx_setup_RGB8,
+  },
+#endif
+#if CTX_ENABLE_BGR8
+  {
+    CTX_FORMAT_BGR8, 3, 24, 4, 0, 0, CTX_FORMAT_RGBA8,
+    ctx_RGB8_to_RGBA8, ctx_RGBA8_to_RGB8,
+    ctx_composite_BGR8, ctx_setup_RGB8,
   },
 #endif
 #if CTX_ENABLE_RGB565_BYTESWAPPED
@@ -21879,10 +22095,10 @@ static inline void ctx_rasterizer_discard_edges (CtxRasterizer *rasterizer)
       if (edge_end < scanline)
         {
 #if 0
-	  for (unsigned int j = i; j < active_edges -1; j++)
+          for (unsigned int j = i; j < active_edges -1; j++)
             rasterizer->edges[j] = rasterizer->edges[j+1];
 #else
-	  rasterizer->edges[i] = rasterizer->edges[active_edges-1];
+          rasterizer->edges[i] = rasterizer->edges[active_edges-1];
 #endif
           rasterizer->scan_aa[segment->aa]--;
           active_edges--;
@@ -21966,8 +22182,8 @@ CTX_INLINE static void ctx_rasterizer_feed_pending_edges (CtxRasterizer *rasteri
 
 // makes us up-to date with ready to render rasterizer->scanline
 inline static int ctx_rasterizer_feed_edges_full (CtxRasterizer *rasterizer,
-		                                  int with_shadow,
-						  float blur_radius)
+                                                  int with_shadow,
+                                                  float blur_radius)
 {
   int miny;
   const int max_vaa = rasterizer->aa;
@@ -22046,7 +22262,7 @@ inline static int ctx_rasterizer_feed_edges_full (CtxRasterizer *rasterizer,
               entries[index].val = x0 * CTX_RASTERIZER_EDGE_MULTIPLIER + (yd * dx_dy);
 
               {
-	        dx_dy = abs(dx_dy);
+                dx_dy = abs(dx_dy);
 
 #if 0
 #define CTX_RASTERIZER_AA_SLOPE_LIMIT3           ((65536*CTX_RASTERIZER_EDGE_MULTIPLIER*1.3)/CTX_SUBDIV/15/1024)
@@ -22064,18 +22280,18 @@ inline static int ctx_rasterizer_feed_edges_full (CtxRasterizer *rasterizer,
 #endif
 #endif
 
-		int aa = 0;
-		if (max_vaa > 5)
-		aa = (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT3) 
-	           +  (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT5) 
-	           +  (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT15);
-		else
-		aa = (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT3) 
-	           +  (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT5) * (max_vaa>3);
-		
+                int aa = 0;
+                if (max_vaa > 5)
+                aa = (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT3) 
+                   +  (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT5) 
+                   +  (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT15);
+                else
+                aa = (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT3) 
+                   +  (dx_dy > CTX_RASTERIZER_AA_SLOPE_LIMIT5) * (max_vaa>3);
+                
                 rasterizer->scan_aa[aa]++;
-	        entries[index].aa = aa;
-	      }
+                entries[index].aa = aa;
+              }
 
               if ((miny > scanline) &
                   (pending_edges < CTX_MAX_PENDING-1))
@@ -22091,9 +22307,9 @@ inline static int ctx_rasterizer_feed_edges_full (CtxRasterizer *rasterizer,
               active_edges++;
             }
             else
-	    {
-	      horizontal_edges++;
-	    }
+            {
+              horizontal_edges++;
+            }
         }
 #if CTX_SCANBIN
 #else
@@ -22162,9 +22378,9 @@ ctx_rasterizer_generate_coverage (CtxRasterizer *rasterizer,
                                   int            is_winding,
                                   const uint8_t  aa_factor,
                                   const uint8_t  fraction,
-				  int *ret_c0,
-				  int *ret_c1
-				  )
+                                  int *ret_c0,
+                                  int *ret_c1
+                                  )
 {
   CtxSegment *entries      = (CtxSegment*)(&rasterizer->edge_list.entries[0]);
   int        *edges        = rasterizer->edges;
@@ -22212,8 +22428,8 @@ ctx_rasterizer_generate_coverage (CtxRasterizer *rasterizer,
           }
           else if (first == last)
             coverage[first] += (graystart-fraction+grayend);
-	  c0 = ctx_mini(first, c0);
-	  c1 = ctx_maxi(last, c1);
+          c0 = ctx_mini(first, c0);
+          c1 = ctx_maxi(last, c1);
         }
    }
   *ret_c0 = c0;
@@ -22331,7 +22547,7 @@ ctx_rasterizer_generate_sdf (CtxRasterizer *rasterizer,
                                        const int      maxx,
                                        uint8_t       *coverage,
                                        const int      is_winding,
-				       float          blur)
+                                       float          blur)
 {
   CtxSegment *entries = (CtxSegment*)(&rasterizer->edge_list.entries[0]);
   int *edges  = rasterizer->edges;
@@ -22344,7 +22560,7 @@ ctx_rasterizer_generate_sdf (CtxRasterizer *rasterizer,
 #if CTX_RASTERIZER_SDF_SKIP
   const int skip_len = blur / 2 + 1;
   // how far ahead we jump looking for
-			  // same alpha runs - speeding up solid/blank and
+                          // same alpha runs - speeding up solid/blank and
 #endif
   coverage -= minx;
 
@@ -22376,7 +22592,7 @@ ctx_rasterizer_generate_sdf (CtxRasterizer *rasterizer,
         int u = x0 * 15 / (CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV);
 
 #define COMPUTE_SDF(u,v) \
-	(gaussian_approximation(ctx_sdf_f(entries,(u),(v), sign, shadow_active_edges, blur, shadow_edges) * inv_blur))
+        (gaussian_approximation(ctx_sdf_f(entries,(u),(v), sign, shadow_active_edges, blur, shadow_edges) * inv_blur))
 
         int i;
 #if CTX_RASTERIZER_SDF_SKIP
@@ -22390,16 +22606,16 @@ ctx_rasterizer_generate_sdf (CtxRasterizer *rasterizer,
 #if CTX_RASTERIZER_SDF_SKIP
           if ((prev == coverage[i]) & ((prev == 0)|(prev==255)))
           {
-    	    if (last-i > skip_len
-               	&& COMPUTE_SDF(u+15*skip_len, scanline) == prev
+            if (last-i > skip_len
+                && COMPUTE_SDF(u+15*skip_len, scanline) == prev
                 && COMPUTE_SDF(u+15*skip_len/2, scanline) == prev)
-    	    {
-    	      for (int j = 1; j < skip_len; j++)
-    	        coverage[i+j] = prev;
-    	      u += 15 * skip_len;
-    	      i += (skip_len-1);
-    	      continue;
-    	    }
+            {
+              for (int j = 1; j < skip_len; j++)
+                coverage[i+j] = prev;
+              u += 15 * skip_len;
+              i += (skip_len-1);
+              continue;
+            }
           }
           prev = coverage[i];
 #endif
@@ -22425,10 +22641,10 @@ ctx_rasterizer_generate_sdf (CtxRasterizer *rasterizer,
      if (c0-i > skip_len &&
          COMPUTE_SDF((i+skip_len)*15, scanline) == prev)
      {
-	for (int j = 1; j < skip_len; j++)
-	  coverage[i+j] = prev;
-	i += (skip_len-1);
-	continue;
+        for (int j = 1; j < skip_len; j++)
+          coverage[i+j] = prev;
+        i += (skip_len-1);
+        continue;
      }
      prev = coverage[i];
 #endif
@@ -22442,10 +22658,10 @@ ctx_rasterizer_generate_sdf (CtxRasterizer *rasterizer,
 #if CTX_RASTERIZER_SDF_SKIP
      if (maxx-i > skip_len && COMPUTE_SDF((i+skip_len)*15, scanline) == prev)
      {
-	for (int j = 1; j < skip_len; j++)
-	  coverage[i+j] = prev;
-	i += (skip_len-1);
-	continue;
+        for (int j = 1; j < skip_len; j++)
+          coverage[i+j] = prev;
+        i += (skip_len-1);
+        continue;
      }
      prev = coverage[i];
 #endif
@@ -22460,8 +22676,8 @@ ctx_rasterizer_generate_coverage_grads (CtxRasterizer *rasterizer,
                                             const int      maxx,
                                             uint8_t       *coverage,
                                             const int      is_winding,
-				 	    int           *c0_ret,
-				 	    int           *c1_ret)
+                                            int           *c0_ret,
+                                            int           *c1_ret)
 {
   CtxSegment *entries = (CtxSegment*)(&rasterizer->edge_list.entries[0]);
   int *edges  = rasterizer->edges;
@@ -22514,7 +22730,7 @@ ctx_rasterizer_generate_coverage_grads (CtxRasterizer *rasterizer,
             if (segment->aa == 0)
             {
               coverage[first] += graystart;
-	      c0 = ctx_mini(first, c0);
+              c0 = ctx_mini(first, c0);
             }
             else
             {
@@ -22531,13 +22747,13 @@ ctx_rasterizer_generate_coverage_grads (CtxRasterizer *rasterizer,
               int sum = ((u1x0-u0x0+CTX_RASTERIZER_EDGE_MULTIPLIER * CTX_SUBDIV)/255);
 
               int recip = (65535)/sum;
-	      int a = mod * recip;
-	      recip *= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV;
-	      c0 = ctx_mini(us, c0);
+              int a = mod * recip;
+              recip *= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV;
+              c0 = ctx_mini(us, c0);
               for (unsigned int u = u0x0; u < u1x0; u+= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV)
               {
                 coverage[us ++] += a>>16;
-		a += recip;
+                a += recip;
               }
               pre = (us-1)-first+1;
             }
@@ -22545,7 +22761,7 @@ ctx_rasterizer_generate_coverage_grads (CtxRasterizer *rasterizer,
             if (next_segment->aa == 0)
             {
                coverage[last] += grayend;
-	       c1 = ctx_maxi(last, c1);
+               c1 = ctx_maxi(last, c1);
             }
             else
             {
@@ -22560,25 +22776,25 @@ ctx_rasterizer_generate_coverage_grads (CtxRasterizer *rasterizer,
                     (CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV/255));
               int sum = ((u1-u0+CTX_RASTERIZER_EDGE_MULTIPLIER * CTX_SUBDIV)/255);
               int recip = (65535) / sum;
-	      int a = (65536 * 255) - mod * recip;
-	      recip *= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV;
+              int a = (65536 * 255) - mod * recip;
+              recip *= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV;
               post = last-us;
               for (unsigned int u = u0; u < u1; u+= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV)
               {
                 coverage[us ++] += (a>>16);
-		a -= recip;
+                a -= recip;
               }
-	      c1 = ctx_maxi(us, c1);
+              c1 = ctx_maxi(us, c1);
             }
-	    last-=post;
+            last-=post;
             for (int i = first + pre; i <= last; i++)
               coverage[i] = 255;
           }
           else if (first == last)
           {
             coverage[last]+=(graystart-(grayend^255));
-	    c0 = ctx_mini(first, c0);
-	    c1 = ctx_maxi(last, c1);
+            c0 = ctx_mini(first, c0);
+            c1 = ctx_maxi(last, c1);
           }
         }
    }
@@ -22596,7 +22812,7 @@ ctx_rasterizer_apply_grads_generic (CtxRasterizer *rasterizer,
                                                      const int      maxx,
                                                      uint8_t       *coverage,
                                                      const int      is_winding,
-			                             ctx_apply_coverage_fun apply_coverage)
+                                                     ctx_apply_coverage_fun apply_coverage)
 {
 #define CTX_APPLY_GRAD_A \
   CtxSegment *entries = (CtxSegment*)(&rasterizer->edge_list.entries[0]);\
@@ -22658,22 +22874,22 @@ ctx_rasterizer_apply_grads_generic (CtxRasterizer *rasterizer,
             unsigned int pre = 1;\
             unsigned int post = 1;\
 \
-	    if (first - cov_max > CTX_RASTERIZER_MAX_EMPTIES * empty_factor)\
-	    {\
+            if (first - cov_max > CTX_RASTERIZER_MAX_EMPTIES * empty_factor)\
+            {\
                  if (cov_max>=cov_min)\
                  {\
                    apply_coverage (cov_max-cov_min+1, &dst[((cov_min) * bpp)/8], rasterizer_src,\
-				   &coverage[cov_min], rasterizer, cov_min);\
+                                   &coverage[cov_min], rasterizer, cov_min);\
                    cov_min = maxx;\
                    cov_max = minx;\
                  }\
-	    }\
+            }\
 \
             if (segment->aa == 0)\
             {\
               coverage[first] += graystart;\
- 	      cov_min = ctx_mini (cov_min, first);\
- 	      cov_max = ctx_maxi (cov_max, first);\
+              cov_min = ctx_mini (cov_min, first);\
+              cov_max = ctx_maxi (cov_max, first);\
             }\
             else\
             {\
@@ -22689,31 +22905,31 @@ ctx_rasterizer_apply_grads_generic (CtxRasterizer *rasterizer,
               int sum = ((u1x0-u0x0+CTX_RASTERIZER_EDGE_MULTIPLIER * CTX_SUBDIV)/255);\
 \
               int recip = (65535)/sum;\
-	      int a = mod * recip;\
-	      recip *= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV;\
+              int a = mod * recip;\
+              recip *= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV;\
 \
- 	      cov_min = ctx_mini (cov_min, us);\
+              cov_min = ctx_mini (cov_min, us);\
               for (unsigned int u = u0x0; u < u1x0; u+= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV)\
               {\
                 coverage[us ++] += a>>16;\
-		a += recip;\
+                a += recip;\
               }\
-	      cov_max = us;\
+              cov_max = us;\
 \
               pre = (us-1)-first+1;\
             }\
             if (next_segment->aa != 0) \
-	    { \
+            { \
               post = last - u0x1 / (CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV); \
-	    }\
-	    {\
-	       int width = (last-post) - (first+pre) + 1;\
-	       if (width > CTX_RASTERIZER_MAX_SOLID * solid_factor)\
-	       {\
+            }\
+            {\
+               int width = (last-post) - (first+pre) + 1;\
+               if (width > CTX_RASTERIZER_MAX_SOLID * solid_factor)\
+               {\
                  if (cov_max>=cov_min)\
                  {\
                    apply_coverage (cov_max-cov_min+1, &dst[((cov_min) * bpp)/8], rasterizer_src,\
-				   &coverage[cov_min], rasterizer, cov_min);\
+                                   &coverage[cov_min], rasterizer, cov_min);\
                    cov_min = maxx;\
                    cov_max = minx;\
                  }
@@ -22729,25 +22945,25 @@ ctx_rasterizer_apply_grads_generic (CtxRasterizer *rasterizer,
                                    &dst[((first + pre) * bpp)/8],
                                    rasterizer_src,
                                    opaque,
-				   rasterizer,
+                                   rasterizer,
                                    first + pre);
                        }
 #define CTX_APPLY_GRAD_C \
                  }\
-	       else\
-	       {\
+               else\
+               {\
                  for (int i = 0; i < width; i++)\
                    coverage[first + pre + i] = 255;\
- 	         cov_min = ctx_mini (cov_min, first + pre);\
- 	         cov_max = first + pre + width;\
-	       }\
-	    }\
+                 cov_min = ctx_mini (cov_min, first + pre);\
+                 cov_max = first + pre + width;\
+               }\
+            }\
   \
             if (next_segment->aa == 0)\
             {\
                coverage[last] += grayend;\
- 	       cov_min = ctx_mini (cov_min, last);\
-	       cov_max = last;\
+               cov_min = ctx_mini (cov_min, last);\
+               cov_max = last;\
             }\
             else\
             {\
@@ -22757,29 +22973,29 @@ ctx_rasterizer_apply_grads_generic (CtxRasterizer *rasterizer,
                     (CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV/255));\
               int sum = ((u1x1-u0x1+CTX_RASTERIZER_EDGE_MULTIPLIER * CTX_SUBDIV)/255);\
               int recip = (65535) / sum;\
-	      int a = (65536 * 255) - mod * recip;\
-	      recip *= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV;\
+              int a = (65536 * 255) - mod * recip;\
+              recip *= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV;\
 \
- 	      cov_min = ctx_mini (cov_min, us);\
+              cov_min = ctx_mini (cov_min, us);\
               for (unsigned int u = u0x1; u < u1x1; u+= CTX_RASTERIZER_EDGE_MULTIPLIER*CTX_SUBDIV)\
               {\
                 coverage[us ++] += (a>>16);\
-		a -= recip;\
+                a -= recip;\
               }\
-	      cov_max = us;\
+              cov_max = us;\
             }\
           }\
           else if (first == last)\
           {\
             coverage[last]+=(graystart-(grayend^255)); \
-	    cov_min = ctx_mini (cov_min, first); \
-	    cov_max = last;\
+            cov_min = ctx_mini (cov_min, first); \
+            cov_max = last;\
           }\
         }\
    }\
   if (cov_max>=cov_min)\
      apply_coverage (cov_max-cov_min+1, &dst[(cov_min*bpp)/8], rasterizer_src, \
-		     &coverage[cov_min], rasterizer, cov_min);
+                     &coverage[cov_min], rasterizer, cov_min);
   CTX_APPLY_GRAD_C
 }
 
@@ -22789,7 +23005,7 @@ ctx_rasterizer_apply_grads_RGBA8_copy_normal_color (CtxRasterizer *rasterizer,
                                                                      const int      maxx,
                                                                      uint8_t       *coverage,
                                                                      const int      is_winding,
-			                                             ctx_apply_coverage_fun apply_coverage)
+                                                                     ctx_apply_coverage_fun apply_coverage)
 {
   CTX_APPLY_GRAD_A
   uint32_t src_pix = ((uint32_t*)rasterizer_src)[0];
@@ -22804,7 +23020,7 @@ ctx_rasterizer_apply_grads_RGBA8_over_normal_color (CtxRasterizer *rasterizer,
                                                                      const int      maxx,
                                                                      uint8_t       *coverage,
                                                                      const int      is_winding,
-			                                             ctx_apply_coverage_fun apply_coverage)
+                                                                     ctx_apply_coverage_fun apply_coverage)
 {
   CTX_APPLY_GRAD_A
   uint32_t si_ga_full, si_rb_full, si_ga, si_a;
@@ -22830,7 +23046,7 @@ ctx_rasterizer_apply_grads_copy_normal_color (CtxRasterizer *rasterizer,
                                                                      uint8_t       *coverage,
                                                                      const int      is_winding,
                                                                      const CtxCovPath comp,
-			                                             ctx_apply_coverage_fun apply_coverage)
+                                                                     ctx_apply_coverage_fun apply_coverage)
 {
   CTX_APPLY_GRAD_A
   unsigned int bytes = bpp/8;
@@ -22845,7 +23061,7 @@ ctx_rasterizer_apply_grads_copy_normal_color (CtxRasterizer *rasterizer,
        ctx_span_set_color_x4 ((uint32_t*)dst_i, (uint32_t*)color, width);
        break;
     case 4:
-      ctx_span_set_color ((uint32_t*)(&dst[(first+pre) *4]), ((uint32_t*)color)[0], width);
+      ctx_span_set_color ((uint32_t*)dst_i, ((uint32_t*)color)[0], width);
       break;
     case 2:
     {
@@ -22857,6 +23073,28 @@ ctx_rasterizer_apply_grads_copy_normal_color (CtxRasterizer *rasterizer,
       }
     }
       break;
+    case 3:
+    {
+       uint8_t r = color[0];
+       uint8_t g = color[1];
+       uint8_t b = color[2];
+       while (width--)
+       {
+         *dst_i++ = r;
+         *dst_i++ = g;
+         *dst_i++ = b;
+       }
+     }
+     break;
+    case 1:
+    {
+       uint8_t val = color[0];
+       while (width--)
+       {
+         *dst_i++ = val;
+       }
+     }
+     break;
    default:
    while (width--)
    {
@@ -22875,7 +23113,7 @@ ctx_rasterizer_apply_grads_RGBA8_copy_fragment (CtxRasterizer *rasterizer,
                                                                  const int      maxx,
                                                                  uint8_t       *coverage,
                                                                  const int      is_winding,
-			                                         ctx_apply_coverage_fun apply_coverage)
+                                                                 ctx_apply_coverage_fun apply_coverage)
 {
   CTX_APPLY_GRAD_A
   CTX_APPLY_GRAD_B(1, 1)
@@ -22896,18 +23134,18 @@ ctx_rasterizer_apply_grads_RGBA8_over_fragment (CtxRasterizer *rasterizer,
                                                                  const int      maxx,
                                                                  uint8_t       *coverage,
                                                                  const int      is_winding,
-			                                         ctx_apply_coverage_fun apply_coverage)
+                                                                 ctx_apply_coverage_fun apply_coverage)
 {
   CTX_APPLY_GRAD_A
   CTX_APPLY_GRAD_B(1, 1)
-	       ctx_RGBA8_source_over_normal_full_cov_fragment (
-		    width,
-		     &dst[(first+pre)*4],
-		     NULL,
-		     NULL,
-		     rasterizer,
-		     first + pre,
-		    1);
+               ctx_RGBA8_source_over_normal_full_cov_fragment (
+                    width,
+                     &dst[(first+pre)*4],
+                     NULL,
+                     NULL,
+                     rasterizer,
+                     first + pre,
+                    1);
   CTX_APPLY_GRAD_C
 }
 
@@ -22923,7 +23161,7 @@ ctx_rasterizer_apply_grads (CtxRasterizer *rasterizer,
                                              uint8_t       *coverage,
                                              const int      is_winding,
                                              const CtxCovPath comp,
-			                     ctx_apply_coverage_fun apply_coverage)
+                                             ctx_apply_coverage_fun apply_coverage)
 {
   if (rasterizer->active_edges < 2) return;
   switch (comp)
@@ -22955,7 +23193,7 @@ ctx_rasterizer_apply_grads (CtxRasterizer *rasterizer,
        break;
 #endif
      default:
-	ctx_rasterizer_apply_grads_generic (rasterizer, minx, maxx, coverage, is_winding, apply_coverage);
+        ctx_rasterizer_apply_grads_generic (rasterizer, minx, maxx, coverage, is_winding, apply_coverage);
   }
 }
 
@@ -23051,6 +23289,7 @@ static CTX_INLINE void ctx_sort_edges (CtxRasterizer *rasterizer)
   ctx_edge_qsort ((CtxSegment*)& (rasterizer->edge_list.entries[0]), 0, rasterizer->edge_list.count-1);
 }
 #endif
+
 
 static void
 ctx_rasterizer_rasterize_edges2 (CtxRasterizer *rasterizer, const int fill_rule, const int allow_direct)
@@ -23158,7 +23397,7 @@ ctx_rasterizer_rasterize_edges2 (CtxRasterizer *rasterizer, const int fill_rule,
         { 
           rasterizer->scanline += CTX_AA_HALFSTEP2;
           ctx_rasterizer_feed_pending_edges (rasterizer);
-	  ctx_rasterizer_sort_active_edges (rasterizer);
+          ctx_rasterizer_sort_active_edges (rasterizer);
     
           memset (coverage, 0, pixs);
           if (allow_direct)
@@ -23178,14 +23417,14 @@ ctx_rasterizer_rasterize_edges2 (CtxRasterizer *rasterizer, const int fill_rule,
 #if 1
         case 3:
         { /* level of oversampling based on lowest steepness edges */
-	  const int raa=3;
+          const int raa=3;
           ctx_rasterizer_increment_edges (rasterizer, -CTX_AA_HALFSTEP2);
           memset (coverage, 0, pixs);
           const int scanline_increment = 15/raa;
           const uint8_t fraction = 255/raa;
 
-	  c0 = maxx;
-	  c1 = minx;
+          c0 = maxx;
+          c1 = minx;
           for (int i = 1; i <= raa; i++)
           {
             ctx_rasterizer_sort_active_edges (rasterizer);
@@ -23195,17 +23434,17 @@ ctx_rasterizer_rasterize_edges2 (CtxRasterizer *rasterizer, const int fill_rule,
             ctx_rasterizer_feed_pending_edges (rasterizer);
           }
         }
-	break;
+        break;
         case 5:
         { /* level of oversampling based on lowest steepness edges */
-	  const int raa=5;
+          const int raa=5;
           ctx_rasterizer_increment_edges (rasterizer, -CTX_AA_HALFSTEP2);
           memset (coverage, 0, pixs);
           const int scanline_increment = 15/raa;
           const uint8_t fraction = 255/raa;
 
-	  c0 = maxx;
-	  c1 = minx;
+          c0 = maxx;
+          c1 = minx;
           for (int i = 1; i <= raa; i++)
           {
             ctx_rasterizer_sort_active_edges (rasterizer);
@@ -23215,17 +23454,17 @@ ctx_rasterizer_rasterize_edges2 (CtxRasterizer *rasterizer, const int fill_rule,
             ctx_rasterizer_feed_pending_edges (rasterizer);
           }
         }
-	break;
+        break;
         case 15:
         { /* level of oversampling based on lowest steepness edges */
-	  const int raa=15;
+          const int raa=15;
           ctx_rasterizer_increment_edges (rasterizer, -CTX_AA_HALFSTEP2);
           memset (coverage, 0, pixs);
           const int scanline_increment = 15/raa;
           const uint8_t fraction = 255/raa;
 
-	  c0 = maxx;
-	  c1 = minx;
+          c0 = maxx;
+          c1 = minx;
           for (int i = 1; i <= raa; i++)
           {
             ctx_rasterizer_sort_active_edges (rasterizer);
@@ -23235,18 +23474,18 @@ ctx_rasterizer_rasterize_edges2 (CtxRasterizer *rasterizer, const int fill_rule,
             ctx_rasterizer_feed_pending_edges (rasterizer);
           }
         }
-	break;
+        break;
 #else
         default:
         { /* level of oversampling based on lowest steepness edges */
-	  const int raa=aa;
+          const int raa=aa;
           ctx_rasterizer_increment_edges (rasterizer, -CTX_AA_HALFSTEP2);
           memset (coverage, 0, pixs);
           const int scanline_increment = 15/raa;
           const uint8_t fraction = 255/raa;
 
-	  c0 = maxx;
-	  c1 = minx;
+          c0 = maxx;
+          c1 = minx;
           for (int i = 1; i <= raa; i++)
           {
             ctx_rasterizer_sort_active_edges (rasterizer);
@@ -23270,7 +23509,7 @@ ctx_rasterizer_rasterize_edges2 (CtxRasterizer *rasterizer, const int fill_rule,
       }
       dst += blit_stride;
 
-#if ESP_PLATFORM
+#if CONFIG_IDF_TARGET_ESP32C3
     if (rasterizer->scanline % (CTX_FULL_AA*10) == 0)
       taskYIELD();
 #endif
@@ -23442,7 +23681,7 @@ ctx_rasterizer_rasterize_edges3 (CtxRasterizer *rasterizer, const int fill_rule)
           ctx_rasterizer_feed_pending_edges (rasterizer);
     
           memset (coverage, 0, pixs);
-	  ctx_rasterizer_sort_active_edges (rasterizer);
+          ctx_rasterizer_sort_active_edges (rasterizer);
           ctx_rasterizer_generate_sdf (rasterizer, minx, maxx, coverage, is_winding, blur_radius);
           rasterizer->scanline += CTX_AA_HALFSTEP;
           ctx_rasterizer_increment_edges (rasterizer, CTX_FULL_AA);
@@ -23489,7 +23728,7 @@ CTX_SIMD_SUFFIX (ctx_rasterizer_rasterize_edges) (CtxRasterizer *rasterizer, con
          );
 #else
   const int allow_direct = 0;  // temporarily disabled
-			       // we seem to overrrun our scans
+                               // we seem to overrrun our scans
 #endif
 
 #if CTX_ENABLE_SHADOW_BLUR
@@ -23560,7 +23799,7 @@ void CTX_SIMD_SUFFIX(ctx_simd_setup)(void)
 
 #if CTX_ENABLE_RGB565
 
-void
+static void
 ctx_RGBA8_to_RGB565_BS (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, void *buf, int count)
 {
   uint16_t *pixel = (uint16_t *) buf;
@@ -23577,7 +23816,7 @@ ctx_RGBA8_to_RGB565_BS (CtxRasterizer *rasterizer, int x, const uint8_t *rgba, v
     }
 }
 
-void
+static void
 ctx_RGB565_BS_to_RGBA8 (CtxRasterizer *rasterizer, int x, const void *buf, uint8_t *rgba, int count)
 {
   const uint16_t *pixel = (uint16_t *) buf;
@@ -23654,7 +23893,7 @@ static inline void ctx_rasterizer_poly_to_edges (CtxRasterizer *rasterizer)
   for (unsigned int i = 0; i < count; i++)
     {
       if (segment[skipped].code == CTX_CLOSE_EDGE)
-	skipped ++;
+        skipped ++;
       else
       {
         if (segment[skipped].y1 < segment[skipped].y0)
@@ -23665,7 +23904,7 @@ static inline void ctx_rasterizer_poly_to_edges (CtxRasterizer *rasterizer)
         }
         else
         {
-	  segment[0] = segment[skipped];
+          segment[0] = segment[skipped];
         }
         segment++;
       }
@@ -23683,18 +23922,18 @@ ctx_rasterizer_close_path (CtxRasterizer *rasterizer)
         if (rasterizer->edge_list.entries == NULL)
           return;
         CtxSegment *segment = & ((CtxSegment*)rasterizer->edge_list.entries)[rasterizer->first_edge];
-	if (segment && segment->code == CTX_NEW_EDGE)
-	{
+        if (segment && segment->code == CTX_NEW_EDGE)
+        {
           CtxSegment entry = {{CTX_EDGE, 0, 0, 0, 0, 0}};
           int x1 = segment->x0;
-	  int y1 = segment->y0;
+          int y1 = segment->y0;
           entry.x0=x0;
           entry.y0=y0;
           entry.x1=x1;
           entry.y1=y1;
-	  // XXX 
+          // XXX 
           rasterizer->has_prev = 0;
-	  rasterizer->first_edge = -1;
+          rasterizer->first_edge = -1;
           ctx_edgelist_add_single (&rasterizer->edge_list, (CtxEntry*)&entry);
           entry = *segment;
           entry.code = CTX_CLOSE_EDGE;
@@ -23703,13 +23942,13 @@ ctx_rasterizer_close_path (CtxRasterizer *rasterizer)
 
           ctx_rasterizer_update_inner_point (rasterizer, x1, y1);
 
-	  float nx = x1 * (1.0f / CTX_SUBDIV);
-	  float ny = y1 * (1.0f / CTX_FULL_AA);
-	  ctx_device_to_user(rasterizer->backend.ctx, &nx, &ny);
+          float nx = x1 * (1.0f / CTX_SUBDIV);
+          float ny = y1 * (1.0f / CTX_FULL_AA);
+          ctx_device_to_user(rasterizer->backend.ctx, &nx, &ny);
           rasterizer->x = nx;
           rasterizer->y = ny;
           return;
-	}
+        }
     }
 }
 
@@ -23840,7 +24079,7 @@ ctx_bezier_sample_fixed (const CtxFixedBezier *b,
 
 static inline void
 ctx_rasterizer_bezier_divide_fixed (CtxRasterizer *rasterizer,
-				    const CtxFixedBezier *b,
+                                    const CtxFixedBezier *b,
                                     int sx, int sy,
                                     int ex, int ey,
                                     int s,
@@ -23965,9 +24204,19 @@ ctx_rasterizer_set_texture (CtxRasterizer *rasterizer,
                         &rasterizer->state->gstate.source_fill;
   rasterizer->state->source = 0;
 
-
-  source->type = CTX_SOURCE_NONE;
-  source->texture.buffer = NULL;
+  if (source->type == CTX_SOURCE_TEXTURE)
+  {
+    if (eid[0] != '!')
+    {
+      source->type = CTX_SOURCE_NONE;
+      source->texture.buffer = NULL;
+    }
+  }
+  else
+  {
+    source->type = CTX_SOURCE_NONE;
+    source->texture.buffer = NULL;
+  }
   int no = ctx_rasterizer_find_texture (rasterizer, eid);
   if (no < 0 || no >= CTX_MAX_TEXTURES) { no = 0; }
   if (rasterizer->texture_source->texture[no].data == NULL)
@@ -23994,7 +24243,7 @@ ctx_rasterizer_define_texture (CtxRasterizer *rasterizer,
                                int            height,
                                int            format,
                                char unsigned *data,
-			       int            steal_data)
+                               int            steal_data)
 {
 
   _ctx_texture_lock (); // we're using the same texture_source from all threads, keeping allocaitons down
@@ -24136,10 +24385,10 @@ ctx_rasterizer_fill (CtxRasterizer *rasterizer)
          float x1 = entry1->x1 * (1.0f / CTX_SUBDIV);
          float y1 = entry1->y1 * (1.0f / CTX_FULL_AA);
 
-	 x0 = ctx_maxf (x0, blit_x);
-	 y0 = ctx_maxf (y0, blit_y);
-	 x1 = ctx_minf (x1, blit_x + blit_width);
-	 y1 = ctx_minf (y1, blit_y + blit_height);
+         x0 = ctx_maxf (x0, blit_x);
+         y0 = ctx_maxf (y0, blit_y);
+         x1 = ctx_minf (x1, blit_x + blit_width);
+         y1 = ctx_minf (y1, blit_y + blit_height);
 
          if ((x1 > x0) & (y1 > y0))
          {
@@ -24694,7 +24943,7 @@ ctx_rasterizer_stroke (CtxRasterizer *rasterizer)
 #if CTX_ENABLE_SHADOW_BLUR
            & (!rasterizer->in_shadow)
 #endif
-	   & (rasterizer->state->gstate.source_fill.type != CTX_SOURCE_TEXTURE)
+           & (rasterizer->state->gstate.source_fill.type != CTX_SOURCE_TEXTURE)
          )
        {
         float x0 = entry3->x1 * 1.0f / CTX_SUBDIV;
@@ -24791,7 +25040,7 @@ foo:
                   // XXX possible miter line-to
              //   ctx_rasterizer_line_to (rasterizer, prev_x-dy+10, prev_y+dx+10);
                   ctx_rasterizer_line_to (rasterizer, x-dy,      y+dx);
-              	  prev_x = x;
+                  prev_x = x;
                   prev_y = y;
                 }
               if (CTX_UNLIKELY(segment->code == CTX_NEW_EDGE))
@@ -25649,7 +25898,7 @@ ctx_rasterizer_process (Ctx *ctx, const CtxCommand *c)
       case CTX_COLOR_SPACE:
       case CTX_STROKE_SOURCE:
         ctx_interpret_style (state, entry, NULL);
-	break;
+        break;
 #if CTX_ENABLE_SHADOW_BLUR
       case CTX_SHADOW_COLOR:
         {
@@ -25957,17 +26206,17 @@ again:
                 float splitx = x * p + (1.0f - p) * prev_x;
                 float splity = y * p + (1.0f - p) * prev_y;
 
-		/* TODO : check for intersection rather than just end points being in raster-rect */
-		if ( ((splitx - lr >= rasterizer->blit_x) &
-		      (prev_x - lr >= rasterizer->blit_x) &
-		      (splity - lr >= rasterizer->blit_y) &
-		      (prev_y - lr >= rasterizer->blit_y)) |
+                /* TODO : check for intersection rather than just end points being in raster-rect */
+                if ( ((splitx - lr >= rasterizer->blit_x) &
+                      (prev_x - lr >= rasterizer->blit_x) &
+                      (splity - lr >= rasterizer->blit_y) &
+                      (prev_y - lr >= rasterizer->blit_y)) |
 
-		     ((splitx + lr < rasterizer->blit_x + rasterizer->blit_width) &
-		      (prev_x + lr < rasterizer->blit_x + rasterizer->blit_width) &
-		      (splity + lr < rasterizer->blit_y + rasterizer->blit_height) &
-		      (prev_y + lr < rasterizer->blit_y + rasterizer->blit_height)))
-		{
+                     ((splitx + lr < rasterizer->blit_x + rasterizer->blit_width) &
+                      (prev_x + lr < rasterizer->blit_x + rasterizer->blit_width) &
+                      (splity + lr < rasterizer->blit_y + rasterizer->blit_height) &
+                      (prev_y + lr < rasterizer->blit_y + rasterizer->blit_height)))
+                {
                   if (is_down)
                   {
                     ctx_rasterizer_line_to (rasterizer, splitx, splity);
@@ -25978,13 +26227,13 @@ again:
                     ctx_rasterizer_move_to (rasterizer, splitx, splity);
                     is_down = 1;
                   }
-		}
+                }
                 prev_x = splitx;
                 prev_y = splity;
                 dash_no++;
                 dash_lpos=0;
                 if (dash_no >= n_dashes) dash_no = 0;
-		if (max_again > 0)
+                if (max_again > 0)
                   goto again;
               }
               else
@@ -26030,7 +26279,7 @@ foo:
         ctx_rasterizer_text (rasterizer, ctx_arg_string(), 0);
         rasterizer->in_text--;
         ctx_rasterizer_reset (rasterizer);
-#if ESP_PLATFORM
+#if CONFIG_IDF_TARGET_ESP32C3
         taskYIELD();
 #endif
         break;
@@ -26042,7 +26291,7 @@ foo:
         if (stroke) unichar -= stroke;
         ctx_rasterizer_glyph (rasterizer, entry[0].data.u32[0], stroke);
         }
-#if ESP_PLATFORM
+#if CONFIG_IDF_TARGET_ESP32C3
         taskYIELD();
 #endif
         break;
@@ -26051,7 +26300,7 @@ foo:
         ctx_rasterizer_rectangle (rasterizer, -1000.0, -1000.0, 11000, 11000);
         ctx_rasterizer_fill (rasterizer);
         ctx_rasterizer_reset (rasterizer);
-#if ESP_PLATFORM
+#if CONFIG_IDF_TARGET_ESP32C3
         taskYIELD();
 #endif
         break;
@@ -26059,19 +26308,19 @@ foo:
         if (!ctx->bail)
         {
           if (rasterizer->edge_list.count == 0)break;
-	  int preserve = rasterizer->preserve;
+          int preserve = rasterizer->preserve;
 #if CTX_ENABLE_SHADOW_BLUR
         if ((state->gstate.shadow_blur > 0.0f) & (!rasterizer->in_text) & (!rasterizer->in_shadow))
-	{
+        {
           ctx_rasterizer_shadow_fill (rasterizer);
-	}
+        }
 #endif
         ctx_rasterizer_fill (rasterizer);
-	if (preserve)
+        if (preserve)
           ctx_rasterizer_reset_soft (rasterizer);
-	else
+        else
           ctx_rasterizer_reset (rasterizer);
-#if ESP_PLATFORM
+#if CONFIG_IDF_TARGET_ESP32C3
         taskYIELD();
 #endif
         }
@@ -26082,7 +26331,7 @@ foo:
         break;
       case CTX_CLIP:
         ctx_rasterizer_clip (rasterizer);
-#if ESP_PLATFORM
+#if CONFIG_IDF_TARGET_ESP32C3
         taskYIELD();
 #endif
         break;
@@ -26094,19 +26343,19 @@ foo:
         rasterizer->comp_op = NULL;
         break;
       case CTX_VIEW_BOX:
-	{ // XXX : this can screw with transforms if one is not careful
-	   float x = ctx_arg_float(0),
+        { // XXX : this can screw with transforms if one is not careful
+           float x = ctx_arg_float(0),
                        y = ctx_arg_float(1),
                        width = ctx_arg_float(2),
                        height = ctx_arg_float(3);
-	   float factor = ctx_width (ctx)/width;
-	   float factorh = ctx_height (ctx)/height;
+           float factor = ctx_width (ctx)/width;
+           float factorh = ctx_height (ctx)/height;
 
-	   if (factorh <= factor) factor = factorh;
+           if (factorh <= factor) factor = factorh;
 
-	   ctx_translate (ctx, -x, -y);
-	   ctx_scale (ctx, factor, factor);
-	}
+           ctx_translate (ctx, -x, -y);
+           ctx_scale (ctx, factor, factor);
+        }
         break;
     }
   ctx_interpret_pos_bare (state, entry, NULL);
@@ -26144,14 +26393,14 @@ CtxAntialias ctx_get_antialias (Ctx *ctx)
   {
     case 0: 
     case 1:
-	return CTX_ANTIALIAS_NONE;
+        return CTX_ANTIALIAS_NONE;
     case 3:
-	return CTX_ANTIALIAS_FAST;
+        return CTX_ANTIALIAS_FAST;
     case 5:
-	return CTX_ANTIALIAS_GOOD;
+        return CTX_ANTIALIAS_GOOD;
     default:
     case 15:
-	return CTX_ANTIALIAS_FULL;
+        return CTX_ANTIALIAS_FULL;
   }
 }
 
@@ -26215,6 +26464,11 @@ ctx_rasterizer_init (CtxRasterizer *rasterizer, Ctx *ctx, Ctx *texture_source, C
     pixel_format = CTX_FORMAT_RGBA8;
     rasterizer->swap_red_green = 1;
   }
+  else if (pixel_format == CTX_FORMAT_BGR8)
+  {
+    pixel_format = CTX_FORMAT_RGB8;
+    rasterizer->swap_red_green = 1;
+  }
 
   rasterizer->format = ctx_pixel_format_info (pixel_format);
 
@@ -26270,6 +26524,11 @@ ctx_rasterizer_reinit (Ctx *ctx,
   if (pixel_format == CTX_FORMAT_BGRA8)
   {
     pixel_format = CTX_FORMAT_RGBA8;
+    rasterizer->swap_red_green = 1;
+  }
+  else if (pixel_format == CTX_FORMAT_BGR8)
+  {
+    pixel_format = CTX_FORMAT_RGB8;
     rasterizer->swap_red_green = 1;
   }
 
@@ -34737,7 +34996,7 @@ ctx_drawlist_add_single (CtxDrawlist *drawlist, const CtxEntry *entry)
 }
 
 
-int
+static inline int
 ctx_add_single (Ctx *ctx, void *entry)
 {
   return ctx_drawlist_add_single (&ctx->drawlist, (CtxEntry *) entry);
@@ -38844,7 +39103,6 @@ ctx_utf8_to_unichar (const char *input)
 #endif
 #endif
 
-#if CTX_RAW_KB_EVENTS
 
 int ctx_term_raw (int fd);
 void ctx_term_noraw (int fd);
@@ -38858,62 +39116,65 @@ static void ctx_drain_fd (int fd)
   FD_ZERO(&rfds);
   FD_SET(fd, &rfds);
   tv.tv_sec = 0;
-  tv.tv_usec = 1000;
+  tv.tv_usec = 100;
   while (select(fd+1, &rfds, NULL, NULL, &tv)>0)
   {
     read (fd, buf, sizeof(buf));
-    tv.tv_sec = 0;
-    tv.tv_usec = 1000;
+    tv.tv_sec = 1;
+    tv.tv_usec = 100;
     FD_ZERO(&rfds);
     FD_SET(fd, &rfds);
   }
 }
 
 
-void ctx_terminal_dim (int *width, int *height, int rc)
+void ctx_terminal_dim (int in_fd, int out_fd, int *width, int *height, int rc)
 {
   char buf[128];
-  ctx_drain_fd(STDIN_FILENO);
+  ctx_term_raw(in_fd);
+//ctx_drain_fd(in_fd);
+
+
   if (rc)
   {
-    fprintf (stdout, "\033[18t");
+    write (out_fd, "\033[18t", 5);
     if (width) *width = 9;
     if (height) *height = 7;
   }
   else
   {
-    fprintf (stdout, "\033[14t");
+    write (out_fd, "\033[14t", 5);
     if (width) *width = 400;
     if (height) *height = 300;
   }
-  ctx_term_raw(STDIN_FILENO);
-  fflush (NULL);
+  sync ();
   int length = 0;
   struct timeval tv = {0,0};
   fd_set rfds;
   
   FD_ZERO(&rfds);
-  FD_SET(0, &rfds);
-  tv.tv_sec = 1;
+  FD_SET(in_fd, &rfds);
+  tv.tv_sec = 0;
+  tv.tv_usec = 1000 * 500;
   int ts = 0;
-  for (int n = 0; ts < 1 && select(1, &rfds, NULL, NULL, &tv) &&
-		  n < 100 
-		  ; n++)
+  for (int n = 0; ts < 1 && select(in_fd+1, &rfds, NULL, NULL, &tv) > 0 &&
+                  n < 100 
+                  ; n++)
   {
-    if (read (STDIN_FILENO, &buf[length], 1) > 0)
+    if (read (in_fd, &buf[length], 1) > 0)
     {
       if (buf[length] == 't')
       {
-	ts++;
+        ts++;
       }
       length++;
     } 
-    tv.tv_sec = 1;
-    tv.tv_usec = 0;
+    tv.tv_sec = 0;
+    tv.tv_usec = 1000 * 250;
     FD_ZERO(&rfds);
-    FD_SET(0, &rfds);
+    FD_SET(in_fd, &rfds);
   }
-  ctx_term_noraw(STDIN_FILENO);
+  ctx_term_noraw(in_fd);
   buf[length]=0;
   //fprintf (stderr, "{{{%i %s]%i\n", length, buf+1, ts);
   char *semi = strchr (buf, ';');
@@ -38928,73 +39189,26 @@ void ctx_terminal_dim (int *width, int *height, int rc)
 
 }
 
-int ctx_terminal_width (void)
+int ctx_terminal_width (int in_fd, int out_fd)
 {
-  int ret; ctx_terminal_dim(&ret, NULL, 0); return ret;
+  int ret; ctx_terminal_dim(in_fd, out_fd, &ret, NULL, 0); return ret;
 }
 
-int ctx_terminal_height (void)
+int ctx_terminal_height (int in_fd, int out_fd)
 {
-  int ret; ctx_terminal_dim(NULL, &ret, 0); return ret;
+  int ret; ctx_terminal_dim(in_fd, out_fd, NULL, &ret, 0); return ret;
 }
 
 
-int ctx_terminal_cols (void)
+int ctx_terminal_cols (int in_fd, int out_fd)
 {
-  int ret; ctx_terminal_dim(&ret, NULL, 1); return ret;
+  int ret; ctx_terminal_dim(in_fd, out_fd, &ret, NULL, 1); return ret;
 } 
 
-int ctx_terminal_rows (void)
+int ctx_terminal_rows (int in_fd, int out_fd)
 {
-  int ret; ctx_terminal_dim(NULL, &ret, 1); return ret;
+  int ret; ctx_terminal_dim(in_fd, out_fd, NULL, &ret, 1); return ret;
 }
-
-
-#else
-
-
-int ctx_terminal_width (void)
-{
-#if CTX_PTY
-  struct winsize ws; 
-  if (ioctl(0,TIOCGWINSZ,&ws)==0)
-    return ws.ws_xpixel;
-#endif
-  return 240;
-} 
-
-int ctx_terminal_height (void)
-{
-#if CTX_PTY
-  struct winsize ws; 
-  if (ioctl(0,TIOCGWINSZ,&ws)==0)
-    return ws.ws_ypixel;
-#endif
-  return 240;
-}
-
-
-int ctx_terminal_cols (void)
-{
-#if CTX_PTY
-  struct winsize ws; 
-  if (ioctl(0,TIOCGWINSZ,&ws)==0)
-    return ws.ws_col;
-#endif
-  return 40;
-} 
-
-int ctx_terminal_rows (void)
-{
-#if CTX_PTY
-  struct winsize ws; 
-  if (ioctl(0,TIOCGWINSZ,&ws)==0)
-    return ws.ws_row;
-#endif
-  return 16;
-}
-
-#endif
 
 
 #define DECTCEM_CURSOR_SHOW      "\033[?25h"
@@ -39362,6 +39576,8 @@ int ctx_term_raw (int fd)
       //atexit (nc_at_exit);
       atexit_registered = 1;
     }
+  if (fd == STDIN_FILENO && nc_is_raw)
+    return 0;
   if (tcgetattr (fd, &orig_attr) == -1)
     return -1;
   raw = orig_attr;  /* modify the original mode */
@@ -39610,6 +39826,7 @@ const char *ctx_nct_get_event (Ctx *n, int timeoutms, int *x, int *y)
 #endif
 }
 
+// this event provider uses regular terminal mouse and key reporting
 void ctx_nct_consume_events (Ctx *ctx)
 {
   int ix, iy;
@@ -39690,72 +39907,6 @@ void ctx_nct_consume_events (Ctx *ctx)
     }
     max_events --;
   }  while (event && max_events > 0);
-}
-
-const char *ctx_native_get_event (Ctx *n, int timeoutms)
-{
-#if CTX_PTY
-  static unsigned char buf[256];
-  int length;
-
-  if (!ctx_term_signal_installed)
-    {
-      ctx_term_raw (STDIN_FILENO);
-      ctx_term_signal_installed = 1;
-      signal (SIGWINCH, nc_resize_term);
-    }
-
-  int got_event = 0;
-  int bail = 100;
-  {
-    int elapsed = 0;
-
-    do {
-      if (size_changed)
-        {
-          size_changed = 0;
-          return "size-changed";
-        }
-      got_event = ctx_nct_has_event (n, MIN(CTX_DELAY_MS, timeoutms-elapsed));
-      if (size_changed)
-        {
-          size_changed = 0;
-          return "size-changed";
-        }
-      /* only do this if the client has asked for idle events,
-       * and perhaps programmed the ms timer?
-       */
-      elapsed += MIN(CTX_DELAY_MS, timeoutms-elapsed);
-      if (!got_event && timeoutms && elapsed >= timeoutms)
-      {
-        return "idle";
-      }
-      bail --; 
-    } while (!got_event && bail > 0);
-  }
-
-  if (got_event)
-  for (length = 0; got_event && length < 200; length ++)
-  {
-    if (read (STDIN_FILENO, &buf[length], 1) != -1)
-      {
-         buf[length+1] = 0;
-         if (!strcmp ((char*)buf, "\033[0n"))
-         {
-           ctx_frame_ack = 1;
-           return NULL;
-         }
-         else if (buf[length]=='\n')
-         {
-	   //fprintf (stderr, "%s", buf);
-           buf[length]=0;
-           return (const char*)buf;
-         }
-      }
-      got_event = ctx_nct_has_event (n, 5);
-    }
-#endif
-  return NULL;
 }
 
 const char *ctx_key_get_label (Ctx  *n, const char *nick)
@@ -39857,28 +40008,28 @@ static mtx_t _ctx_events_mtx;
 #endif
 
 
-void _ctx_events_lock (void)
+static inline void _ctx_events_lock (void)
 {
 #if CTX_THREADS
   mtx_lock (&_ctx_events_mtx);
 #endif
 }
 
-void _ctx_events_unlock (void)
+static inline void _ctx_events_unlock (void)
 {
 #if CTX_THREADS
   mtx_unlock (&_ctx_events_mtx);
 #endif
 }
 
-void _ctx_texture_lock (void)
+static void _ctx_texture_lock (void)
 {
 #if CTX_THREADS
   mtx_lock (&_ctx_texture_mtx);
 #endif
 }
 
-void _ctx_texture_unlock (void)
+static void _ctx_texture_unlock (void)
 {
 #if CTX_THREADS
   mtx_unlock (&_ctx_texture_mtx);
@@ -39925,6 +40076,8 @@ void ctx_list_backends(void)
     fprintf (stderr, " ctx");
 #if CTX_SDL
     fprintf (stderr, " sdl ");
+    fprintf (stderr, " sdl-fb ");
+    fprintf (stderr, " sdl-fb-full ");
 #endif
 #if CTX_KMS
     fprintf (stderr, " kms");
@@ -39944,10 +40097,9 @@ uint32_t ctx_ms (Ctx *ctx)
   return _ctx_ticks () / 1000;
 }
 
-#if CTX_TERMINAL_EVENTS
 
 void ctx_drain_fd (int infd);
-
+#if CTX_PTY
 int ctx_fd_supports_ctx (int outfd, int infd)
 {
   char buf[128];
@@ -39970,8 +40122,8 @@ int ctx_fd_supports_ctx (int outfd, int infd)
   tv.tv_sec = 1;
   int ys = 0;
   for (int n = 0; ys < 1 && select(infd+1, &rfds, NULL, NULL, &tv) &&
-		  n < 100 
-		  ; n++)
+                  n < 100 
+                  ; n++)
   {
     if (read (infd, &buf[length], 1) > 0)
     {
@@ -39998,10 +40150,12 @@ int ctx_fd_supports_ctx (int outfd, int infd)
 #endif
 
 #if CTX_FB
-Ctx *ctx_new_fb_cb (int width, int height);
+Ctx *ctx_new_fb_cb (int width, int height, int flags);
 #endif
 #if CTX_SDL
-Ctx *ctx_new_sdl_cb (int width, int height);
+Ctx *ctx_new_sdl_cb (int width, int height, int flags);
+Ctx *ctx_new_sdl_cb_fb (int width, int height, int flags);
+Ctx *ctx_new_sdl_cb_fb_full (int width, int height, int flags);
 #endif
 
 #if EMSCRIPTEN
@@ -40066,29 +40220,104 @@ static Ctx *ctx_new_ui (int width, int height, const char *backend)
     exit (-1);
   }
 
+  int flags = CTX_FLAG_SYNC;
+  if (getenv ("CTX_POINTER"))
+  {
+    if (atoi(getenv("CTX_POINTER")))
+      flags |= CTX_FLAG_POINTER;
+    else
+      flags &= ~CTX_FLAG_POINTER;
+  }
+  if (getenv ("CTX_SHOW_FPS"))
+  {
+    if (atoi(getenv("CTX_SHOW_FPS")))
+      flags |= CTX_FLAG_SHOW_FPS;
+    else
+      flags &= ~CTX_FLAG_SHOW_FPS;
+  }
+  if (getenv ("CTX_DAMAGE_CONTROL"))
+  {
+    if (atoi(getenv("CTX_DAMAGE_CONTROL")))
+      flags |= CTX_FLAG_DAMAGE_CONTROL;
+    else
+      flags &= ~CTX_FLAG_DAMAGE_CONTROL;
+  }
 #if CTX_FORMATTER
-#if CTX_TERMINAL_EVENTS
+
+  if (getenv ("CTX_SYNC"))
+  {
+    if (atoi(getenv("CTX_SYNC")))
+      flags |= CTX_FLAG_SYNC;
+    else
+      flags &= ~CTX_FLAG_SYNC;
+  }
+
   /* we do the query on auto but not on directly set ctx
    *
    */
-  if ((backend && !ctx_strcmp(backend, "ctx")) ||
+   #if CTX_NET
+  if (!ret && (backend && !strncmp(backend, "tcp", 3)))
+  {
+    char *dup = strdup (backend);
+    int port = 6150;
+    const char *ip = "127.0.0.1";
+    if (strchr(dup, ':') != strrchr (dup, ':'))
+      {
+        port = atoi(strrchr (dup, ':')+1);
+        *strrchr (dup, ':') = 0;
+      }
+    if (strchr(dup, ':'))
+      ip = strchr (dup, ':') + 1;
+    ret = ctx_new_net (width, height, flags, ip, port);
+    free (dup);
+  }
+  #endif
+
+#if CTX_NET && CTX_PTY && CTX_FORMATTER && CTX_EVENTS
+  if (!ret && ((backend && !ctx_strcmp(backend, "ctx")) ||
       (backend == NULL && 
-       ctx_fd_supports_ctx (STDOUT_FILENO, STDIN_FILENO)))
+       ctx_fd_supports_ctx (STDOUT_FILENO, STDIN_FILENO))))
   {
     if (!backend || !ctx_strcmp (backend, "ctx"))
     {
       // full blown stdio ctx protocol - in terminal or standalone
-      ret = ctx_new_ctx (width, height, CTX_FLAG_SYNC);
+      ret = ctx_new_ctx (width, height, flags);
     }
   }
+
+  if (!ret && ((backend && backend[0] == '/')))
+  {
+    int in_fd = open (backend, O_RDWR);
+    int out_fd = in_fd;//open (backend, 0, O_WRONLY);
+    if (in_fd > 0)
+    {
+       ctx_drain_fd (in_fd);
+       //if (ctx_fd_supports_ctx (in_fd, out_fd))
+       ret = ctx_new_fds (width, height, in_fd, out_fd, flags);
+    }
+
+  }
 #endif
+
 #endif
 
 #if CTX_SDL
   if (!ret && getenv ("DISPLAY"))
   {
     if ((backend==NULL) || (!ctx_strcmp (backend, "sdl")))
-      ret = ctx_new_sdl_cb (width, height);
+      ret = ctx_new_sdl_cb (width, height, flags);
+  }
+
+  if (!ret && getenv ("DISPLAY"))
+  {
+    if ((backend==NULL) || (!ctx_strcmp (backend, "sdl-fb-full")))
+      ret = ctx_new_sdl_cb_fb_full (width, height, flags);
+  }
+
+  if (!ret && getenv ("DISPLAY"))
+  {
+    if ((backend==NULL) || (!ctx_strcmp (backend, "sdl-fb")))
+      ret = ctx_new_sdl_cb_fb (width, height, flags);
   }
 #endif
 
@@ -40097,8 +40326,8 @@ static Ctx *ctx_new_ui (int width, int height, const char *backend)
     {
       if ((backend==NULL) ||
           (!ctx_strcmp (backend, "fb") ||
-	  (!ctx_strcmp (backend, "kms"))))
-        ret = ctx_new_fb_cb (width, height);
+          (!ctx_strcmp (backend, "kms"))))
+        ret = ctx_new_fb_cb (width, height, flags);
     }
 #endif
 
@@ -40127,21 +40356,22 @@ static Ctx *ctx_new_ui (int width, int height, const char *backend)
 }
 #endif
 #else
-void _ctx_texture_unlock (void)
+static void _ctx_texture_unlock (void)
 {
 }
-void _ctx_texture_lock (void)
+static void _ctx_texture_lock (void)
 {
 }
 
 #endif
+#if CTX_EVENTS
 void _ctx_resized (Ctx *ctx, int width, int height, long time);
-
 static int _ctx_delayed_resize(Ctx *ctx, void *d)
 {
   _ctx_resized (ctx, ctx->width, ctx->height, 0);
   return 0;
 }
+#endif
 
 void ctx_set_size (Ctx *ctx, int width, int height)
 {
@@ -40922,13 +41152,11 @@ CtxList *_ctx_detect_list (Ctx *ctx, float x, float y, CtxEventType type)
     {
       if (item->path)
       {
-        _mrg_restore_path (ctx, item->path);
         // XXX  - is this done on wrongly transformed coordinates?
-        if (ctx_in_fill (ctx, u, v))
+        if (ctx_in_fill_path (ctx, u, v, item->path))
         {
           ctx_list_prepend (&ret, item);
         }
-        ctx_reset_path (ctx);
       }
       else
       {
@@ -41014,7 +41242,7 @@ _ctx_emit_cb_item (Ctx *ctx, CtxItem *item, CtxEvent *event, CtxEventType type, 
       event->stop_propagate = transformed_event.stop_propagate; /* copy back the response */
       if (event->stop_propagate)
       {
-	ctx->events.event_depth--;
+        ctx->events.event_depth--;
         return event->stop_propagate;
       }
     }
@@ -41865,7 +42093,6 @@ ctx_key_press (Ctx *ctx, unsigned int keyval,
   char temp_key[128]="";
   char event_type[128]="";
   float x, y; int b;
-
   if (!string)
   {
     string = ctx_keycode_to_keyname (ctx->events.modifier_state, keyval);
@@ -41978,7 +42205,7 @@ ctx_key_press (Ctx *ctx, unsigned int keyval,
     {
       if (ctx->events.event_depth == 0)
       {
-	 // it is a real key-press , not a synthetic / on-screen one
+         // it is a real key-press , not a synthetic / on-screen one
          ctx->events.last_key_time = time;
       }
       if (item->cb[i].types & (CTX_KEY_PRESS))
@@ -42276,7 +42503,7 @@ int ctx_input_pending (Ctx *ctx, int timeout)
   return retval;
 }
 
-int ctx_clients_handle_events (Ctx *ctx);
+static int ctx_clients_handle_events (Ctx *ctx);
 void ctx_handle_events (Ctx *ctx)
 {
 #if CTX_VT
@@ -43030,8 +43257,8 @@ static int ctx_kb_raw_open (int skip)
       {
         if ((evbits & (1<<EV_KEY)))
         {
-	  int got_a = 0;
-	  int got_z = 0;
+          int got_a = 0;
+          int got_z = 0;
           size_t nchar = KEY_MAX/8+1;
           unsigned char bits[nchar];
           if (ioctl (fd, EVIOCGBIT(EV_KEY, sizeof (bits)), &bits)>=0)
@@ -43039,12 +43266,12 @@ static int ctx_kb_raw_open (int skip)
             got_a = bits[KEY_A/8] & (1 << (KEY_A & 7));
             got_z = bits[KEY_Z/8] & (1 << (KEY_Z & 7));
           }
-	  if (got_a && got_z)
-	  {
-	    if (skip == 0)
+          if (got_a && got_z)
+          {
+            if (skip == 0)
               return fd;
-	    skip--;
-	  }
+            skip--;
+          }
         }
       }
       close (fd);
@@ -43193,7 +43420,7 @@ static const CtxRawKey raw_key_map[]=
 static char *evsource_kb_raw_get_event (void)
 {
   struct input_event ev;
-  Ctx *ctx = (void*)ctx_ev_src_mice.priv;
+  Ctx *ctx = (void*)ctx_ev_src_kb_raw.priv;
 
   memset (&ev, 0, sizeof (ev));
   if (-1==read(kb_fd, &ev, sizeof(ev)))
@@ -43340,41 +43567,41 @@ static int ctx_linux_ts_open (void)
       {
         if ((evbits & (1<<EV_ABS)))
         {
-	  int touch = 0;
+          int touch = 0;
           size_t nchar = KEY_MAX/8+1;
           unsigned char bits[nchar];
 #define CHECK_BIT(bits,bitno)   bits[(bitno)/8] & (1 << ((bitno) & 7));
           if (ioctl (fd, EVIOCGBIT(EV_KEY, sizeof (bits)), &bits)>=0)
             touch = CHECK_BIT(bits, BTN_TOUCH);
-	  int pointer = propbits & (1<<INPUT_PROP_POINTER);
-	  int x_axis         = CHECK_BIT(absbits, ABS_X);
-	  int y_axis         = CHECK_BIT(absbits, ABS_Y);
-	  int slot           = CHECK_BIT(absbits,ABS_MT_SLOT);
-	  int x_axis_mt      = CHECK_BIT(absbits,ABS_MT_POSITION_X);
-	  int y_axis_mt      = CHECK_BIT(absbits,ABS_MT_POSITION_Y);
-	  int mt_tracking_id = CHECK_BIT(absbits,ABS_MT_TRACKING_ID);
+          int pointer = propbits & (1<<INPUT_PROP_POINTER);
+          int x_axis         = CHECK_BIT(absbits, ABS_X);
+          int y_axis         = CHECK_BIT(absbits, ABS_Y);
+          int slot           = CHECK_BIT(absbits,ABS_MT_SLOT);
+          int x_axis_mt      = CHECK_BIT(absbits,ABS_MT_POSITION_X);
+          int y_axis_mt      = CHECK_BIT(absbits,ABS_MT_POSITION_Y);
+          int mt_tracking_id = CHECK_BIT(absbits,ABS_MT_TRACKING_ID);
 #undef CHECK_BIT
 
           int touchpad_touchscreen = 0;
 
-	  if (getenv("CTX_TOUCHPAD_TOUCHSCREEN")) touchpad_touchscreen = 
-		  atoi(getenv("CTX_TOUCHPAD_TOUCHSCREEN"));
+          if (getenv("CTX_TOUCHPAD_TOUCHSCREEN")) touchpad_touchscreen = 
+                  atoi(getenv("CTX_TOUCHPAD_TOUCHSCREEN"));
 
-	  if (   ( !pointer || touchpad_touchscreen) && 
-	      (x_axis_mt && y_axis_mt && mt_tracking_id && slot))
-	  { // multi-touch, protocol-B
+          if (   ( !pointer || touchpad_touchscreen) && 
+              (x_axis_mt && y_axis_mt && mt_tracking_id && slot))
+          { // multi-touch, protocol-B
             ioctl(fd, EVIOCGABS(ABS_MT_POSITION_X), &ctx_linux_ts_abs_x);
             ioctl(fd, EVIOCGABS(ABS_MT_POSITION_Y), &ctx_linux_ts_abs_y);
-	    ts_is_mt = 1;
+            ts_is_mt = 1;
             return fd;
-	  }
-	  if (touch && !pointer && x_axis && y_axis)
-	  {
+          }
+          if (touch && !pointer && x_axis && y_axis)
+          {
             ioctl(fd, EVIOCGABS(ABS_X), &ctx_linux_ts_abs_x);
             ioctl(fd, EVIOCGABS(ABS_Y), &ctx_linux_ts_abs_y);
-	    ts_is_mt = 0;
+            ts_is_mt = 0;
             return fd;
-	  }
+          }
         }
       }
       close (fd);
@@ -43466,10 +43693,10 @@ static char *evsource_linux_ts_get_event (void)
           case ABS_MT_SLOT:
             mt_slot = ev.value;
             if (mt_slot >= CTX_MAX_DEVICES)
-	      mt_slot = CTX_MAX_DEVICES-1;
+              mt_slot = CTX_MAX_DEVICES-1;
             break;
           case ABS_MT_TRACKING_ID:
-	    ctx_mt[mt_slot].id = ev.value;
+            ctx_mt[mt_slot].id = ev.value;
             break;
        }
     }
@@ -43480,24 +43707,24 @@ static char *evsource_linux_ts_get_event (void)
     {
      if (ev.code == BTN_TOUCH || ev.code == BTN_LEFT)
      {
-	int prev_down_count = down_count;
+        int prev_down_count = down_count;
 
-	switch (ev.value)
-	{
+        switch (ev.value)
+        {
             case 0: /* up */
-	      down_count--;
-	      break;
+              down_count--;
+              break;
             case 1: /* down */
-	      down_count++;
-	      break;
-	}
-	if ( (prev_down_count!=0) != (down_count!=0))
-	{
-	   if (down_count)
-	     ctx_mt[0].id = 23;
-	   else
-	     ctx_mt[0].id = -1;
-	}
+              down_count++;
+              break;
+        }
+        if ( (prev_down_count!=0) != (down_count!=0))
+        {
+           if (down_count)
+             ctx_mt[0].id = 23;
+           else
+             ctx_mt[0].id = -1;
+        }
      }
     }
     else if (ev.type == EV_ABS)
@@ -43523,14 +43750,14 @@ static char *evsource_linux_ts_get_event (void)
       {
          if (ctx_mt[i].id == -1)
             ctx_pointer_release (ctx, ctx_mt[i].x, ctx_mt[i].y, 4+i, 0);
-	 else if (ctx_mt[i].id != ctx_mt[i].reported_id)
+         else if (ctx_mt[i].id != ctx_mt[i].reported_id)
             ctx_pointer_press (ctx, ctx_mt[i].x, ctx_mt[i].y, 4+i, 0);
-	 else
+         else
             ctx_pointer_motion (ctx, ctx_mt[i].x, ctx_mt[i].y, 4+i, 0);
 
-	 ctx_mt[i].reported_id = ctx_mt[i].id;
-	 ctx_mt[i].reported_x  = ctx_mt[i].x;
-	 ctx_mt[i].reported_y  = ctx_mt[i].y;
+         ctx_mt[i].reported_id = ctx_mt[i].id;
+         ctx_mt[i].reported_x  = ctx_mt[i].x;
+         ctx_mt[i].reported_y  = ctx_mt[i].y;
       }
     }
   }
@@ -43564,13 +43791,14 @@ void ctx_queue_draw (Ctx *ctx)
   ctx->dirty ++;
 }
 
-int ctx_in_fill (Ctx *ctx, float x, float y)
+#if CTX_CURRENT_PATH
+int ctx_in_fill_path (Ctx *ctx, float x, float y, CtxDrawlist *path)
 {
 #if CTX_RASTERIZER
   float x1, y1, x2, y2;
   float width, height;
   float factor = 1.0f;
-  ctx_path_extents (ctx, &x1, &y1, &x2, &y2);
+  ctx_path_extents_path (ctx, &x1, &y1, &x2, &y2, path);
   width = x2-x1;
   height = y2-y1;
   while ((width < 200 || height < 200) && factor < 16.0f)
@@ -43588,24 +43816,30 @@ int ctx_in_fill (Ctx *ctx, float x, float y)
 
   if (x1 <= x && x <= x2 && y1 <= y && y <= y2)
   {
-#if CTX_CURRENT_PATH
      uint32_t pixels[9] = {0,};
      Ctx *tester = ctx_new_for_framebuffer (&pixels[0], 3, 3, 3*4, CTX_FORMAT_RGBA8);
      ctx_translate (tester, -(x-1), -(y-1));
      ctx_scale (tester, factor, factor);
      ctx_gray (tester, 1.0f);
-     ctx_append_drawlist (tester, ctx->current_path.entries, ctx->current_path.count*9);
+     ctx_append_drawlist (tester, path->entries, path->count*9);
      ctx_fill (tester);
      ctx_destroy (tester);
      if (pixels[1+3] != 0)
        return 1;
      return 0;
-#else
-     return 1;
-#endif
   }
 #endif
   return 0;
+}
+#endif
+
+int ctx_in_fill (Ctx *ctx, float x, float y)
+{
+#if CTX_CURRENT_PATH
+  return ctx_in_fill_path (ctx, x, y, &ctx->current_path);
+#else
+  return 0;
+#endif
 }
 
 int ctx_in_stroke (Ctx *ctx, float x, float y)
@@ -43796,7 +44030,7 @@ struct
   int        color_stroke; // 0 is fill source  1 is stroke source
   CtxColorModel   color_model; // 1 gray 3 rgb 4 cmyk
   float      left_margin; // set by last user provided move_to
-			  //
+                          //
 
   int        translate_origin;
 
@@ -43831,7 +44065,7 @@ ctx_parser_set_size (CtxParser *parser,
 static CtxParser *
 ctx_parser_init (CtxParser *parser,
                  Ctx       *ctx,
-		 CtxParserConfig *config
+                 CtxParserConfig *config
                 )
 {
   memset (parser, 0, sizeof (CtxParser) );
@@ -44094,9 +44328,9 @@ static int ctx_parser_resolve_command (CtxParser *parser, const uint8_t *str)
             return ctx_parser_set_command (parser, CTX_LINE_WIDTH);
           case SQZ_lineDashOffset:
             return ctx_parser_set_command (parser, CTX_LINE_DASH_OFFSET);
-	  case SQZ_strokePos:
+          case SQZ_strokePos:
             return ctx_parser_set_command (parser, CTX_STROKE_POS);
-	  case SQZ_feather:
+          case SQZ_feather:
             return ctx_parser_set_command (parser, CTX_FEATHER);
           case SQZ_lineHeight:
             return ctx_parser_set_command (parser, CTX_LINE_HEIGHT);
@@ -44315,6 +44549,8 @@ static inline int ctx_clamp (int val, int min, int max)
   return val;
 }
 
+#if CTX_EVENTS
+
 static void
 ctx_parser_response (CtxParser *parser, char *buf, int len)
 {
@@ -44374,6 +44610,7 @@ ctx_parser_key_press (CtxEvent *event, void *data1, void *data2)
   snprintf (buf, sizeof(buf)-1, "%s\n", event->string);
   ctx_parser_response ((CtxParser*)data1, buf, strlen (buf));
 }
+#endif
 
 static void ctx_parser_dispatch_command (CtxParser *parser)
 {
@@ -44492,13 +44729,13 @@ static void ctx_parser_dispatch_command (CtxParser *parser)
              int width  = (int)arg(0);
              int height = (int)arg(1);
              CtxPixelFormat format = (CtxPixelFormat)arg(2);
-	     if (width > 0 && height > 0 && width < 65536 && height < 65536 && ctx_pixel_format_info (format))
+             if (width > 0 && height > 0 && width < 65536 && height < 65536 && ctx_pixel_format_info (format))
              {
              int stride = ctx_pixel_format_get_stride (format, width);
              int data_len = stride * height;
              if (format == CTX_FORMAT_YUV420)
                  data_len = height * width + 2*(height/2) * (width/2);
-	  {
+          {
 
 
              if (parser->pos != data_len)
@@ -44516,8 +44753,8 @@ static void ctx_parser_dispatch_command (CtxParser *parser)
              }
              else
              ctx_define_texture (ctx, eid, width, height, stride, format, parser->holding, NULL);
-	     }
-	     }
+             }
+             }
           }
         }
         else
@@ -44631,8 +44868,8 @@ static void ctx_parser_dispatch_command (CtxParser *parser)
         {
           float cx = parser->pcx;
           float cy = parser->pcy;
-	  float ox = ctx_x (ctx);
-	  float oy = ctx_y (ctx);
+          float ox = ctx_x (ctx);
+          float oy = ctx_y (ctx);
           float ax = 2 * ox - cx;
           float ay = 2 * oy - cy;
           parser->pcx = arg(0) + ox;
@@ -44645,8 +44882,8 @@ static void ctx_parser_dispatch_command (CtxParser *parser)
         {
           float cx = parser->pcx;
           float cy = parser->pcy;
-	  float ox = ctx_x (ctx);
-	  float oy = ctx_y (ctx);
+          float ox = ctx_x (ctx);
+          float oy = ctx_y (ctx);
           float ax = 2 * ox - cx;
           float ay = 2 * oy - cy;
           ctx_curve_to (ctx, ax, ay, arg(0), arg(1),
@@ -44853,17 +45090,17 @@ static void ctx_parser_dispatch_command (CtxParser *parser)
         ctx_line_cap (ctx, (CtxLineCap) ctx_clamp (arg(0), 0, 2));
         break;
       case CTX_COMPOSITING_MODE:
-	{
-	  int val = (int)arg(0);
-	  val = ctx_clamp (val, 0, CTX_COMPOSITE_LAST);
+        {
+          int val = (int)arg(0);
+          val = ctx_clamp (val, 0, CTX_COMPOSITE_LAST);
           ctx_compositing_mode (ctx, (CtxCompositingMode) val );
-	}
+        }
         break;
       case CTX_BLEND_MODE:
         {
           int blend_mode = (int)arg(0);
           if (blend_mode == CTX_COLOR) blend_mode = CTX_BLEND_COLOR;
-	  blend_mode = ctx_clamp (blend_mode, 0, CTX_BLEND_LAST);
+          blend_mode = ctx_clamp (blend_mode, 0, CTX_BLEND_LAST);
           ctx_blend_mode (ctx, (CtxBlend)blend_mode);
         }
         break;
@@ -44900,24 +45137,24 @@ static void ctx_parser_dispatch_command (CtxParser *parser)
         ctx_round_rectangle (ctx, arg(0), arg(1), arg(2), arg(3), arg(4));
         break;
       case CTX_VIEW_BOX:
-	{
-	  float x = arg(0);
-	  float y = arg(1);
-	  float w = arg(2);
-	  float h = arg(3);
+        {
+          float x = arg(0);
+          float y = arg(1);
+          float w = arg(2);
+          float h = arg(3);
 
-	  if (w > 1 && h > 1)
-	  {
+          if (w > 1 && h > 1)
+          {
             ctx_view_box (ctx, x, y, w, h);
             ctx_parser_set_size (parser, w, h, 0, 0);
-	  }
-	}
+          }
+        }
         break;
       case CTX_LINEAR_GRADIENT:
         ctx_linear_gradient (ctx, arg(0), arg(1), arg(2), arg(3));
         break;
       case CTX_CONIC_GRADIENT:
-	// TODO - default arg3 to 1 if unspecified
+        // TODO - default arg3 to 1 if unspecified
         ctx_conic_gradient (ctx, arg(0), arg(1), arg(2), arg(3));
         break;
       case CTX_RADIAL_GRADIENT:
@@ -44943,23 +45180,27 @@ static void ctx_parser_dispatch_command (CtxParser *parser)
         ctx_close_path (ctx);
         break;
       case CTX_END_FRAME:
+      #if CTX_EVENTS
         if (parser->config.flags & CTX_FLAG_FORWARD_EVENTS)
-	{
-	  ctx_rectangle (ctx, 0, 0, ctx_width(ctx), ctx_height(ctx));
-	  ctx_listen (ctx, CTX_PRESS, ctx_parser_press, parser, NULL);
+        {
+          ctx_rectangle (ctx, 0, 0, ctx_width(ctx), ctx_height(ctx));
+          ctx_listen (ctx, CTX_PRESS, ctx_parser_press, parser, NULL);
           ctx_listen (ctx, CTX_MOTION, ctx_parser_motion, parser, NULL);
           ctx_listen (ctx, CTX_RELEASE, ctx_parser_release, parser, NULL);
           ctx_listen (ctx, CTX_KEY_DOWN, ctx_parser_key_down, parser, NULL);
           ctx_listen (ctx, CTX_KEY_PRESS, ctx_parser_key_press, parser, NULL);
           ctx_listen (ctx, CTX_KEY_UP, ctx_parser_key_up, parser, NULL);
-	  ctx_reset_path (ctx);
-	}
+          ctx_reset_path (ctx);
+        }
+      #endif
         if (parser->config.end_frame)
           { 
-	    parser->config.end_frame (parser->ctx, parser->config.user_data);
+            parser->config.end_frame (parser->ctx, parser->config.user_data);
           }
+      #if CTX_EVENTS
         if (parser->config.flags & CTX_FLAG_FORWARD_EVENTS)
-	  ctx_handle_events (ctx);
+          ctx_handle_events (ctx);
+      #endif
         break;
       case CTX_START_FRAME:
         if (parser->config.start_frame)
@@ -45142,7 +45383,7 @@ static void ctx_parser_word_done (CtxParser *parser)
   parser->holding[parser->pos]=0;
 
   if (parser->pos > 1 && (parser->holding[0]=='Z' || 
-			  parser->holding[0]=='z'))
+                          parser->holding[0]=='z'))
   {
     ctx_close_path (parser->ctx);
     memmove (parser->holding, parser->holding+1, parser->pos-1);
@@ -45280,62 +45521,64 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
         }
         return;
     }
+    #if CTX_EVENTS
       case CTX_PARSER_ESCAPE:
         if (parser->escape_first_char == 0)
-	{
+        {
           parser->escape_first_char = byte;
-	}
+        }
 
         if (byte >= 0x20 && byte <= 0x7f)
-	{
+        {
           ctx_parser_holding_append (parser, byte);
 
           if (parser->pos > 1 && ((byte >='a' && byte <= 'z') | ((byte >='A' && byte <= 'Z'))))
-	  {
-	     if (!strcmp ((char*)parser->holding, "[5n"))
-	     {
+          {
+             if (!strcmp ((char*)parser->holding, "[5n"))
+             {
                char buf[64]="\033[0n";
-	       ctx_parser_response (parser, buf, strlen(buf));
-	     }
-	     else if (!strcmp ((char*)parser->holding, "[?200$p"))
-	     {
+               ctx_wait_frame (parser->ctx, NULL);
+               ctx_parser_response (parser, buf, strlen(buf));
+             }
+             else if (!strcmp ((char*)parser->holding, "[?200$p"))
+             {
                char buf[64]="\033?200;2$y";
-	       ctx_parser_response (parser, buf, strlen(buf));
-	     }
-	     else if (!strcmp ((char*)parser->holding, "[14t"))
-	     {
+               ctx_parser_response (parser, buf, strlen(buf));
+             }
+             else if (!strcmp ((char*)parser->holding, "[14t"))
+             {
                char buf[64];
-	       sprintf (buf, "\033[4;%i;%it", (int)ctx_height(parser->ctx), (int)ctx_width(parser->ctx));
-	       ctx_parser_response (parser, buf, strlen(buf));
-	     }
-	     else if (!strcmp ((char*)parser->holding, "[18t"))
-	     {
+               sprintf (buf, "\033[4;%i;%it", (int)ctx_height(parser->ctx), (int)ctx_width(parser->ctx));
+               ctx_parser_response (parser, buf, strlen(buf));
+             }
+             else if (!strcmp ((char*)parser->holding, "[18t"))
+             {
                char buf[64];
-	       float font_size = ctx_height (parser->ctx) / 10.0f;
-	       sprintf (buf, "\033[8;%i;%it", (int)(ctx_height(parser->ctx)/font_size), (int)(ctx_width(parser->ctx) / font_size * 0.6f));
-	       ctx_parser_response (parser, buf, strlen(buf));
-	     }
-	     parser->state = CTX_PARSER_NEUTRAL;
-	  }
-	}
-	else
-	{
-	  parser->state = CTX_PARSER_NEUTRAL;
-	}
+               float font_size = ctx_height (parser->ctx) / 10.0f;
+               sprintf (buf, "\033[8;%i;%it", (int)(ctx_height(parser->ctx)/font_size), (int)(ctx_width(parser->ctx) / font_size * 0.6f));
+               ctx_parser_response (parser, buf, strlen(buf));
+             }
+             parser->state = CTX_PARSER_NEUTRAL;
+          }
+        }
+        else
+        {
+          parser->state = CTX_PARSER_NEUTRAL;
+        }
         break;
-
+#endif
       case CTX_PARSER_NEUTRAL:
         switch (byte)
           {
             case 27:
               if (parser->config.flags & CTX_FLAG_HANDLE_ESCAPES)
-	      {
-	        parser->state = CTX_PARSER_ESCAPE;
-		parser->escape_first_char = 0;
+              {
+                parser->state = CTX_PARSER_ESCAPE;
+                parser->escape_first_char = 0;
                 parser->pos = 0;
                 parser->holding[0] = 0;
-	      }
-	      break;
+              }
+              break;
 
             case  0: case  1: case  2: case  3:  case 4:  case 5:
             case  6: case  7: case  8: case 11: case 12: case 14:
@@ -45375,7 +45618,7 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
             case '-':
               parser->state = CTX_PARSER_NEGATIVE_NUMBER;
               parser->numbers[parser->n_numbers] = 0;
-	      parser->exponent =
+              parser->exponent =
               parser->decimal = 0;
               break;
             case '0': case '1': case '2': case '3': case '4':
@@ -45383,13 +45626,13 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
               parser->state = CTX_PARSER_NUMBER;
               parser->numbers[parser->n_numbers] = 0;
               parser->numbers[parser->n_numbers] += (byte - '0');
-	      parser->exponent =
+              parser->exponent =
               parser->decimal = 0;
               break;
             case '.':
               parser->state = CTX_PARSER_NUMBER;
               parser->numbers[parser->n_numbers] = 0;
-	      parser->exponent = 0;
+              parser->exponent = 0;
               parser->decimal = 1;
               break;
             default:
@@ -45402,7 +45645,7 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
       case CTX_PARSER_NUMBER:
       case CTX_PARSER_NEGATIVE_NUMBER:
         {
-	  int do_process = 0;
+          int do_process = 0;
           switch (byte)
             {
               case 0: case 1: case 2: case 3: case 4: case 5:
@@ -45431,42 +45674,42 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
                 parser->state = CTX_PARSER_COMMENT;
                 break;
               case '-':
-		if (parser->exponent==1)
-		{
-		  parser->exponent = -1;
-		}
-		else
-		{
+                if (parser->exponent==1)
+                {
+                  parser->exponent = -1;
+                }
+                else
+                {
                   ctx_parser_finish_number (parser);
                   parser->state = CTX_PARSER_NEGATIVE_NUMBER;
- 		  if (parser->n_numbers < CTX_PARSER_MAX_ARGS)
+                  if (parser->n_numbers < CTX_PARSER_MAX_ARGS)
                     parser->n_numbers ++;
                   parser->numbers[parser->n_numbers] = 0;
-	          parser->exponent =
+                  parser->exponent =
                   parser->decimal = 0;
-		  do_process = 1;
-		}
+                  do_process = 1;
+                }
                 break;
               case '.':
                 if (parser->decimal){
                   ctx_parser_finish_number (parser);
                   parser->state = CTX_PARSER_NUMBER;
-		  if (parser->n_numbers < CTX_PARSER_MAX_ARGS)
+                  if (parser->n_numbers < CTX_PARSER_MAX_ARGS)
                     parser->n_numbers ++;
                   parser->numbers[parser->n_numbers] = 0;
-		  do_process = 1;
-		}
-	        parser->exponent = 0;
+                  do_process = 1;
+                }
+                parser->exponent = 0;
                 parser->decimal = 1;
                 break;
               case '0': case '1': case '2': case '3': case '4':
               case '5': case '6': case '7': case '8': case '9':
-		if (parser->exponent)
-		{
-		   parser->exp *= 10;
-		   parser->exp += (byte - '0');
-		}
-		else if (parser->decimal)
+                if (parser->exponent)
+                {
+                   parser->exp *= 10;
+                   parser->exp += (byte - '0');
+                }
+                else if (parser->decimal)
                   {
                     parser->decimal *= 10;
                     parser->numbers[parser->n_numbers] += (byte - '0') / (1.0f * parser->decimal);
@@ -45514,11 +45757,11 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
                 }
                 parser->state = CTX_PARSER_NEUTRAL;
                 break;
-	      case 'e':
-	      case 'E':
-		parser->exponent = 1;
-		parser->exp = 0;
-		break;
+              case 'e':
+              case 'E':
+                parser->exponent = 1;
+                parser->exp = 0;
+                break;
               default:
                 ctx_parser_finish_number (parser);
 
@@ -45528,14 +45771,14 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
                 break;
             }
           if (do_process ||
-	       ((parser->state != CTX_PARSER_NUMBER) &&
+               ((parser->state != CTX_PARSER_NUMBER) &&
                (parser->state != CTX_PARSER_NEGATIVE_NUMBER)))
             {
-	      if (!do_process)
-	      {
-	        if (parser->n_numbers < CTX_PARSER_MAX_ARGS)
+              if (!do_process)
+              {
+                if (parser->n_numbers < CTX_PARSER_MAX_ARGS)
                   parser->n_numbers ++;
-	      }
+              }
 
               if (parser->n_numbers == parser->expected_args ||
                   parser->expected_args == CTX_ARG_COLLECT_NUMBERS ||
@@ -45557,7 +45800,7 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
                           default:
                       parser->n_numbers = 0;
                       parser->n_args = 0;
-		      parser->numbers[0] = parser->numbers[tmp1];
+                      parser->numbers[0] = parser->numbers[tmp1];
                       break;
                   }
                   parser->expected_args = tmp4;
@@ -45586,7 +45829,7 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
             case '-':
               parser->state = CTX_PARSER_NEGATIVE_NUMBER;
               parser->numbers[parser->n_numbers] = 0;
-	      parser->exponent =
+              parser->exponent =
               parser->decimal = 0;
               break;
             case '0': case '1': case '2': case '3': case '4':
@@ -45594,13 +45837,13 @@ static inline void ctx_parser_feed_byte (CtxParser *parser, char byte)
               parser->state = CTX_PARSER_NUMBER;
               parser->numbers[parser->n_numbers] = 0;
               parser->numbers[parser->n_numbers] += (byte - '0');
-	      parser->exponent =
+              parser->exponent =
               parser->decimal = 0;
               break;
             case '.':
               parser->state = CTX_PARSER_NUMBER;
               parser->numbers[parser->n_numbers] = 0;
-	      parser->exponent = 0;
+              parser->exponent = 0;
               parser->decimal = 1;
               break;
             default:
@@ -45723,7 +45966,7 @@ ctx_parse (Ctx *ctx, const char *string)
 
 CTX_EXPORT void
 ctx_parse_animation (Ctx *ctx, const char *string,
-		     float *scene_elapsed_time, 
+                     float *scene_elapsed_time, 
                      int *scene_no_p)
 {
   float time = *scene_elapsed_time;
@@ -45751,30 +45994,30 @@ ctx_parse_animation (Ctx *ctx, const char *string,
        if (!strncmp (&string[i], "newPage", 7))
        {
          if (scene_pos == scene_no)
-	 {
+         {
             if (scene_duration < time)
             {
               scene_no ++;
               (*scene_no_p)++;
               *scene_elapsed_time = time = time- scene_duration;
-	    }
-	    else
-	    {
-	      scene_start = start;
-	    }
-	 }
+            }
+            else
+            {
+              scene_start = start;
+            }
+         }
 
-	 scene_pos++;
-	 last_scene = scene_pos;
-	 start = i + 7;
-	 scene_duration = 5.0f;
-	 got_duration = 0;
+         scene_pos++;
+         last_scene = scene_pos;
+         start = i + 7;
+         scene_duration = 5.0f;
+         got_duration = 0;
        }
 
        if (!got_duration && !strncmp (&string[i], "duration ", 9))
        {
-	 scene_duration = _ctx_parse_float (&string[i+9], NULL);
-	 got_duration = 1;
+         scene_duration = _ctx_parse_float (&string[i+9], NULL);
+         got_duration = 1;
        }
     }
   }
@@ -45938,7 +46181,7 @@ ctx_parse_animation (Ctx *ctx, const char *string,
            val = _ctx_parse_float (eq+1, &ep);
 
         keys[n_keys] = key;
-	if (n_keys < MAX_KEY_FRAMES-1)
+        if (n_keys < MAX_KEY_FRAMES-1)
         values[n_keys++] = val;
 
         i+=(ep-sp)-1;
@@ -46224,9 +46467,9 @@ static inline void ctx_string_replace_utf8_ (CtxString *string, int pos, const c
   if (string->length + new_len - prev_len != strlen (string->str))
   {
       printf ("owww: pos:%i olen:%i new_len:%i prev_len:%i actual:%i computed:%i\n",
-			  pos, string->length, new_len, prev_len, strlen(string->str),
+                          pos, string->length, new_len, prev_len, strlen(string->str),
       string->length + new_len - prev_len != strlen (string->str)
-			  );
+                          );
   }
   //  XXX : fixing these to be update correctly - would speed up terminals
   string->length = strlen (string->str);
@@ -48327,74 +48570,143 @@ C("ð");C("ñ");C("ò");C("ó");C("ô");C("õ");C("ö");C("÷");C("ø");C("ù");
 #endif
 
 int ctx_frame_ack = -1;
+
+#if CTX_NET
+
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/time.h>
+#include <sys/socket.h>
+#include <netdb.h>
+
+typedef struct _CtxNet CtxNet;
+struct _CtxNet
+{
+   CtxBackend backend;
+   int  flags;
+   int  width;
+   int  height;
+   int  cols;
+   int  rows;
+
+   int sock; // client socket descriptor
+
+   int in_fd;
+   int out_fd;
+};
+
+//int ctx_frame_ack = -1;
 #if CTX_FORMATTER
 
-#define CTX_START_STRING " :\n"  // or " startFrame "
-#define CTX_END_STRING   " X\n"  // or " endFrame "
-
-static void ctx_ctx_end_frame (Ctx *ctx)
+static int ctx_net_strout (CtxNet *net, const char *str)
 {
-  CtxCtx *ctxctx = (CtxCtx*)ctx->backend;
+  if (str)
+    return write (net->out_fd, str, strlen (str));
+  return 0;
+}
 
-  fprintf (stdout, "\033[?201h");
-  fprintf (stdout, "\033[H\033[?25l\033[?200h");
-  fprintf (stdout, " :\n");
-  ctx_render_stream (ctxctx->backend.ctx, stdout, CTX_FORMATTER_FLAG_FLUSH);
-  fprintf (stdout, " X\n");
-  fflush (stdout);
+static void ctx_net_end_frame (Ctx *ctx)
+{
+  CtxNet *net = (CtxNet*)ctx->backend;
 
-  if (ctxctx->flags & CTX_FLAG_SYNC)
+  if (net->flags & CTX_FLAG_SYNC)
   {
-#if CTX_RAW_KB_EVENTS
-    ctx_drain_fd (STDIN_FILENO);
-#endif
-    fprintf (stdout, "\033[5n");
-    fflush (stdout);
+    ctx_net_strout (net, "\033[5n\n");
 
 #if CTX_EVENTS
     ctx_frame_ack = 0;
-    int bail = 20;
+    static int time = 0;
+    int bail_time = time + 500;
+    //int wait_time = time + 100; // this make us aim for 10fps...
+                                // we do this to avoid overwhelming uarts
+    int wait_time = time + 50; // this make us aim for 20fps...
+    //int wait_time = time + 25; // this make us aim for 40fps...
     do {
-       ctx_consume_events (ctxctx->backend.ctx);
-       bail--;
-    } while (ctx_frame_ack != 1 && bail > 0);
+       ctx_consume_events (net->backend.ctx);
+       time = ctx_ms(ctx);
+    } while (time < wait_time || (ctx_frame_ack != 1 && time < bail_time));
 #endif
-  }
-  else
+  } else
   {
-    fflush (stdout);
+    usleep (1000 * 50);
+    ctx_consume_events (net->backend.ctx);
   }
+
+  ctx_net_strout (net, "\033[?201h\033[H\033[?25l\033[?200h:\n");
+
+  ctx_render_fd (net->backend.ctx, net->out_fd, 0);//CTX_FORMATTER_FLAG_FLUSH);
+  ctx_net_strout (net, " X\n");
+
 }
 
-void ctx_ctx_destroy (CtxCtx *ctx)
+void ctx_net_destroy (CtxNet *net)
 {
-#if CTX_TERMINAL_EVENTS
-  nc_at_exit ();
-#endif
-  ctx_free (ctx);
-  /* we're not destoring the ctx member, this is function is called in ctx' teardown */
+  ctx_drain_fd (net->in_fd);
+  ctx_net_strout (net, "\033[?25h"
+                       "\033[?201l"
+                       "\033[?47l"   // XTERM_ALTSCREEN_OFF
+                       "\033[?1000l\033[?1003l" // TERMINAL_MOUSE_OFF
+                       "\033[?200l"
+                       "\033[?1049l");
+  ctx_term_noraw (net->in_fd);
+
+  if (net->sock)
+    close (net->sock);
+  ctx_free (net);
 }
 
-void ctx_ctx_consume_events (Ctx *ctx)
+#if CTX_AUDIO
+void ctx_ctx_pcm (Ctx *ctx);
+#endif
+
+static int ctx_net_has_data (CtxNet *net, int timeout)
+{
+  struct timeval tv = {0,0};
+  fd_set rfds;
+  FD_ZERO(&rfds);
+  FD_SET(net->in_fd, &rfds);
+  tv.tv_sec = 0;
+  tv.tv_usec = timeout;
+  return (select(net->in_fd+1, &rfds, NULL, NULL, &tv)>0);
+}
+
+static char *ctx_net_get_event (Ctx *ctx, int timeout)
+{
+  CtxNet *net = (CtxNet*)ctx->backend;
+  int got_event = ctx_net_has_data (net, timeout);
+  char buf[201];
+  int length;
+
+  if (got_event)
+  for (length = 0; got_event && length < 128; length ++)
+  {
+    if (read (net->in_fd, &buf[length], 1) != -1)
+      {
+         buf[length+1] = 0;
+         if (!strcmp ((char*)buf, "\033[0n"))
+         {
+           ctx_frame_ack = 1;
+           return ctx_strdup ("ack");
+         }
+         else if (buf[length]=='\n')
+         {
+           buf[length]=0;
+           return ctx_strdup (buf);
+         }
+      }
+      got_event = ctx_net_has_data (net, timeout);
+    }
+
+  return ctx_strdup ("idle");
+}
+
+static void ctx_net_consume_events (Ctx *ctx)
 {
   //int ix, iy;
-  CtxCtx *ctxctx = (CtxCtx*)ctx->backend;
-  const char *event = NULL;
+  CtxNet *net = (CtxNet*)ctx->backend;
+  char *event = NULL;
 #if CTX_AUDIO
-  ctx_ctx_pcm (ctx);
-#endif
-
-#if 0 //CTX_TERMINAL_EVENTS
-    { /* XXX : this is a work-around for signals not working properly, we are polling the
-         size with an ioctl per consume-events
-	 commented out - since it doesn't work when connected to a device with redirect stdin/stdout
-         */
-      struct winsize ws;
-      ioctl(0,TIOCGWINSZ,&ws);
-      ctxctx->cols = ws.ws_col;
-      ctxctx->rows = ws.ws_row;
-      ctx_set_size (ctx, ws.ws_xpixel, ws.ws_ypixel);
-    }
+  //ctx_ctx_pcm (ctx);
 #endif
 
     do {
@@ -48402,14 +48714,17 @@ void ctx_ctx_consume_events (Ctx *ctx)
       float x = 0, y = 0;
       int b = 0;
       char event_type[128]="";
-      event = ctx_native_get_event (ctx, 1000/120);
+      event = ctx_net_get_event (ctx, 1000/60);
 
       if (event)
       {
-      sscanf (event, "%s %f %f %i", event_type, &x, &y, &b);
-      if (!strcmp (event_type, "idle"))
+      sscanf (event, "%30s %f %f %i", event_type, &x, &y, &b);
+      if (!strcmp (event_type, "idle") ||
+          !strcmp (event_type, "ack"))
+       
       {
-              event = NULL;
+        ctx_free (event);
+        event = NULL;
       }
       else if (!strcmp (event_type, "pp"))
       {
@@ -48427,13 +48742,14 @@ void ctx_ctx_consume_events (Ctx *ctx)
       else if (!strcmp (event_type, "message"))
       {
         ctx_incoming_message (ctx, event + strlen ("message"), 0);
-      } else if (!strcmp (event, "size-changed"))
+      } 
+      else if (!strcmp (event, "size-changed"))
       {
-        fprintf (stdout, "\033[H\033[2J\033[?25l");fflush(stdout);
-        ctxctx->cols = ctx_terminal_cols ();
-        ctxctx->rows = ctx_terminal_rows ();
+        //fprintf (stdout, "\033[H\033[2J\033[?25l");fflush(stdout);
+        net->cols = ctx_terminal_cols (net->in_fd, net->out_fd);
+        net->rows = ctx_terminal_rows (net->in_fd, net->out_fd);
 
-        ctx_set_size (ctx, ctx_terminal_width(), ctx_terminal_height());
+        ctx_set_size (ctx, ctx_terminal_width(net->in_fd, net->out_fd), ctx_terminal_height(net->in_fd, net->out_fd));
 
         ctx_queue_draw (ctx);
 
@@ -48453,48 +48769,130 @@ void ctx_ctx_consume_events (Ctx *ctx)
       {
         ctx_key_press (ctx, 0, event, 0);
       }
+
+        if (event)
+          ctx_free (event);
       }
     } while (event);
 }
 
 
-Ctx *ctx_new_ctx (int width, int height, int flags)
+Ctx *ctx_new_net (int width, int height, int flags, const char *hostip, int port)
 {
   float font_size = 12.0;
-  Ctx *ctx = _ctx_new_drawlist (width, height);
-  CtxCtx *ctxctx = (CtxCtx*)ctx_calloc (1, sizeof (CtxCtx));
-  CtxBackend *backend = (CtxBackend*)ctxctx;
-  fprintf (stdout, "\033[?1049h");fflush(stdout);
-  ctxctx->flags = flags;
+  CtxNet *net = (CtxNet*)ctx_calloc (1, sizeof (CtxNet));
+  net->sock = socket (AF_INET, SOCK_STREAM,0);
+  if (net->sock < 0)
+  {
+    fprintf (stderr, "failed to create socket\n");
+    ctx_free (net);
+    return NULL;
+  }
+
+  struct sockaddr_in  server_addr;
+  server_addr.sin_family = AF_INET;
+  server_addr.sin_port = htons (port);
+  server_addr.sin_addr.s_addr = inet_addr (hostip);
+  int retcode = connect (net->sock, (struct sockaddr *)&server_addr, sizeof(server_addr));
+  if (retcode < 0)
+  {
+    fprintf(stderr, "*** ERROR - connect() failed \n");
+    ctx_free (net);
+    return NULL;
+  }
+
+  CtxBackend *backend = (CtxBackend*)net;
+
+  net->in_fd = net->out_fd = net->sock;
+
+  retcode = ctx_net_strout (net, "\033[?1049h\033[?200h\033[?201h");
+  if (retcode < 0)
+  {
+    fprintf(stderr, "*** ERROR - initial send() failed \n");
+    ctx_free (net);
+    return NULL;
+  }
+
+  net->flags = flags;
   if (width <= 0 || height <= 0)
   {
-    width  = ctxctx->width = ctx_terminal_width ();
-    height = ctxctx->height = ctx_terminal_height ();
-    ctxctx->cols = ctx_terminal_cols ();
-    ctxctx->rows = ctx_terminal_rows ();
-    font_size = height / ctxctx->rows;
-    //fprintf (stderr, "got dim: %ix%i fs:%f rows:%i\n", width, height, font_size, ctxctx->rows);
+    width  = net->width = ctx_terminal_width (net->in_fd, net->out_fd);
+    height = net->height = ctx_terminal_height (net->in_fd, net->out_fd);
+    net->cols = ctx_terminal_cols (net->in_fd, net->out_fd);
+    net->rows = ctx_terminal_rows (net->in_fd, net->out_fd);
+    font_size = height / net->rows;
+    //fprintf (stderr, "got dim: %ix%i fs:%f rows:%i\n", width, height, font_size, net->rows);
   }
   else
   {
-    ctxctx->width = width;
-    ctxctx->height = height;
-    ctxctx->cols   = width / 80;
-    ctxctx->rows   = height / 24;
+    net->width = width;
+    net->height = height;
+    net->cols   = width / 80;
+    net->rows   = height / 24;
   }
+  Ctx *ctx = _ctx_new_drawlist (width, height);
+
+
   backend->ctx = ctx;
-  backend->end_frame = ctx_ctx_end_frame;
+  backend->end_frame = ctx_net_end_frame;
   backend->type = CTX_BACKEND_CTX;
-  backend->destroy = (void(*)(void *))ctx_ctx_destroy;
+  backend->destroy = (void(*)(void *))ctx_net_destroy;
   backend->process = (void(*)(Ctx *a, const CtxCommand *c))ctx_drawlist_process;
-  backend->consume_events = ctx_ctx_consume_events;
-  ctx_set_backend (ctx, ctxctx);
+  backend->consume_events = ctx_net_consume_events;
+  ctx_set_backend (ctx, net);
   ctx_set_size (ctx, width, height);
   ctx_font_size (ctx, font_size);
   return ctx;
 }
 
-void ctx_ctx_pcm (Ctx *ctx);
+Ctx *ctx_new_fds (int width, int height, int in_fd, int out_fd, int flags)
+{
+  float font_size = 12.0;
+  Ctx *ctx = _ctx_new_drawlist (width, height);
+  CtxNet *net = (CtxNet*)ctx_calloc (1, sizeof (CtxNet));
+  CtxBackend *backend = (CtxBackend*)net;
+  net->in_fd = in_fd;
+  net->out_fd = out_fd;
+  
+  ctx_term_raw (net->in_fd);
+  //ctx_net_strout (net, "\033[?47h\033[?200h\033[?201h");
+  net->flags = flags;
+  if (width <= 0 || height <= 0)
+  {
+    width  = net->width = ctx_terminal_width (net->in_fd, net->out_fd);
+    height = net->height = ctx_terminal_height (net->in_fd, net->out_fd);
+    net->cols = ctx_terminal_cols (net->in_fd, net->out_fd);
+    net->rows = ctx_terminal_rows (net->in_fd, net->out_fd);
+    font_size = height / net->rows;
+  }
+  else
+  {
+    net->width = width;
+    net->height = height;
+    net->cols   = width / 80;
+    net->rows   = height / 24;
+  }
+  ctx_term_raw (net->in_fd);
+  ctx_net_strout (net, "\033[?1049h\n\033[?201h\n");
+
+  backend->ctx = ctx;
+  backend->end_frame = ctx_net_end_frame;
+  backend->type = CTX_BACKEND_CTX;
+  backend->destroy = (void(*)(void *))ctx_net_destroy;
+  backend->process = (void(*)(Ctx *a, const CtxCommand *c))ctx_drawlist_process;
+  backend->consume_events = ctx_net_consume_events;
+  ctx_set_backend (ctx, net);
+  ctx_set_size (ctx, width, height);
+  ctx_font_size (ctx, font_size);
+  return ctx;
+}
+
+Ctx *ctx_new_ctx (int width, int height, int flags)
+{
+  return ctx_new_fds (width, height, STDIN_FILENO, STDOUT_FILENO, flags);
+}
+
+#endif
 
 #endif
 
@@ -48539,9 +48937,9 @@ int ctx_cb_get_flags (Ctx *ctx)
 
 static inline uint16_t ctx_rgb332_to_rgb565 (uint8_t rgb, int byteswap)
 {
-   uint8_t red, green, blue;
-   ctx_332_unpack (rgb, &red, &green, &blue);
-   return ctx_565_pack (red, green, blue, byteswap);
+  uint8_t red, green, blue;
+  ctx_332_unpack (rgb, &red, &green, &blue);
+  return ctx_565_pack (red, green, blue, byteswap);
 }
 
 void
@@ -48549,12 +48947,12 @@ ctx_cb_set_memory_budget (Ctx *ctx, int buffer_size)
 {
   CtxCbBackend *backend_cb = (CtxCbBackend*)ctx->backend;
   backend_cb->config.buffer_size = buffer_size;
-  if (backend_cb->fb)
+  if (backend_cb->scratch)
   {
     if (backend_cb->allocated_fb)
-      ctx_free (backend_cb->fb);
+      ctx_free (backend_cb->scratch);
     backend_cb->allocated_fb = 0;
-    backend_cb->fb = NULL;
+    backend_cb->scratch = NULL;
   }
 }
 
@@ -48637,7 +49035,7 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
   Ctx *ctx           = backend_cb->ctx;
   int flags          = backend_cb->config.flags;
   int buffer_size    = backend_cb->config.buffer_size;
-  uint16_t *fb;
+  uint16_t *scratch;
   CtxPixelFormat format = backend_cb->config.format;
   int bpp            = ctx_pixel_format_bits_per_pixel (format) / 8;
   int abort          = 0;
@@ -48650,12 +49048,12 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
   byteswap = (format == CTX_FORMAT_RGB565_BYTESWAPPED);
 #endif
 
-  if (!backend_cb->fb)
+  if (!backend_cb->scratch)
   {
     backend_cb->allocated_fb = 1;
-    backend_cb->fb = (uint16_t*)ctx_malloc (buffer_size);
+    backend_cb->scratch = (uint16_t*)ctx_malloc (buffer_size);
   }
-  fb = backend_cb->fb;
+  scratch = backend_cb->scratch;
 
   void (*set_pixels) (Ctx *ctx, void *user_data, 
                       int x, int y, int w, int h, void *buf) =
@@ -48709,12 +49107,12 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
     int render_height = (buffer_size - (small_height * small_stride)) /
                         (width * bpp);
 
-    const uint8_t *fb_u8 = (uint8_t*)fb;
+    const uint8_t *fb_u8 = (uint8_t*)scratch;
     uint16_t *scaled = (uint16_t*)&fb_u8[small_height*small_stride];
 
-    memset(fb, 0, small_stride * small_height);
+    memset(scratch, 0, small_stride * small_height);
     CtxRasterizer *r = ctx_rasterizer_init ((CtxRasterizer*)&backend_cb->rasterizer,
-                rctx, NULL, &rctx->state, fb, 0, 0, small_width, small_height,
+                rctx, NULL, &rctx->state, scratch, 0, 0, small_width, small_height,
                 small_stride, tformat, CTX_ANTIALIAS_DEFAULT);
     ((CtxBackend*)r)->destroy = (CtxDestroyNotify)ctx_rasterizer_deinit;
     ctx_push_backend (rctx, r);
@@ -48735,7 +49133,7 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
 
     int yo = 0;
     if ((format == CTX_FORMAT_RGBA8) ||
-	(format == CTX_FORMAT_BGRA8))
+        (format == CTX_FORMAT_BGRA8))
     {
 
     do
@@ -48754,7 +49152,7 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
               int sx = 0;
               for (int x = 0; x < width;)
               {
-                uint32_t val = ((uint32_t*)fb)[sbase/4+(sx++)];
+                uint32_t val = ((uint32_t*)scratch)[sbase/4+(sx++)];
                 for (int i = 0; i < scale_factor && x < width; i++, x++)
                   ((uint32_t*)scaled)[off++]  = val;
               }
@@ -48867,7 +49265,7 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
               int sx = 0;
               for (int x = 0; x < width;)
               {
-                uint16_t val = fb[sbase/2+(sx++)];
+                uint16_t val = scratch[sbase/2+(sx++)];
                 for (int i = 0; i < scale_factor && x < width; i++, x++)
                   scaled[off++]  = val;
               }
@@ -48892,8 +49290,8 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
 
     if (backend_cb->config.update_fb && (flags & CTX_FLAG_INTRA_UPDATE))
        backend_cb->config.update_fb (ctx, backend_cb->config.update_fb_user_data?
-			                           backend_cb->config.update_fb_user_data:
-						   backend_cb->config.user_data);
+                                                   backend_cb->config.update_fb_user_data:
+                                                   backend_cb->config.user_data);
     // abort does not happen for low-res update
   }
   else
@@ -48905,7 +49303,7 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
        render_height = buffer_size / width / bpp;
     }
     CtxRasterizer *r = ctx_rasterizer_init((CtxRasterizer*)&backend_cb->rasterizer,
-                         rctx, NULL, &rctx->state, fb, 0, 0, width, height,
+                         rctx, NULL, &rctx->state, scratch, 0, 0, width, height,
                          width * bpp, format, CTX_ANTIALIAS_DEFAULT);
     ((CtxBackend*)r)->destroy = (CtxDestroyNotify)ctx_rasterizer_deinit;
     ctx_push_backend (rctx, r);
@@ -48918,12 +49316,12 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
     do
     {
       render_height = ctx_mini (render_height, y1-y0+1);
-      ctx_rasterizer_init (r, rctx, NULL, &rctx->state, fb, 0, 0, width,
+      ctx_rasterizer_init (r, rctx, NULL, &rctx->state, scratch, 0, 0, width,
                    render_height, width * bpp, format, CTX_ANTIALIAS_DEFAULT);
       ((CtxBackend*)r)->destroy = (CtxDestroyNotify)ctx_rasterizer_deinit;
 
       if (!keep_data)
-        memset (fb, 0, width * bpp * render_height);
+        memset (scratch, 0, width * bpp * render_height);
 
       ctx_translate (rctx, -1.0f * x0, -1.0f * y0);
       if (active_mask)
@@ -48932,14 +49330,14 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
         ctx_render_ctx (rctx, rctx);
 
       if (flags & CTX_FLAG_DAMAGE_CONTROL)
-        ctx_cb_mark_damage (width, height, bpp, fb);
+        ctx_cb_mark_damage (width, height, bpp, scratch);
       set_pixels (ctx, set_pixels_user_data, 
-                  x0, y0, width, render_height, (uint16_t*)fb);
+                  x0, y0, width, render_height, (uint16_t*)scratch);
 
       if (do_intra)
         abort = backend_cb->config.update_fb (ctx, backend_cb->config.update_fb_user_data?
-			                           backend_cb->config.update_fb_user_data:
-						   backend_cb->config.user_data);
+                                                   backend_cb->config.update_fb_user_data:
+                                                   backend_cb->config.user_data);
 
       y0 += render_height;
     } while (y0 < y1 && !abort);
@@ -48948,6 +49346,7 @@ static int ctx_render_cb (CtxCbBackend *backend_cb,
   return abort;
 }
 
+#if 0
 
 /* XXX: todo replace this with a single function that writes
  * to pointers, like path_extent
@@ -48989,14 +49388,23 @@ ctx_cb_extent (Ctx *ctx, float *x0, float *y0, float *x1, float *y1)
   if (y1) *y1 = ctx_cb_y1 (ctx);
 }
 
+#endif
+
 static void
 ctx_cb_start_frame (Ctx *ctx)
 {
   CtxCbBackend *cb_backend = (CtxCbBackend*)ctx->backend;
   cb_backend->re_render = 0;
 #if CTX_EVENTS
-  // ctx_handle_events (ctx);
+  //ctx_handle_events (ctx);
 #endif
+  //ctx_save (ctx);
+  if ((cb_backend->rctx) && !(cb_backend->config.flags & CTX_FLAG_RENDER_THREAD))
+  {
+    ctx_rasterizer_init ((CtxRasterizer*)cb_backend->rctx->backend,
+           cb_backend->rctx, NULL, &cb_backend->rctx->state, cb_backend->config.fb, 0, 0, ctx->width, ctx->height,
+           ctx_pixel_format_get_stride (cb_backend->config.format, ctx->width), cb_backend->config.format, CTX_ANTIALIAS_DEFAULT);
+  }
 }
 
 static void
@@ -49136,7 +49544,7 @@ ctx_cb_render_frame (Ctx *ctx)
 
          if (in_low_res)
          {
-	     cb_backend->re_render = 1;
+             cb_backend->re_render = 1;
              abort = ctx_render_cb (cb_backend, x0, y0, x1, y1, active_mask);
              for (int row = cb_backend->min_row; row <= cb_backend->max_row; row++)
                for (int col = cb_backend->min_col; col <= cb_backend->max_col; col++)
@@ -49157,11 +49565,14 @@ ctx_cb_render_frame (Ctx *ctx)
          else // full res
          {
            tile_no = 0;
-	   cb_backend->re_render = 0;
+           cb_backend->re_render = 0;
 
-           if (width * height * bpp <= cb_backend->config.buffer_size)
+           if (width * height * bpp <= cb_backend->config.buffer_size &&
+               dirty_tiles * (tile_width * tile_height) >= (width * height) * 3 / 4
+               )
            {
-             // we have enough memory to render all in one go
+             // we have enough memory to render all in one go -
+             // and we do not add more than 25% of pixel re-render overhead
              active_mask = 0;
              for (int row = cb_backend->min_row; row <= cb_backend->max_row; row++)
                for (int col = cb_backend->min_col; col <= cb_backend->max_col; col++)
@@ -49288,23 +49699,39 @@ ctx_cb_render_thread (CtxCbBackend *cb_backend)
     while (cb_backend->rendering == 0)
     {
       mtx_unlock (&cb_backend->mtx);
+      #if 1
       if (cb_backend->config.renderer_idle)
         cb_backend->config.renderer_idle (ctx, cb_backend->config.renderer_idle_user_data?
                                                cb_backend->config.renderer_idle_user_data:
                                                cb_backend->config.user_data);
-      usleep (1000);
+      #endif
+      usleep (500);
       mtx_lock (&cb_backend->mtx);
       if (ctx_cb_kill)
-	break;
+        break;
     }
 
-    if (!ctx_cb_kill && cb_backend->rendering == 1)
+    if (!ctx_cb_kill && cb_backend->rendering >= 1)
     {
+      int flush = (cb_backend->rendering == 2);
       mtx_unlock (&cb_backend->mtx);
 
-      ctx_cb_render_frame (ctx);
-      if (cb_backend->re_render)
+      if (cb_backend->config.flags & CTX_FLAG_FULL_FB)
+      {
+         Ctx *rctx = cb_backend->rctx;
+         ctx_render_ctx (cb_backend->drawlist_copy, rctx);
+
+         if (flush && cb_backend->config.update_fb)
+            cb_backend->config.update_fb (ctx, cb_backend->config.update_fb_user_data?
+                                               cb_backend->config.update_fb_user_data:
+                                               cb_backend->config.user_data);
+      }
+      else
+      {
         ctx_cb_render_frame (ctx);
+        if (cb_backend->re_render)
+          ctx_cb_render_frame (ctx);
+      }
 
       mtx_lock (&cb_backend->mtx);
       cb_backend->rendering = 0;
@@ -49326,8 +49753,8 @@ ctx_cb_render_thread (CtxCbBackend *cb_backend)
 }
 #endif
 
-#if CTX_PARSER
-void ctx_draw_pointer (Ctx *ctx, float x, float y, CtxCursor cursor)
+#if CTX_PARSER & CTX_EVENTS
+static void ctx_draw_pointer (Ctx *ctx, float x, float y, CtxCursor cursor)
 {
 #define CURSOR_POST " rgba 0 0 0 0.5 z preserve fill rgba 1 1 1 0.5 lineWidth 2 stroke"
     const char *drawing = "M 0 0 L 30 40 L 10 50 z" CURSOR_POST;
@@ -49340,8 +49767,8 @@ void ctx_draw_pointer (Ctx *ctx, float x, float y, CtxCursor cursor)
                              //      perhaps falling back to arrow?
         break;
       case CTX_CURSOR_NONE:
-	ctx_restore (ctx);
-	return;
+        ctx_restore (ctx);
+        return;
         drawing = "";
         break;
       case CTX_CURSOR_ARROW:
@@ -49358,24 +49785,24 @@ void ctx_draw_pointer (Ctx *ctx, float x, float y, CtxCursor cursor)
         ctx_rgba (ctx, 1, 1, 1, 0.5);
         ctx_line_width (ctx, 2.0);
         ctx_stroke (ctx);
-	ctx_restore (ctx);
-	return;
+        ctx_restore (ctx);
+        return;
 #endif
         break;
       case CTX_CURSOR_CROSSHAIR:
 
-	drawing = "rectangle 10 -2 40 4 rectangle -50 -2 40 4 rectangle -2 -50 4 40 rectangle -2 10 4 40 z"
-		   CURSOR_POST;
+        drawing = "rectangle 10 -2 40 4 rectangle -50 -2 40 4 rectangle -2 -50 4 40 rectangle -2 10 4 40 z"
+                   CURSOR_POST;
 
-	break;
+        break;
       case CTX_CURSOR_WAIT:
-	drawing = "M -50 -50 L 50 -50 L -50 50 L 50 50 z" CURSOR_POST;
+        drawing = "M -50 -50 L 50 -50 L -50 50 L 50 50 z" CURSOR_POST;
 
-	break;
+        break;
       case CTX_CURSOR_IBEAM:
-	drawing = "M -5 -50 L 5 -50 5 -45 2.5 -45 2.5 45 5 45  5 50 -5 50 -5 45 -2.5 45 -2.5 -45 -5 -45 z "
-		  CURSOR_POST;
-	break;
+        drawing = "M -5 -50 L 5 -50 5 -45 2.5 -45 2.5 45 5 45  5 50 -5 50 -5 45 -2.5 45 -2.5 -45 -5 -45 z "
+                  CURSOR_POST;
+        break;
       case CTX_CURSOR_HAND:
       case CTX_CURSOR_MOVE:
       case CTX_CURSOR_RESIZE_ALL:
@@ -49396,6 +49823,71 @@ void ctx_draw_pointer (Ctx *ctx, float x, float y, CtxCursor cursor)
 }
 #endif
 
+
+
+// needs lock around it
+static void ctx_cb_swap_drawlists (Ctx *ctx)
+{
+  CtxCbBackend *cb_backend = (CtxCbBackend*)ctx->backend;
+  if (!cb_backend->drawlist_copy)
+    return;
+  CtxDrawlist temp = ctx->drawlist;
+  ctx->drawlist = cb_backend->drawlist_copy->drawlist;
+  cb_backend->drawlist_copy->drawlist = temp;
+  ctx_set_size (cb_backend->drawlist_copy, ctx_width (ctx), ctx_height (ctx));
+  ctx_drawlist_clear (ctx);
+}
+
+void ctx_cb_flush (Ctx *ctx)
+{
+  CtxCbBackend *cb_backend = (CtxCbBackend*)ctx->backend;
+
+  mtx_lock (&cb_backend->mtx);
+  while (cb_backend->rendering > 0)
+    {
+      mtx_unlock (&cb_backend->mtx);
+      usleep(500);
+      mtx_lock (&cb_backend->mtx);
+    }
+
+  ctx_cb_swap_drawlists (ctx);
+  cb_backend->rendering = 1;
+  mtx_unlock (&cb_backend->mtx);
+}
+
+void ctx_cb_flush_frame (Ctx *ctx)
+{
+  CtxCbBackend *cb_backend = (CtxCbBackend*)ctx->backend;
+
+  mtx_lock (&cb_backend->mtx);
+  while (cb_backend->rendering)
+    {
+      mtx_unlock (&cb_backend->mtx);
+#if 0 // CTX_EVENTS
+  ctx_handle_events (ctx);
+#else
+      usleep(500);
+#endif
+      mtx_lock (&cb_backend->mtx);
+    }
+
+  ctx_cb_swap_drawlists (ctx);
+  cb_backend->frame_no ++;
+#if CTX_EVENTS
+  ctx_handle_events (ctx);
+#endif
+
+  CtxCbConfig *config = &cb_backend->config;
+  if (config->flags & CTX_FLAG_FULL_FB)
+  {
+    ctx_rasterizer_init ((CtxRasterizer*)cb_backend->rctx->backend,
+       cb_backend->rctx, NULL, &cb_backend->rctx->state, cb_backend->config.fb, 0, 0, ctx->width, ctx->height,
+       ctx_pixel_format_get_stride (cb_backend->config.format, ctx->width), cb_backend->config.format, CTX_ANTIALIAS_DEFAULT);
+  }
+  cb_backend->rendering = 2;
+  mtx_unlock (&cb_backend->mtx);
+}
+
 static void
 ctx_cb_end_frame (Ctx *ctx)
 {
@@ -49413,9 +49905,9 @@ ctx_cb_end_frame (Ctx *ctx)
       static float dfps = 0.0f;
       if (fps > 0 && fps < 100)
       {
-	if (fps > 10)
+        if (fps > 10)
           dfps = dfps * 0.9f + fps * 0.1f;
-	else
+        else
           dfps = dfps * 0.3f + fps * 0.7f;
       }
       sprintf (buf, "%2.1ffps", (double)dfps);
@@ -49423,7 +49915,7 @@ ctx_cb_end_frame (Ctx *ctx)
       if (cb_backend->config.windowtitle)
       {
 #if CTX_EVENTS
-	ctx_windowtitle (ctx, buf);
+        ctx_windowtitle (ctx, buf);
 #endif
       }
       else
@@ -49448,48 +49940,37 @@ ctx_cb_end_frame (Ctx *ctx)
     prev_time = cur_time;
   }
 
-#if CTX_PARSER
+#if CTX_PARSER & CTX_EVENTS
   if (cb_backend->config.flags & CTX_FLAG_POINTER)
     ctx_draw_pointer (ctx, ctx_pointer_x(ctx), ctx_pointer_y(ctx), ctx->cursor);
 #endif
 
+  //ctx_restore (ctx);
+
   if (cb_backend->config.flags & CTX_FLAG_RENDER_THREAD)
   {
-    mtx_lock (&cb_backend->mtx);
-    if (cb_backend->rendering)
-    {
-       // TODO : make it possible to steal chunks off render threads
-       //        work here - making renderer dual core
-       while (cb_backend->rendering)
-      {
-#if CTX_EVENTS
-        mtx_unlock (&cb_backend->mtx);
-        ctx_handle_events (ctx);
-        mtx_lock (&cb_backend->mtx);
-#endif
-      }
-      mtx_unlock (&cb_backend->mtx);
-    }
-    else
-    {
-      mtx_unlock (&cb_backend->mtx);
-    }
-
-    mtx_lock (&cb_backend->mtx);
-    CtxDrawlist temp = ctx->drawlist;
-    ctx->drawlist = cb_backend->drawlist_copy->drawlist;
-    cb_backend->drawlist_copy->drawlist = temp;
-    ctx_set_size (cb_backend->drawlist_copy, ctx_width (ctx), ctx_height (ctx));
-
-    cb_backend->rendering = 1;
-    cb_backend->frame_no ++;
-    mtx_unlock (&cb_backend->mtx);
+    ctx_cb_flush_frame (ctx);
   }
   else
   {
-    ctx_cb_render_frame (ctx);
-  }
+      if (cb_backend->config.flags & CTX_FLAG_FULL_FB)
+      {
+         ctx_render_ctx (ctx, cb_backend->rctx);
+         if (cb_backend->config.update_fb)
+            cb_backend->config.update_fb (ctx, cb_backend->config.update_fb_user_data?
+                                               cb_backend->config.update_fb_user_data:
+                                               cb_backend->config.user_data);
+      }
+      else
+      {
+        ctx_cb_render_frame (ctx);
+      }
 #if CTX_EVENTS
+      ctx_handle_events (ctx);
+#endif
+  }
+
+#if 0//CTX_EVENTS
   mtx_lock (&cb_backend->mtx);
   ctx_handle_events (ctx);
   mtx_unlock (&cb_backend->mtx);
@@ -49523,16 +50004,17 @@ static void ctx_cb_destroy (void *data)
     if (cb_backend->config.renderer_stop)
       cb_backend->config.renderer_stop (cb_backend->backend.ctx,
          cb_backend->config.renderer_stop_user_data?
-	 cb_backend->config.renderer_stop_user_data:
-	 cb_backend->config.user_data);
+         cb_backend->config.renderer_stop_user_data:
+         cb_backend->config.user_data);
   }
   if (cb_backend->allocated_fb)
   {
-    ctx_free (cb_backend->fb);
+    ctx_free (cb_backend->scratch);
   }
   free (data);
 }
 
+#if CTX_EVENTS
 static void ctx_cb_consume_events (Ctx *ctx)
 {
   CtxCbBackend *backend_cb = (CtxCbBackend*)ctx->backend;
@@ -49562,11 +50044,12 @@ static void ctx_cb_consume_events (Ctx *ctx)
   }
 #endif
 }
+#endif
 
 #define get_user_data(name) \
-	(cb->config.name##_user_data?\
-	 cb->config.name##_user_data:\
-	 cb->config.user_data)
+        (cb->config.name##_user_data?\
+         cb->config.name##_user_data:\
+         cb->config.user_data)
 
 static void ctx_cb_windowtitle (Ctx *ctx, const char *utf8)
 {
@@ -49586,6 +50069,49 @@ static char *ctx_cb_get_clipboard (Ctx *ctx)
   return cb->config.get_clipboard (ctx, get_user_data(get_clipboard));
 }
 
+static void ctx_cb_full_set_pixels (Ctx *ctx, void *user_data, int x, int y, int w, int h, void *buf)
+{
+  CtxCbBackend *cb_backend = (CtxCbBackend*)user_data;
+  uint8_t *out = (uint8_t*)cb_backend->config.fb;
+  int bpp  = ctx_pixel_format_bits_per_pixel (cb_backend->config.format) / 8;
+  uint8_t *src = (uint8_t*)buf;
+  for (int scan = y; scan < y + h; scan++)
+  {
+    uint8_t *dst = (uint8_t*)&out[(ctx->width * scan + x)*bpp];
+    for (int col = x; col < x + w; col++)
+    {
+      for (int b= 0; b < bpp; b++)
+        *dst++ = *src++;
+    }
+  }
+}
+
+
+/* this process function is only used with full_fb flag 
+ */
+static void
+ctx_cb_process (Ctx *ctx, const CtxCommand *command)
+{
+  CtxEntry *entry = (CtxEntry*)command;
+#if CTX_CURRENT_PATH
+  ctx_update_current_path (ctx, entry);
+#endif
+
+  if (ctx->drawlist.count + 36 + ctx_conts_for_entry (entry) > (unsigned) ctx->drawlist.size ) 
+  {                     // the internal add_entry operates with 32 item headroom
+    ctx_cb_flush (ctx);
+  }
+
+  /* these functions can alter the code and coordinates of
+     command that in the end gets added to the drawlist
+   */
+  ctx_interpret_style (&ctx->state, entry, ctx);
+  ctx_interpret_transforms (&ctx->state, entry, ctx);
+  ctx_interpret_pos (&ctx->state, entry, ctx);
+  ctx_drawlist_add_entry (&ctx->drawlist, entry);
+
+}
+
 Ctx *ctx_new_cb (int width, int height, CtxCbConfig *config)
 {
   Ctx          *ctx        = ctx_new_drawlist (width, height);
@@ -49594,20 +50120,28 @@ Ctx *ctx_new_cb (int width, int height, CtxCbConfig *config)
 
   backend->start_frame = ctx_cb_start_frame;
   backend->end_frame   = ctx_cb_end_frame;
+
   backend->destroy     = ctx_cb_destroy;
   backend->ctx         = ctx;
 
+  if (config->flags & CTX_FLAG_FULL_FB)
+    backend->process = ctx_cb_process;
+
   cb_backend->config   = *config;
-  cb_backend->fb       = (uint16_t*)config->buffer;
+  cb_backend->scratch  = (uint16_t*)config->buffer;
 
   ctx_set_backend (ctx, backend);
 
   ctx_cb_set_flags (ctx, config->flags);
+
   if (getenv ("CTX_SHOW_FPS"))
      cb_backend->config.flags |= CTX_FLAG_SHOW_FPS;
+
   cb_backend->ctx = ctx;
 
+#if CTX_EVENTS
   backend->consume_events = ctx_cb_consume_events;
+#endif
   if (config->windowtitle)
     backend->set_windowtitle = ctx_cb_windowtitle;
 
@@ -49616,13 +50150,25 @@ Ctx *ctx_new_cb (int width, int height, CtxCbConfig *config)
   if (config->set_clipboard)
     backend->set_clipboard = ctx_cb_set_clipboard;
 
+  if (config->fb)
+  {
+    if (!cb_backend->config.set_pixels)
+    {
+      cb_backend->config.set_pixels = ctx_cb_full_set_pixels;
+      cb_backend->config.set_pixels_user_data = cb_backend;
+    }
+  }
+
+
+
   if (!config->buffer)
   {
     int mb = config->buffer_size;
     cb_backend->config.buffer_size = 0;
     if (mb <= 0){
       if (width > 30 && height > 30)
-        mb = width*height * 2;
+        mb = width*height * 2;  // we do not neccesarily want it to be a full buffer
+                                // by default since then hash updating can suffers with large bounding box of sparse tiles
       else
         mb = 128 * 1024;
     }
@@ -49639,8 +50185,8 @@ Ctx *ctx_new_cb (int width, int height, CtxCbConfig *config)
     core1_arg = cb_backend;
 #endif
 
-#if 1
-#if ESP_PLATFORM
+#if ESP_PLATFORM 
+#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5, 2, 0)
     esp_pthread_cfg_t cfg = esp_pthread_get_default_config();
     cfg.stack_size = (10 * 1024);
     esp_pthread_set_cfg(&cfg);
@@ -49651,8 +50197,23 @@ Ctx *ctx_new_cb (int width, int height, CtxCbConfig *config)
 #if CTX_PICO
     multicore_launch_core1(ctx_cb_render_thread);
 #else
+
     thrd_t tid;
+
+#if ESP_PLATFORM
+#if (ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 2, 0))
+    pthread_attr_t attr;          // on lower esp-idf versions the default ptread stack size should be set instead
+    pthread_attr_init (&attr);
+    pthread_attr_setstacksize (&attr, 10 * 1024);
+    pthread_create(&tid, &attr, (void*)ctx_cb_render_thread, (void*)cb_backend);
+#else
     thrd_create(&tid, (void*)ctx_cb_render_thread, (void*) cb_backend);
+#endif
+#else
+    thrd_create(&tid, (void*)ctx_cb_render_thread, (void*) cb_backend);
+#endif
+
+
 #endif
     usleep (1000 * 20);
 
@@ -49665,17 +50226,17 @@ Ctx *ctx_new_cb (int width, int height, CtxCbConfig *config)
           mtx_unlock (&cb_backend->mtx);
 #if CTX_EVENTS
           int start = ctx_ms (ctx);
-	  while (ctx_ms (ctx) - start < 20) {};
+          while (ctx_ms (ctx) - start < 20) {};
 #else
-	  usleep(20 * 1000);
+          usleep(20 * 1000);
 #endif
           mtx_lock (&cb_backend->mtx);
        }
        mtx_unlock (&cb_backend->mtx);
        if (cb_backend->rendering == -1)
        {
-	 ctx_destroy (ctx);
-	 return NULL;
+         ctx_destroy (ctx);
+         return NULL;
        }
     } else
     {
@@ -49687,17 +50248,26 @@ Ctx *ctx_new_cb (int width, int height, CtxCbConfig *config)
   {
     if (cb_backend->config.renderer_init)
       {
-	 if (cb_backend->config.renderer_init (ctx, 
-		cb_backend->config.renderer_init_user_data?
-		cb_backend->config.renderer_init_user_data:
-		cb_backend->config.user_data
-		))
-	 {
-	   ctx_destroy (ctx);
-	   return NULL;
-	 }
+         if (cb_backend->config.renderer_init (ctx, 
+                cb_backend->config.renderer_init_user_data?
+                cb_backend->config.renderer_init_user_data:
+                cb_backend->config.user_data
+                ))
+         {
+           ctx_destroy (ctx);
+           return NULL;
+         }
       }
   }
+
+
+  if (config->flags & CTX_FLAG_FULL_FB)
+  {
+    cb_backend->rctx = ctx_new_for_framebuffer (cb_backend->config.fb, ctx->width, ctx->height, ctx_pixel_format_get_stride (cb_backend->config.format, ctx->width),
+                                                cb_backend->config.format);
+    ctx_set_texture_source (cb_backend->rctx, ctx);
+  }
+
   return ctx;
 }
 
@@ -49824,7 +50394,7 @@ static void fb_cb_set_pixels (Ctx *ctx, void *user_data, int x, int y, int w, in
   CtxFbCb *fb = (CtxFbCb*)user_data;
 
   if (fb->vt_active == 0)
-	  return;
+          return;
 
   int bpp = fb->fb_bpp;
   int ws = w * bpp;
@@ -50195,18 +50765,18 @@ static int fb_cb_renderer_init (Ctx *ctx, void *user_data)
 }
 
 
-Ctx *ctx_new_fb_cb (int width, int height)
+Ctx *ctx_new_fb_cb (int width, int height, int flags)
 {
   CtxFbCb *fb = (CtxFbCb*)ctx_calloc (1, sizeof (CtxFbCb));
 
 
   CtxCbConfig config = {
     .format         = CTX_FORMAT_RGBA8,
-    .flags          = 0
-	            | CTX_FLAG_HASH_CACHE
-	            | CTX_FLAG_RENDER_THREAD
-		    | CTX_FLAG_POINTER
-	           ,
+    .flags          = flags
+                    | CTX_FLAG_HASH_CACHE
+                    | CTX_FLAG_RENDER_THREAD
+                    | CTX_FLAG_POINTER
+                   ,
     .renderer_init  = fb_cb_renderer_init,
     .renderer_idle  = fb_cb_renderer_idle,
     .set_pixels     = fb_cb_set_pixels,
@@ -50282,6 +50852,8 @@ struct _CtxSDLCb
 
    int           width;
    int           height;
+
+   uint8_t *fb;
 
    char         *title;
    const char   *prev_title;
@@ -50382,11 +50954,11 @@ static void sdl_cb_consume_events (Ctx *ctx, void *user_data)
         ctx_pointer_release (ctx, event.button.x, event.button.y, event.button.button, 0);
         break;
       case SDL_MOUSEWHEEL:
-	if (event.wheel.y < 0)
-	  ctx_scrolled (ctx, event.wheel.mouseX, event.wheel.mouseY, CTX_SCROLL_DIRECTION_UP, 0);
-	else if (event.wheel.y > 0)
-	  ctx_scrolled (ctx, event.wheel.mouseX, event.wheel.mouseY, CTX_SCROLL_DIRECTION_DOWN, 0);
-	break;
+        if (event.wheel.y < 0)
+          ctx_scrolled (ctx, event.wheel.mouseX, event.wheel.mouseY, CTX_SCROLL_DIRECTION_UP, 0);
+        else if (event.wheel.y > 0)
+          ctx_scrolled (ctx, event.wheel.mouseX, event.wheel.mouseY, CTX_SCROLL_DIRECTION_DOWN, 0);
+        break;
       case SDL_MOUSEMOTION:
         //  XXX : look at mask and generate motion for each pressed
         //        button
@@ -50536,6 +51108,11 @@ static void sdl_cb_renderer_idle (Ctx *ctx, void *user_data)
     sdl->texture = SDL_CreateTexture (sdl->backend, SDL_PIXELFORMAT_ABGR8888,
                           SDL_TEXTUREACCESS_STREAMING, sdl->width, sdl->height);
     ctx_set_size (ctx, sdl->width, sdl->height);
+    if (sdl->fb)
+    {
+      ctx_free (sdl->fb);
+      sdl->fb = ctx_calloc (4, sdl->width * sdl->height);
+    }
   }
 
   if (sdl->fullscreen != sdl->prev_fullscreen)
@@ -50562,6 +51139,13 @@ static void sdl_cb_renderer_idle (Ctx *ctx, void *user_data)
 static int sdl_cb_frame_done (Ctx *ctx, void *user_data)
 {
   CtxSDLCb *sdl = (CtxSDLCb*)user_data;
+  CtxCbBackend *cb= ctx_get_backend (ctx);
+
+  if (cb->config.fb)
+  {
+    sdl_cb_set_pixels (ctx, user_data, 0, 0, ctx->width, ctx->height, sdl->fb);
+  }
+
   SDL_RenderClear (sdl->backend);
   SDL_RenderCopy (sdl->backend, sdl->texture, NULL, NULL);
   SDL_RenderPresent (sdl->backend);
@@ -50639,7 +51223,7 @@ static int sdl_cb_renderer_init (Ctx *ctx, void *user_data)
   CtxSDLCb *sdl = (CtxSDLCb*)user_data;
 
   sdl->window = SDL_CreateWindow("ctx", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-		                 sdl->width, sdl->height, SDL_WINDOW_SHOWN |SDL_WINDOW_RESIZABLE);
+                                 sdl->width, sdl->height, SDL_WINDOW_SHOWN |SDL_WINDOW_RESIZABLE);
   //sdl->backend = SDL_CreateRenderer (sdl->window, -1, SDL_RENDERER_SOFTWARE);
   sdl->backend = SDL_CreateRenderer (sdl->window, -1, 0);
   if (!sdl->backend)
@@ -50706,7 +51290,7 @@ static char *sdl_cb_get_clipboard (Ctx *ctx, void *user_data)
 #endif
   sdl->clipboard_requested = 1;
   while (sdl->clipboard_requested)
-	  usleep (1000);
+          usleep (1000);
   return sdl->clipboard?sdl->clipboard:"";
 }
 
@@ -50731,7 +51315,7 @@ static void sdl_cb_windowtitle (Ctx *ctx, void *user_data, const char *utf8)
   }
 }
 
-Ctx *ctx_new_sdl_cb (int width, int height)
+Ctx *ctx_new_sdl_cb (int width, int height, int flags)
 {
   CtxSDLCb *sdl = (CtxSDLCb*)ctx_calloc (1, sizeof (CtxSDLCb));
   if (width <= 0 || height <= 0)
@@ -50745,13 +51329,13 @@ Ctx *ctx_new_sdl_cb (int width, int height)
 
   CtxCbConfig config = {
     .format         = CTX_FORMAT_RGBA8,
-    .flags          = 0
-	            | CTX_FLAG_HASH_CACHE 
-	         // | CTX_FLAG_LOWFI
-	            | CTX_FLAG_RENDER_THREAD
-	         // | CTX_FLAG_DAMAGE_CONTROL
-		 // | CTX_FLAG_POINTER
-	           ,
+    .flags          = flags
+                    | CTX_FLAG_HASH_CACHE 
+                 // | CTX_FLAG_LOWFI
+                    | CTX_FLAG_RENDER_THREAD
+                 // | CTX_FLAG_DAMAGE_CONTROL
+                 // | CTX_FLAG_POINTER
+                   ,
     .renderer_init  = sdl_cb_renderer_init,
     .renderer_idle  = sdl_cb_renderer_idle,
     .set_pixels     = sdl_cb_set_pixels,
@@ -50774,6 +51358,93 @@ Ctx *ctx_new_sdl_cb (int width, int height)
   sdl->ctx = ctx;
   return sdl->ctx;
 }
+
+Ctx *ctx_new_sdl_cb_fb (int width, int height, int flags)
+{
+  CtxSDLCb *sdl = (CtxSDLCb*)ctx_calloc (1, sizeof (CtxSDLCb));
+  if (width <= 0 || height <= 0)
+  {
+    width  = 1024;
+    height = 600;
+  }
+
+  sdl->width = width;
+  sdl->height = height;
+
+  sdl->fb = ctx_calloc (4, width * height);
+  CtxCbConfig config = {
+    .format         = CTX_FORMAT_RGBA8,
+    .flags          = flags
+                    | CTX_FLAG_RENDER_THREAD
+                    | CTX_FLAG_HASH_CACHE 
+                 // | CTX_FLAG_LOWFI
+                 // | CTX_FLAG_DAMAGE_CONTROL
+                 // | CTX_FLAG_POINTER
+                    ,
+    .renderer_init  = sdl_cb_renderer_init,
+    .renderer_idle  = sdl_cb_renderer_idle,
+    .update_fb      = sdl_cb_frame_done,
+    .renderer_stop  = sdl_cb_renderer_stop,
+    .consume_events = sdl_cb_consume_events,
+    .fb = sdl->fb,
+    .get_fullscreen = sdl_cb_get_fullscreen,
+    .set_fullscreen = sdl_cb_set_fullscreen,
+    .get_clipboard  = sdl_cb_get_clipboard,
+    .set_clipboard  = sdl_cb_set_clipboard,
+    .windowtitle    = sdl_cb_windowtitle,
+    .user_data      = sdl,
+  };
+
+  Ctx *ctx = ctx_new_cb (width, height, &config);
+  if (!ctx)
+    return NULL;
+  sdl->ctx = ctx;
+  return sdl->ctx;
+}
+
+Ctx *ctx_new_sdl_cb_fb_full (int width, int height, int flags)
+{
+  CtxSDLCb *sdl = (CtxSDLCb*)ctx_calloc (1, sizeof (CtxSDLCb));
+  if (width <= 0 || height <= 0)
+  {
+    width  = 1024;
+    height = 600;
+  }
+
+  sdl->width = width;
+  sdl->height = height;
+
+  sdl->fb = ctx_calloc (4, width * height);
+  CtxCbConfig config = {
+    .format         = CTX_FORMAT_RGBA8,
+    .flags          = flags
+                    | CTX_FLAG_FULL_FB
+                    | CTX_FLAG_RENDER_THREAD
+                 // | CTX_FLAG_LOWFI
+                 // | CTX_FLAG_DAMAGE_CONTROL
+                 // | CTX_FLAG_POINTER
+                    ,
+    .renderer_init  = sdl_cb_renderer_init,
+    .renderer_idle  = sdl_cb_renderer_idle,
+    .update_fb      = sdl_cb_frame_done,
+    .renderer_stop  = sdl_cb_renderer_stop,
+    .consume_events = sdl_cb_consume_events,
+    .fb = sdl->fb,
+    .get_fullscreen = sdl_cb_get_fullscreen,
+    .set_fullscreen = sdl_cb_set_fullscreen,
+    .get_clipboard  = sdl_cb_get_clipboard,
+    .set_clipboard  = sdl_cb_set_clipboard,
+    .windowtitle    = sdl_cb_windowtitle,
+    .user_data      = sdl,
+  };
+
+  Ctx *ctx = ctx_new_cb (width, height, &config);
+  if (!ctx)
+    return NULL;
+  sdl->ctx = ctx;
+  return sdl->ctx;
+}
+
 
 #endif
 
@@ -51995,8 +52666,8 @@ Ctx *ctx_new_term (int width, int height)
   fprintf (stderr, "\033[?1049h");
   fprintf (stderr, "\033[?25l"); // cursor off
 
-  int maxwidth = ctx_terminal_cols  () * ctx_term_cw;
-  int maxheight = (ctx_terminal_rows ()) * ctx_term_ch;
+  int maxwidth = ctx_terminal_cols  (STDIN_FILENO, STDOUT_FILENO) * ctx_term_cw;
+  int maxheight = (ctx_terminal_rows (STDIN_FILENO, STDOUT_FILENO)) * ctx_term_ch;
   if (width <= 0 || height <= 0)
   {
     width = maxwidth;
@@ -52361,7 +53032,7 @@ ctx_glyph_kern_ctx (CtxFont *font, Ctx *ctx, uint32_t unicharA, uint32_t unichar
           if (entry->data.u16[1] == unicharB)
             { 
                return entry->data.s32[1] / 255.0f * font_size / CTX_BAKE_FONT_SIZE; 
-	    }
+            }
         }
       if (entry->code == CTX_DEFINE_GLYPH)
         return 0.0;
@@ -52722,7 +53393,7 @@ ctx_glyph_width_hb (CtxFont *font, Ctx *ctx, int glyph_id)
   if (glyph_id < 0)
      return 0.0f;
   return hb_font_get_glyph_h_advance (font->hb.font, glyph_id) *
-	    font_size * font->hb.scale;
+            font_size * font->hb.scale;
 }
 
 static int
@@ -53014,10 +53685,10 @@ CtxShape *shape_cache[SHAPE_CACHE_SIZE];
 
 static inline int
 _ctx_shape (Ctx         *ctx,
-	    const char  *string,
-	    float       *width,
-	    CtxGlyph   **ret_glyphs,
-	    int         *ret_count)
+            const char  *string,
+            float       *width,
+            CtxGlyph   **ret_glyphs,
+            int         *ret_count)
 {
   CtxState *state = &ctx->state;
   CtxFont *font = &ctx_fonts[state->gstate.font];
@@ -53075,7 +53746,7 @@ _ctx_shape (Ctx         *ctx,
       if (_ctx_text_substitute_ligatures (ctx, font, &unichar, next))
       {
         utf8 = ctx_utf8_skip (utf8,1);
-	skip_kern = 1;
+        skip_kern = 1;
       }
 
       glyphs[glyph_count].index = ctx_glyph_lookup (ctx, unichar);
@@ -53129,7 +53800,7 @@ ctx_text_width (Ctx        *ctx,
       if (_ctx_text_substitute_ligatures (ctx, font, &unichar, next))
       {
         utf8 = ctx_utf8_skip (utf8,1);
-	skip_kern = 1;
+        skip_kern = 1;
       }
       sum += ctx_glyph_width (ctx, ctx_glyph_lookup(ctx, unichar));
       if (next &(!skip_kern)) sum += ctx_glyph_kern (ctx, unichar, next);
@@ -53251,7 +53922,7 @@ _ctx_text (Ctx        *ctx,
         {
           float word_width = 0.0;
           word[word_len]=0;
-	  word_width = ctx_text_width (ctx, word);
+          word_width = ctx_text_width (ctx, word);
 
           if (wrap_left != wrap_right &&
               x + word_width >= wrap_right)
@@ -53269,7 +53940,7 @@ _ctx_text (Ctx        *ctx,
             if (_ctx_text_substitute_ligatures (ctx, font, &unichar, next_unichar))
               bp++;
 
-	    int glyph_id = ctx_glyph_lookup (ctx, unichar);
+            int glyph_id = ctx_glyph_lookup (ctx, unichar);
             float glyph_width = ctx_glyph_width (ctx, glyph_id);
             if (x + glyph_width >= x1)
             {
@@ -53383,9 +54054,9 @@ _ctx_text (Ctx        *ctx,
         {
           float word_width = 0.0;
           word[word_len]=0;
-	  int n_glyphs = 0;
-	  CtxGlyph *glyphs = NULL;
-	  int cached = _ctx_shape (ctx, word, &word_width, &glyphs, &n_glyphs);
+          int n_glyphs = 0;
+          CtxGlyph *glyphs = NULL;
+          int cached = _ctx_shape (ctx, word, &word_width, &glyphs, &n_glyphs);
 
           if (wrap_left != wrap_right &&
               x + word_width * font_size >= wrap_right)
@@ -53394,19 +54065,19 @@ _ctx_text (Ctx        *ctx,
             x = x0;
           }
 
-	  if (glyphs)
-	  {
-	    if (visible)
-	    {
-	      ctx_save (ctx);
-	      ctx_translate (ctx, x, y + baseline_offset);
-	      ctx_glyphs (ctx, glyphs, n_glyphs);
-	      ctx_restore (ctx);
-	    }
-	    if (!cached)
-	      ctx_glyph_free (glyphs);
-	  }
-	  x += word_width * font_size;
+          if (glyphs)
+          {
+            if (visible)
+            {
+              ctx_save (ctx);
+              ctx_translate (ctx, x, y + baseline_offset);
+              ctx_glyphs (ctx, glyphs, n_glyphs);
+              ctx_restore (ctx);
+            }
+            if (!cached)
+              ctx_glyph_free (glyphs);
+          }
+          x += word_width * font_size;
 
           if (*utf8 == '\n')
           {
@@ -53505,7 +54176,7 @@ ctx_font_get_vmetrics (Ctx *ctx,
   switch (font->type)
   {
     case 4:
-	    // TODO : implement for harfbuzz
+            // TODO : implement for harfbuzz
 #if CTX_FONT_ENGINE_CTX_FS
     case 3:
 #endif
@@ -54697,16 +55368,16 @@ ctx_formatter_process (void *user_data, CtxCommand *c)
         if (formatter->longform)
             _ctx_indent (formatter);
 
-	if (ctx_arg_u8(3)==255)
-	{
-	  int components = 3;
-	  if (
+        if (ctx_arg_u8(3)==255)
+        {
+          int components = 3;
+          if (
             (ctx_arg_u8 (0) ==
             ctx_arg_u8 (1)) &&
             (ctx_arg_u8 (1) ==
              ctx_arg_u8 (2)))
-	  {
-	    components = 1;
+          {
+            components = 1;
           }
 
         ctx_formatter_addstr (formatter, components==1?"gray":"rgb", -1);
@@ -54725,9 +55396,9 @@ ctx_formatter_process (void *user_data, CtxCommand *c)
             ctx_print_float (formatter, ctx_u8_to_float (ctx_arg_u8 (c) ) );
           }
 
-	}
-	else
-	{
+        }
+        else
+        {
 
         ctx_formatter_addstr (formatter, "rgba", -1);
         if (formatter->longform)
@@ -54744,7 +55415,7 @@ ctx_formatter_process (void *user_data, CtxCommand *c)
               }
             ctx_print_float (formatter, ctx_u8_to_float (ctx_arg_u8 (c) ) );
           }
-	}
+        }
         _ctx_print_endcmd (formatter);
         break;
       case CTX_SET_PIXEL:
@@ -54864,7 +55535,6 @@ ctx_render_stream (Ctx *ctx, FILE *stream, CtxFormatterFlag flags)
   CtxCommand *command;
   ctx_iterator_init (&iterator, &ctx->drawlist, 0,
                      CTX_ITERATOR_EXPAND_BITPACK);
-  int n = 0;
   int old_pos = 0;
   int accumulated = 0;
   while ( (command = ctx_iterator_next (&iterator) ) )
@@ -54874,9 +55544,9 @@ ctx_render_stream (Ctx *ctx, FILE *stream, CtxFormatterFlag flags)
       accumulated += added;
       if (flush && accumulated > 30)
       {
-	fflush (stream);
-	usleep (1000 * 20); /* this flushing and waiting should not be neccesary*/
-	accumulated = 0;
+        fflush (stream);
+        usleep (1000 * 20); /* this flushing and waiting should not be neccesary*/
+        accumulated = 0;
       }
     }
   fwrite ("\n", 1, 1, stream);
@@ -54974,10 +55644,10 @@ void ctx_dirty_rect (Ctx *ctx, int *x, int *y, int *width, int *height)
 
 #if CTX_CURRENT_PATH
 static CtxIterator *
-ctx_current_path_iterator (Ctx *ctx)
+ctx_temp_path_iterator (Ctx *ctx, CtxDrawlist *path)
 {
   CtxIterator *iterator = &ctx->current_path_iterator;
-  ctx_iterator_init (iterator, &ctx->current_path, 0, CTX_ITERATOR_EXPAND_BITPACK);
+  ctx_iterator_init (iterator, path, 0, CTX_ITERATOR_EXPAND_BITPACK);
   return iterator;
 }
 
@@ -54996,7 +55666,7 @@ ctx_current_path (Ctx *ctx)
 }
 
 void
-ctx_path_extents (Ctx *ctx, float *ex1, float *ey1, float *ex2, float *ey2)
+ctx_path_extents_path (Ctx *ctx, float *ex1, float *ey1, float *ex2, float *ey2, CtxDrawlist *path)
 {
   float minx = 50000.0;
   float miny = 50000.0;
@@ -55005,7 +55675,7 @@ ctx_path_extents (Ctx *ctx, float *ex1, float *ey1, float *ex2, float *ey2)
   float x = 0;
   float y = 0;
 
-  CtxIterator *iterator = ctx_current_path_iterator (ctx);
+  CtxIterator *iterator = ctx_temp_path_iterator (ctx, path);
   CtxCommand *command;
 
   while ((command = ctx_iterator_next (iterator)))
@@ -55074,13 +55744,16 @@ ctx_path_extents (Ctx *ctx, float *ex1, float *ey1, float *ex2, float *ey2)
   if (ex2) *ex2 = maxx;
   if (ey2) *ey2 = maxy;
 }
+#endif
 
-#else
 void
 ctx_path_extents (Ctx *ctx, float *ex1, float *ey1, float *ex2, float *ey2)
 {
-}
+#if CTX_CURRENT_PATH
+  ctx_path_extents_path (ctx, ex1, ey1, ex2, ey2, &ctx->current_path);
 #endif
+}
+
 
 
 static inline void
@@ -55362,7 +56035,7 @@ static void ctx_define_texture_full (Ctx *ctx,
 
   int redefine = 0;
   int valid = ctx_eid_valid (ctx, eid, 0, 0); // marks it as valid
-					     
+                                             
   if (valid && (eid[0] == '!') && ctx->texture_cache)
   {
     for (int i = 0; i < CTX_MAX_TEXTURES; i++)
@@ -55397,8 +56070,8 @@ static void ctx_define_texture_full (Ctx *ctx,
     if (ctx_backend_type (ctx->texture_cache) == CTX_BACKEND_RASTERIZER)
     {
        ctx_rasterizer_define_texture (
-		(CtxRasterizer*)ctx->texture_cache->backend,
-		eid, width, height, format, (unsigned char*)data, steal_data);
+                (CtxRasterizer*)ctx->texture_cache->backend,
+                eid, width, height, format, (unsigned char*)data, steal_data);
        do_texture = 1;
     }
     else
@@ -55644,8 +56317,8 @@ static void ctx_draw_svg_clipped (Ctx *ctx, const char *path, float x, float y, 
     CtxSvgCache *cached = NULL;
 
     for(cached = ctx_svg_cache; cached; cached = cached->next)
-	if (cached->path_id == path_id)
-	  break;
+        if (cached->path_id == path_id)
+          break;
 
     int textureclock = ctx_textureclock (ctx);
 
@@ -55653,31 +56326,31 @@ static void ctx_draw_svg_clipped (Ctx *ctx, const char *path, float x, float y, 
     {
       /* evict expired cached svg sprites */
       {
-	CtxSvgCache *prev = NULL;
+        CtxSvgCache *prev = NULL;
 
-	for (CtxSvgCache *iter = ctx_svg_cache; iter; iter=iter->next)
-	{
-	  if (textureclock - iter->last_used_frame >= CTX_SVG_FREE_AGE)
-	  {
-	    if (prev)
-	    {
-	      prev->next = iter->next;
-	    }
-	    else
-	    {
-	      ctx_svg_cache = iter->next;
-	    }
+        for (CtxSvgCache *iter = ctx_svg_cache; iter; iter=iter->next)
+        {
+          if (textureclock - iter->last_used_frame >= CTX_SVG_FREE_AGE)
+          {
+            if (prev)
+            {
+              prev->next = iter->next;
+            }
+            else
+            {
+              ctx_svg_cache = iter->next;
+            }
 
-	    ctx_destroy (iter->drawlist);
-	    ctx_free (iter);
+            ctx_destroy (iter->drawlist);
+            ctx_free (iter);
 
-	    iter = prev ? prev : ctx_svg_cache;
-	  }
-	  else
-	  {
-	    prev = iter;
-	  }
-	}
+            iter = prev ? prev : ctx_svg_cache;
+          }
+          else
+          {
+            prev = iter;
+          }
+        }
       }
 
       unsigned char *contents = NULL;
@@ -55694,7 +56367,7 @@ static void ctx_draw_svg_clipped (Ctx *ctx, const char *path, float x, float y, 
         css_xml_extent (css, contents, &cached->width, &cached->height, &cached->viewbox[0], &cached->viewbox[1], &cached->viewbox[2], &cached->viewbox[3]);
         css_xml_render (css, NULL/*uri*/, NULL /* http(s) fetch cb*/, NULL, NULL, NULL, (char*)contents);
         css_destroy (css);
-	ctx_free (contents);
+        ctx_free (contents);
         ctx_svg_cache = cached;
      }
     }
@@ -55848,11 +56521,11 @@ CTX_EXPORT float
 ctx_start_frame (Ctx *ctx)
 {
   ctx_drawlist_clear (ctx);
+  ctx_state_init (&ctx->state);
 
   if (ctx->backend && ctx->backend->start_frame)
     ctx->backend->start_frame (ctx);
 
-  ctx_state_init (&ctx->state);
 #if CTX_EVENTS
   ctx_list_free (&ctx->events.items);
   ctx->events.last_item = NULL;
@@ -56581,7 +57254,7 @@ ctx_interpret_style (CtxState *state, const CtxEntry *entry, void *data)
         break;
       case CTX_STROKE_SOURCE:
         state->source = 1;
-	state->gstate.source_stroke.type = CTX_SOURCE_COLOR;
+        state->gstate.source_stroke.type = CTX_SOURCE_COLOR;
         break;
 
       case CTX_FONT:
@@ -56665,10 +57338,10 @@ ctx_interpret_style (CtxState *state, const CtxEntry *entry, void *data)
                                 &state->gstate.source_fill;
           state->source = 0;
 
-	  source->conic_gradient.x = ctx_arg_float (0);
-	  source->conic_gradient.y = ctx_arg_float (1);
-	  source->conic_gradient.start_angle = ctx_arg_float (2);
-	  source->conic_gradient.cycles = ctx_arg_float (3);
+          source->conic_gradient.x = ctx_arg_float (0);
+          source->conic_gradient.y = ctx_arg_float (1);
+          source->conic_gradient.start_angle = ctx_arg_float (2);
+          source->conic_gradient.cycles = ctx_arg_float (3);
           source->type = CTX_SOURCE_CONIC_GRADIENT;
           source->transform = state->gstate.transform;
           ctx_matrix_invert (&source->transform);
@@ -56694,11 +57367,11 @@ ctx_interpret_style (CtxState *state, const CtxEntry *entry, void *data)
           start = (x0 * dx + y0 * dy) / length;
           end =   (x1 * dx + y1 * dy) / length;
           float rdelta = (end-start)!=0.0f?1.0f/(end - start):1.0f;
-	  float rdelta_div_length_recip = rdelta/length;
-	  source->linear_gradient.length = length;
-	  source->linear_gradient.dx_scaled = dx * rdelta_div_length_recip;
-	  source->linear_gradient.dy_scaled = dy * rdelta_div_length_recip;
-	  source->linear_gradient.start_scaled = start * rdelta;
+          float rdelta_div_length_recip = rdelta/length;
+          source->linear_gradient.length = length;
+          source->linear_gradient.dx_scaled = dx * rdelta_div_length_recip;
+          source->linear_gradient.dy_scaled = dy * rdelta_div_length_recip;
+          source->linear_gradient.start_scaled = start * rdelta;
           source->type = CTX_SOURCE_LINEAR_GRADIENT;
           source->transform = state->gstate.transform;
           ctx_matrix_invert (&source->transform);
@@ -56760,19 +57433,19 @@ ctx_interpret_transforms (CtxState *state, const CtxEntry *entry, void *data)
         _ctx_transform_prime (state);
         break;
       case CTX_SCALE:
-	{
+        {
           float sx = ctx_arg_float (0);
           float sy = ctx_arg_float (1);
 
-	  // XXX: move these checks to parser - to reduce overhead with
-	  //      data that is not untrusted?
-	  if (ctx_fabsf(sx) < 0.000001f)
-	    sx = 0.000001f;
-	  if (ctx_fabsf(sy) < 0.000001f)
-	    sy = 0.000001f;
+          // XXX: move these checks to parser - to reduce overhead with
+          //      data that is not untrusted?
+          if (ctx_fabsf(sx) < 0.000001f)
+            sx = 0.000001f;
+          if (ctx_fabsf(sy) < 0.000001f)
+            sy = 0.000001f;
           ctx_matrix_scale (&state->gstate.transform, sx, sy);
           _ctx_transform_prime (state);
-	}
+        }
         break;
       case CTX_ROTATE:
         ctx_matrix_rotate (&state->gstate.transform, ctx_arg_float (0) );
@@ -57003,82 +57676,82 @@ ctx_interpret_pos_bare (CtxState *state, const CtxEntry *entry, void *data)
         state->has_moved = 0;
         break;
       case CTX_CLOSE_PATH:
-	state->x = state->first_x;
-	state->y = state->first_y;
+        state->x = state->first_x;
+        state->y = state->first_y;
         state->has_moved = -1;
-	break;
+        break;
       case CTX_MOVE_TO:
       case CTX_LINE_TO:
         state->x = ctx_arg_float (0);
         state->y = ctx_arg_float (1);
-	if (state->has_moved<=0)
-	{
-	  state->first_x = state->x;
-	  state->first_y = state->y;
+        if (state->has_moved<=0)
+        {
+          state->first_x = state->x;
+          state->first_y = state->y;
           state->has_moved = 1;
-	}
+        }
         break;
       case CTX_CURVE_TO:
         state->x = ctx_arg_float (4);
         state->y = ctx_arg_float (5);
-	if (state->has_moved<=0)
-	{
-	  state->first_x = state->x;
-	  state->first_y = state->y;
+        if (state->has_moved<=0)
+        {
+          state->first_x = state->x;
+          state->first_y = state->y;
           state->has_moved = 1;
-	}
+        }
         break;
       case CTX_QUAD_TO:
         state->x = ctx_arg_float (2);
         state->y = ctx_arg_float (3);
-	if (state->has_moved<=0)
-	{
-	  state->first_x = state->x;
-	  state->first_y = state->y;
+        if (state->has_moved<=0)
+        {
+          state->first_x = state->x;
+          state->first_y = state->y;
           state->has_moved = 1;
-	}
+        }
         break;
       case CTX_ARC:
         state->x = ctx_arg_float (0) + ctx_cosf (ctx_arg_float (4) ) * ctx_arg_float (2);
         state->y = ctx_arg_float (1) + ctx_sinf (ctx_arg_float (4) ) * ctx_arg_float (2);
-	if (state->has_moved<=0)
-	{
-	  state->first_x = state->x;
-	  state->first_y = state->y;
+        if (state->has_moved<=0)
+        {
+          state->first_x = state->x;
+          state->first_y = state->y;
           state->has_moved = 1;
-	}
+        }
         break;
       case CTX_REL_MOVE_TO:
       case CTX_REL_LINE_TO:
         state->x += ctx_arg_float (0);
         state->y += ctx_arg_float (1);
 
-	if (state->has_moved<=0)
-	{
-	  state->first_x = state->x;
-	  state->first_y = state->y;
+        if (state->has_moved<=0)
+        {
+          state->first_x = state->x;
+          state->first_y = state->y;
           state->has_moved = 1;
-	}
+        }
         break;
       case CTX_REL_CURVE_TO:
         state->x += ctx_arg_float (4);
         state->y += ctx_arg_float (5);
-	if (state->has_moved<=0)
-	{
-	  state->first_x = state->x;
-	  state->first_y = state->y;
+        if (state->has_moved<=0)
+        {
+          state->first_x = state->x;
+          state->first_y = state->y;
           state->has_moved = 1;
-	}
+        }
         break;
       case CTX_REL_QUAD_TO:
         state->x += ctx_arg_float (2);
         state->y += ctx_arg_float (3);
-	if (state->has_moved<=0)
-	{
-	  state->first_x = state->x;
-	  state->first_y = state->y;
+        if (state->has_moved<=0)
+        {
+          state->first_x = state->x;
+          state->first_y = state->y;
           state->has_moved = 1;
-	}
+        }
     }
 }
 
@@ -57581,6 +58254,7 @@ char *ctx_get_clipboard (Ctx *ctx)
   return ctx_headless_get_clipboard (ctx);
 }
 
+#endif
 
 void ctx_set_transform (Ctx *ctx, float a, float b, float c, float d, float e, float f, float g, float h, float i)
 {
@@ -57588,7 +58262,6 @@ void ctx_set_transform (Ctx *ctx, float a, float b, float c, float d, float e, f
   ctx_apply_transform (ctx, a, b, c, d, e, f, g, h, i);
 }
 
-#endif
 
 #if CTX_GET_CONTENTS
 
@@ -58045,8 +58718,8 @@ static CtxBackendType __ctx_backend_type (Ctx *ctx)
 #if CTX_RASTERIZER
   else if (backend->destroy == (void*) ctx_cb_destroy) return CTX_BACKEND_CB;
 #endif
-#if CTX_FORMATTER
-  else if (backend->destroy == (void*) ctx_ctx_destroy) return CTX_BACKEND_CTX;
+#if CTX_NET
+  else if (backend->destroy == (void*) ctx_net_destroy) return CTX_BACKEND_CTX;
 #endif
 #if CTX_TERMINAL_EVENTS
 #if CTX_TERM
@@ -58088,12 +58761,12 @@ void ctx_set_fullscreen (Ctx *ctx, int val)
     if (cb->config.set_fullscreen)
     {
         cb->config.set_fullscreen (ctx, 
-			cb->config.set_fullscreen_user_data?
-			cb->config.set_fullscreen_user_data:
-			cb->config.user_data,
+                        cb->config.set_fullscreen_user_data?
+                        cb->config.set_fullscreen_user_data:
+                        cb->config.user_data,
 
-			val);
-	ctx_queue_draw (ctx);
+                        val);
+        ctx_queue_draw (ctx);
     }
   }
 }
@@ -58106,9 +58779,9 @@ int ctx_get_fullscreen (Ctx *ctx)
     CtxCbBackend* cb      = (CtxCbBackend*)backend;
     if (cb->config.get_fullscreen)
         return cb->config.get_fullscreen (ctx, 
-			cb->config.get_fullscreen_user_data?
-			cb->config.get_fullscreen_user_data:
-			cb->config.user_data);
+                        cb->config.get_fullscreen_user_data?
+                        cb->config.get_fullscreen_user_data:
+                        cb->config.user_data);
   }
   return 0;
 }
@@ -58468,6 +59141,42 @@ uint32_t ctx_strhash(const char *str)
 {
   return squoze32_utf8 (str, strlen (str));
 }
+
+#if CTX_AUDIO
+void vt_audio_task (VT *vt, int click);
+#endif
+
+void ctx_wait_frame (Ctx *ctx, VT *vt)
+{
+  if (ctx_backend_type (ctx) == CTX_BACKEND_CB)
+  {
+    CtxCbBackend *cb = (CtxCbBackend*)(ctx->backend);
+    int max_wait    = 500;
+    int wait_frame  = cb->frame_no - (cb->rendering)*((cb->config.flags & CTX_FLAG_RENDER_THREAD) != 0);//cb->rendering;
+    while (wait_frame < cb->frame_no &&
+           max_wait-- > 0)
+    {
+#if CTX_AUDIO
+      usleep (10);
+      if (vt)
+      {
+        vt_audio_task (vt, 0);
+      }
+#else
+      usleep (10);
+#endif
+    }
+  }
+  else
+  {
+    int max_wait    = 500;
+    while (max_wait-- > 0)
+    {
+      usleep (1);
+    }
+  }
+}
+
 
 #if CTX_GSTATE_PROTECT
 void ctx_gstate_protect   (Ctx *ctx)
@@ -60859,7 +61568,6 @@ void vt_audio (VT *vt, const char *command)
  */
 
 int ctx_dummy_in_len = 0;
-//#if CTX_TERMINAL_EVENTS
 
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -63210,14 +63918,14 @@ static void vtcmd_delete_n_lines (VT *vt, const char *sequence)
             {
               vt->current_line = string;
               ctx_list_insert_before (&vt->lines, l, string);
-	      inserted = 1;
+              inserted = 1;
               break;
             }
         }
       if (!inserted) // XXX : probably not happening in normal use - but
-		     //       this keeps expectations of valid current_line
+                     //       this keeps expectations of valid current_line
         ctx_list_insert_before (&vt->lines, vt->lines, string);
-	
+        
       _vt_move_to (vt, vt->cursor_y, vt->cursor_x); // updates current_line
     }
 }
@@ -63534,19 +64242,19 @@ qagain:
                 if (vt->ctxp)
                   ctx_parser_destroy (vt->ctxp);
 
-		CtxParserConfig config = {
+                CtxParserConfig config = {
                    .width = vt->cols * vt->cw,
-		   .height = vt->rows * vt->ch,
+                   .height = vt->rows * vt->ch,
                    .cell_width = vt->cw,
-		   .cell_height = vt->ch,
-		   .cursor_x = vt->cursor_x,
-		   .cursor_y = vt->cursor_y,
+                   .cell_height = vt->ch,
+                   .cursor_x = vt->cursor_x,
+                   .cursor_y = vt->cursor_y,
                    .set_prop = (void*)vt_set_prop,
-		   .get_prop = (void*)vt_get_prop,
-		   .user_data = vt,
-		   .end_frame = vt_ctx_end_frame,
-		   .start_frame = vt_ctx_start_frame,
-		};
+                   .get_prop = (void*)vt_get_prop,
+                   .user_data = vt,
+                   .end_frame = vt_ctx_end_frame,
+                   .start_frame = vt_ctx_start_frame,
+                };
                 vt->ctxp = ctx_parser_new (vt->current_line->ctx, &config);
                 }
                 vt->utf8_holding[vt->utf8_pos=0]=0; // XXX : needed?
@@ -64002,32 +64710,15 @@ static void vtcmd_graphics (VT *vt, const char *sequence)
 }
 void vt_audio_task (VT *vt, int click);
 
-static void ctx_wait_frame (Ctx *ctx, VT *vt)
-{
-  if (ctx_backend_type (ctx) == CTX_BACKEND_CB)
-  {
-    CtxCbBackend *cb = (CtxCbBackend*)(ctx->backend);
-    int max_wait    = 500;
-    int wait_frame  = cb->frame_no - cb->rendering;
-    while (wait_frame < cb->frame_no &&
-           max_wait-- > 0)
-    {
-#if CTX_AUDIO
-      usleep (10);
-      vt_audio_task (vt, 0);
-#else
-      usleep (10);
-#endif
-    }
-  }
-}
-
 static void vtcmd_report (VT *vt, const char *sequence)
 {
   char buf[64]="";
   if (!strcmp (sequence, "[5n") ) // DSR device status report
     {
       ctx_wait_frame (vt->root_ctx, vt);
+      //if (vt->ctx_events)
+      //  sprintf (buf, "\033[0n\n"); // we're always OK :)
+      //else
       sprintf (buf, "\033[0n"); // we're always OK :)
     }
   else if (!strcmp (sequence, "[?15n") ) // printer status
@@ -64657,7 +65348,7 @@ void vt_gfx (VT *vt, const char *command)
       else
         { value = command[pos]; }
       while (pos < len && 
-	     command[pos] &&
+             command[pos] &&
              command[pos] != ',' &&
              command[pos] != ';') { pos++; }
       switch (key)
@@ -65496,7 +66187,7 @@ static void vt_state_osc (VT *vt, int byte)
 #if 0
     {"]0;New_title\033\",  0, , }, /* id: set window title */ "
 #endif
-	    if (strlen (vt->argument_buf)>3)
+            if (strlen (vt->argument_buf)>3)
             vt_set_title (vt, vt->argument_buf + 3);
             break;
           case 4: // set palette entry
@@ -66079,10 +66770,10 @@ int vt_poll (VT *vt, int timeout)
          vt_waitdata (vt, first?0:1000*5) &&
          ( ticks - start_ticks < timeout
 #if CTX_PARSER
-	   ||  vt->state == vt_state_ctx
+           ||  vt->state == vt_state_ctx
 #endif
-	   
-	   ))
+           
+           ))
     {
       first = 0;
 #if CTX_AUDIO
@@ -66098,7 +66789,7 @@ int vt_poll (VT *vt, int timeout)
       if (len >0)
       {
 #if CTX_VT_LOG
-	if (vt->log)
+        if (vt->log)
           fwrite (vt->buf, len, 1, vt->log);
 #endif
      // fwrite (vt->buf, len, 1, stdout);
@@ -69260,7 +69951,7 @@ void ctx_client_mouse_event (CtxEvent *event, void *data, void *data2)
       break;
     case CTX_TAP_AND_HOLD:
       {
-	 //printf("got tap and hold!\n");
+         //printf("got tap and hold!\n");
          //terminal_long_tap (event->ctx, vt);
       }
       break;
@@ -69678,14 +70369,14 @@ void vt_draw (VT *vt, Ctx *ctx, double x0, double y0)
                    if (vt->cursor_x == col && vt->cursor_y == vt->rows - row && vt->cursor_visible)
                       is_cursor = 1;
   
-		   if (is_fg)
+                   if (is_fg)
                      real_cw=vt_draw_cell_fg (vt, ctx, r, c, x, y, style, unichar,
                                             line->double_width,
                                             line->double_height_top?1:
                                             line->double_height_bottom?-1:0,
                                             in_scrolling_region,
                                             in_selected_region ^ is_cursor);
-		   else
+                   else
                      real_cw=vt_draw_cell_bg (vt, ctx, r, c, x, y, style, unichar,
                                               line->double_width,
                                               line->double_height_top?1:
@@ -69803,6 +70494,7 @@ void vt_draw (VT *vt, Ctx *ctx, double x0, double y0)
 
                 ctx_reset_path (ctx);
                 ctx_save (ctx);
+                ctx_font (ctx, "Regular");
                 ctx_rectangle (ctx, x0, y0 - vt->scroll * vt->ch, vt->cw * vt->cols,
                                     vt->ch * vt->rows);
                 ctx_clip (ctx);
@@ -69890,7 +70582,7 @@ void vt_draw (VT *vt, Ctx *ctx, double x0, double y0)
       ctx_fill (ctx);
       ctx_round_rectangle (ctx, (vt->width) - vt->cw * ctx_vt_scrollbar_width_visible,
                            offset * vt->rows * vt->ch,
-			   (ctx_vt_scrollbar_width_visible) * vt->cw,
+                           (ctx_vt_scrollbar_width_visible) * vt->cw,
                            win_len * vt->rows * vt->ch,
                            vt->cw * ctx_vt_scrollbar_width_visible /2);
       //ctx_listen (ctx, CTX_DRAG, scroll_handle_drag, vt, NULL);
@@ -70245,7 +70937,6 @@ void vt_set_ctx (VT *vt, Ctx *ctx)
   vt->root_ctx = ctx;
 }
 
-//#endif
 #endif
 #endif
 
@@ -70623,7 +71314,7 @@ void ctx_client_remove (Ctx *ctx, CtxClient *client)
     if (l->data == client)
     {
        if (l->next)
-	 next = l->next->data;
+         next = l->next->data;
     }
     else
       last = l->data;
@@ -71673,7 +72364,8 @@ CtxList *ctx_clients (Ctx *ctx)
 
 #endif /* CTX_VT */
 
-int ctx_clients_handle_events (Ctx *ctx)
+#if CTX_EVENTS
+static int ctx_clients_handle_events (Ctx *ctx)
 {
   //int n_clients = ctx_list_length (clients);
 #if CTX_VT
@@ -71764,6 +72456,7 @@ done:
 #endif
   return 0;
 }
+#endif
 
 void ctx_client_rev_inc (CtxClient *client)
 {
@@ -72277,13 +72970,13 @@ struct _Css {
   int        text_listen_active;
 
   int        line_level; // nesting level for active-line 
-			 //
+                         //
   float      line_max_height[CTX_MAX_STATES];
   int        line_got_baseline[CTX_MAX_STATES]; // whether the current mrg position of
-						// baseline is correctly configured
-						// for relative drawing.
-						//
-						// XXX refactor into a bitfield
+                                                // baseline is correctly configured
+                                                // for relative drawing.
+                                                //
+                                                // XXX refactor into a bitfield
   ////////////////////////////////////////////////
   ////////////////////////////////////////////////
   //////////////////// end of css ////////////////
@@ -73243,7 +73936,7 @@ void css_set_edge_top (Css *itk, float edge)
   // reset of line handling
   //
   mrg_set_xy (mrg, _mrg_dynamic_edge_left (mrg) +
-		  ctx_get_float (mrg_ctx(mrg), SQZ_text_indent)
+                  ctx_get_float (mrg_ctx(mrg), SQZ_text_indent)
       , mrg->state->edge_top);// + mrg_em (mrg));
 
 
@@ -73340,12 +74033,12 @@ static void ctx_parse_style_id (Css          *mrg,
         }
         if (*p == 0)
           return;
-	if (temp_l + 1 < sizeof(temp))
+        if (temp_l + 1 < sizeof(temp))
           temp[temp_l++] = *p;  // XXX: added to make reported fallthrough
         temp[temp_l]=0;       //      not be reported - butexplicit
         break;
       default:
-	if (temp_l + 1 < sizeof(temp))
+        if (temp_l + 1 < sizeof(temp))
           temp[temp_l++] = *p;
         temp[temp_l]=0;
     }
@@ -73512,7 +74205,7 @@ const char * html_css =
 ".cursor{color:white;background: black;} \n"
 "br{display:block;}\n"
 "html{font-weight:normal;background-color:white;}\n"
-"body{background-color:transparent;color:black;}\n"
+"body{background-color:transparent;color:#000;}\n"
 "a{color:blue;text-decoration: underline;}\n"
 "a:hover{background:black;color:white;text-decoration:underline; }\n"
 "head{display:none;}\n"
@@ -73622,21 +74315,21 @@ static void ctx_css_parse_selector (Css *mrg, const char *selector, CtxStyleEntr
   {
     switch (*p)
     {
-	case '.': case ':': case '#': case ' ': case 0: case '>':
+        case '.': case ':': case '#': case ' ': case 0: case '>':
         if (sec_l)
         {
           switch (type)
           {
             case ' ':
               entry->parsed[entry->sel_len].element_hash = ctx_strhash (section);
-	      entry->parsed[entry->sel_len].direct_descendant = direct_descendant;
-	      direct_descendant = 0;
+              entry->parsed[entry->sel_len].direct_descendant = direct_descendant;
+              direct_descendant = 0;
               break;
             case '#':
               entry->parsed[entry->sel_len].id = mrg_intern_string (section);
               entry->parsed[entry->sel_len].id_hash = ctx_strhash (section);
-	      entry->parsed[entry->sel_len].direct_descendant = direct_descendant;
-	      direct_descendant = 0;
+              entry->parsed[entry->sel_len].direct_descendant = direct_descendant;
+              direct_descendant = 0;
               break;
             case '.':
               {
@@ -73644,8 +74337,8 @@ static void ctx_css_parse_selector (Css *mrg, const char *selector, CtxStyleEntr
                 for (i = 0; entry->parsed[entry->sel_len].classes_hash[i]; i++);
                 entry->parsed[entry->sel_len].classes_hash[i] = ctx_strhash (section);
               }
-	      entry->parsed[entry->sel_len].direct_descendant = direct_descendant;
-	      direct_descendant = 0;
+              entry->parsed[entry->sel_len].direct_descendant = direct_descendant;
+              direct_descendant = 0;
               break;
             case ':':
               {
@@ -73654,22 +74347,22 @@ static void ctx_css_parse_selector (Css *mrg, const char *selector, CtxStyleEntr
                 entry->parsed[entry->sel_len].pseudo[i] = mrg_intern_string (section);
                 for (i = 0; entry->parsed[entry->sel_len].pseudo_hash[i]; i++);
                 entry->parsed[entry->sel_len].pseudo_hash[i] = ctx_strhash (section);
-  	        entry->parsed[entry->sel_len].direct_descendant = direct_descendant;
-	        direct_descendant = 0;
+                entry->parsed[entry->sel_len].direct_descendant = direct_descendant;
+                direct_descendant = 0;
               }
               break;
           }
         if (*p == ' ' || *p == 0 || *p == '>')
-	{
+        {
           entry->sel_len ++;
-	}
+        }
         }
         type = *p;
-	if (*p == '>')
-	{
+        if (*p == '>')
+        {
           direct_descendant = 1;
-	  type = ' ';
-	}
+          type = ' ';
+        }
         if (*p == 0)
         {
 
@@ -73678,7 +74371,7 @@ static void ctx_css_parse_selector (Css *mrg, const char *selector, CtxStyleEntr
   for (int i = 0; i < entry->sel_len; i++)
   {
     if (entry->parsed[i].direct_descendant)
-	    fprintf (stderr, "DP ");
+            fprintf (stderr, "DP ");
     fprintf (stderr, "e: %s ", ctx_str_decode (entry->parsed[i].element_hash));
     for (int j = 0; entry->parsed[i].classes_hash[j]; j++)
       fprintf (stderr, "c: %s ", ctx_str_decode (entry->parsed[i].classes_hash[j]));
@@ -73757,8 +74450,11 @@ enum
 };
 
 
-static void _ctx_stylesheet_add (CtxCssParseState *ps, Css *mrg, const char *css, const char *uri_base,
-                         int priority, char **error)
+static void _ctx_stylesheet_add (CtxCssParseState *ps,
+                                 Css *mrg,
+                                 const char *css,
+                                 const char *uri_base,
+                                 int priority, char **error)
 {
   const char *p;
   if (!ps)
@@ -73794,13 +74490,13 @@ static void _ctx_stylesheet_add (CtxCssParseState *ps, Css *mrg, const char *css
             return;
           case '@':
             ps->state = IN_ARULE;
-	    if (ps->rule_l[ps->rule_no]+1 < CTX_MAX_CSS_RULELEN)
+            if (ps->rule_l[ps->rule_no]+1 < CTX_MAX_CSS_RULELEN)
               ps->rule[ps->rule_no][ps->rule_l[ps->rule_no]++] = *p;
             ps->rule[ps->rule_no][ps->rule_l[ps->rule_no]] = 0;
             break;
           default:
             ps->state = IN_RULE;
-	    if (ps->rule_l[ps->rule_no]+1 < CTX_MAX_CSS_RULELEN)
+            if (ps->rule_l[ps->rule_no]+1 < CTX_MAX_CSS_RULELEN)
               ps->rule[ps->rule_no][ps->rule_l[ps->rule_no]++] = *p;
             ps->rule[ps->rule_no][ps->rule_l[ps->rule_no]] = 0;
             break;
@@ -73880,10 +74576,10 @@ static void _ctx_stylesheet_add (CtxCssParseState *ps, Css *mrg, const char *css
                 _ctx_stylesheet_add (&child_parser, mrg, contents, uri, priority, error);
                 free (contents);
               }
-	      else
-	      {
-		 fprintf (stderr, "404 - %s\n", uri);
-	      }
+              else
+              {
+                 fprintf (stderr, "404 - %s\n", uri);
+              }
             }
 
             for (no = 0; no < ps->rule_no+1; no ++)
@@ -73895,7 +74591,7 @@ static void _ctx_stylesheet_add (CtxCssParseState *ps, Css *mrg, const char *css
             break;
           default:
             ps->state = IN_IMPORT;
-	    if (ps->val_l + 1 < CTX_MAX_CSS_STRINGLEN)
+            if (ps->val_l + 1 < CTX_MAX_CSS_STRINGLEN)
               ps->val[ps->val_l++] = *p;
             ps->val[ps->val_l] = 0;
             break;
@@ -73912,13 +74608,13 @@ static void _ctx_stylesheet_add (CtxCssParseState *ps, Css *mrg, const char *css
           case '\n':
           case '\r':
           case '\t':
-	    if (ps->rule_l[ps->rule_no]+1 < CTX_MAX_CSS_RULELEN)
+            if (ps->rule_l[ps->rule_no]+1 < CTX_MAX_CSS_RULELEN)
               ps->rule[ps->rule_no][ps->rule_l[ps->rule_no]++] = ' ';
             ps->rule[ps->rule_no][ps->rule_l[ps->rule_no]] = 0;
             break;
           case ',':
             ps->state = NEUTRAL;
-	    if (ps->rule_no + 1 < CTX_MAX_CSS_RULES)
+            if (ps->rule_no + 1 < CTX_MAX_CSS_RULES)
               ps->rule_no++;
             break;
           case ';':
@@ -73927,7 +74623,7 @@ static void _ctx_stylesheet_add (CtxCssParseState *ps, Css *mrg, const char *css
             return;
           default:
             ps->state = IN_RULE;
-	    if (ps->rule_l[ps->rule_no]+1 < CTX_MAX_CSS_RULELEN)
+            if (ps->rule_l[ps->rule_no]+1 < CTX_MAX_CSS_RULELEN)
               ps->rule[ps->rule_no][ps->rule_l[ps->rule_no]++] = *p;
             ps->rule[ps->rule_no][ps->rule_l[ps->rule_no]] = 0;
             break;
@@ -74004,7 +74700,7 @@ static void _ctx_stylesheet_add (CtxCssParseState *ps, Css *mrg, const char *css
             break;
           default:
             ps->state = IN_VAL;
-	    if (ps->val_l + 1 < CTX_MAX_CSS_STRINGLEN)
+            if (ps->val_l + 1 < CTX_MAX_CSS_STRINGLEN)
               ps->val[ps->val_l++] = *p;
             ps->val[ps->val_l] = 0;
             break;
@@ -74053,7 +74749,7 @@ void css_css_default (Css *mrg)
   }
 }
 
-void css_stylesheet_clear (Css *mrg)
+void ctx_stylesheet_clear (Css *mrg)
 {
   if (mrg->stylesheet)
     ctx_list_free (&mrg->stylesheet);
@@ -74179,14 +74875,14 @@ static int ctx_selector_vs_ancestry (Css *mrg,
 #if 0
   for (int i = 1; i < a_depth; i++)
   {
-	  if (ancestry[i] != &mrg->states[i].style_node)
-	  {
-	    fprintf (stderr, "%i %p!=%p %i \n", i, ancestry[i],
-	  		  &mrg->states[i].style_node, a_depth);
-	    fprintf (stderr, "%p\n", &mrg->states[mrg->state_no].style_node);
-	    fprintf (stderr, "%p\n", &mrg->states[mrg->state_no+1].style_node);
-	    fprintf (stderr, "%p\n", &mrg->states[mrg->state_no-1].style_node);
-	  }
+          if (ancestry[i] != &mrg->states[i].style_node)
+          {
+            fprintf (stderr, "%i %p!=%p %i \n", i, ancestry[i],
+                          &mrg->states[i].style_node, a_depth);
+            fprintf (stderr, "%p\n", &mrg->states[mrg->state_no].style_node);
+            fprintf (stderr, "%p\n", &mrg->states[mrg->state_no+1].style_node);
+            fprintf (stderr, "%p\n", &mrg->states[mrg->state_no-1].style_node);
+          }
   }
 #endif
 
@@ -74359,7 +75055,7 @@ void ctx_css_add (Css *mrg, const char *css)
   ctx_string_append_str (mrg->style, css);
 }
 
-void css_stylesheet_clear (Css *mrg);
+void ctx_stylesheet_clear (Css *mrg);
 void ctx_stylesheet_add (Css *mrg, const char *css, const char *uri,
                          int priority,
                          char **error);
@@ -74632,7 +75328,7 @@ static void ctx_css_handle_property_pass1 (Css *mrg, uint32_t key,
         float vals[10];
         int   n_vals;
         n_vals = mrg_parse_pxs (mrg, value, vals);
-	float res[4] = {0.0f,0.0f,0.0f,0.0f};
+        float res[4] = {0.0f,0.0f,0.0f,0.0f};
         switch (n_vals)
         {
           case 1:
@@ -74686,7 +75382,7 @@ static void ctx_css_handle_property_pass1 (Css *mrg, uint32_t key,
         float vals[10];
         int   n_vals;
         n_vals = mrg_parse_pxs (mrg, value, vals);
-	float res[4] = {0.0f,0.0f,0.0f,0.0f};
+        float res[4] = {0.0f,0.0f,0.0f,0.0f};
         switch (n_vals)
         {
           case 1:
@@ -74721,7 +75417,7 @@ static void ctx_css_handle_property_pass1 (Css *mrg, uint32_t key,
         float vals[10];
         int   n_vals;
         n_vals = mrg_parse_pxs (mrg, value, vals);
-	float res[4] = {0.0f,0.0f,0.0f,0.0f};
+        float res[4] = {0.0f,0.0f,0.0f,0.0f};
         switch (n_vals)
         {
           case 1:
@@ -74827,13 +75523,13 @@ static void ctx_css_handle_property_pass1 (Css *mrg, uint32_t key,
                 if ((word[0] >= '0' && word[0]<='9') || (word[0] == '.'))
                 {
                   float valf = mrg_parse_px_x (mrg, word, NULL);
-		  if (key == SQZ_border_bottom)
+                  if (key == SQZ_border_bottom)
                     SET_PROP(border_bottom_width, valf);
-		  else if (key == SQZ_border_left)
+                  else if (key == SQZ_border_left)
                     SET_PROP(border_left_width, valf);
-		  else if (key == SQZ_border_right)
+                  else if (key == SQZ_border_right)
                     SET_PROP(border_right_width, valf);
-		  else
+                  else
                     SET_PROP(border_top_width, valf);
                 } else if (word_hash == SQZ_solid ||
                            word_hash == SQZ_dotted ||
@@ -74841,13 +75537,13 @@ static void ctx_css_handle_property_pass1 (Css *mrg, uint32_t key,
                 } else {
                   CtxColor *color = ctx_color_new ();
                   ctx_color_set_from_string (mrg->ctx, color, word);
-		  if (key == SQZ_border_bottom)
+                  if (key == SQZ_border_bottom)
                     ctx_set_color (mrg->ctx, SQZ_border_bottom_color, color);
-		  else if (key == SQZ_border_top)
+                  else if (key == SQZ_border_top)
                     ctx_set_color (mrg->ctx, SQZ_border_top_color, color);
-		  else if (key == SQZ_border_left)
+                  else if (key == SQZ_border_left)
                     ctx_set_color (mrg->ctx, SQZ_border_left_color, color);
-		  else if (key == SQZ_border_right)
+                  else if (key == SQZ_border_right)
                     ctx_set_color (mrg->ctx, SQZ_border_right_color, color);
                   ctx_color_free (color);
                 }
@@ -75021,6 +75717,8 @@ static void ctx_css_handle_property_pass1 (Css *mrg, uint32_t key,
     case SQZ_font_family:
       {
         SET_PROPS(font_family, value);
+        if (!strcmp (value, "monospace"))
+          value = "Mono";
         ctx_font (mrg_ctx (mrg), value);
       }
       break;
@@ -75119,7 +75817,7 @@ static void ctx_css_handle_property_pass1 (Css *mrg, uint32_t key,
         case SQZ_block:        s->display = CTX_DISPLAY_BLOCK;        break;
         case SQZ_list_item:    s->display = CTX_DISPLAY_LIST_ITEM;    break;
         case SQZ_inline_block: s->display = CTX_DISPLAY_INLINE_BLOCK; break;
-	case SQZ_flow_root:    s->display = CTX_DISPLAY_FLOW_ROOT;    break;
+        case SQZ_flow_root:    s->display = CTX_DISPLAY_FLOW_ROOT;    break;
         default:               s->display = CTX_DISPLAY_INLINE;
       }
       break;
@@ -75261,7 +75959,7 @@ static void css_parse_properties (Css *mrg, const char *style,
             state = MRG_CSS_PROPERTY_PARSER_STATE_EXPECT_COLON;
             break;
 #if 0
-	  case '-':
+          case '-':
             name[name_l++]='_';
             name[name_l]=0;
             break;
@@ -75328,7 +76026,7 @@ static void css_parse_properties (Css *mrg, const char *style,
 #if 0
     for (int i = 0; name[i];i++)
       if (name[i]=='-')
-	name[i]='_';
+        name[i]='_';
 #endif
     handle_property (mrg, ctx_strhash (name), string);
   }
@@ -75434,16 +76132,16 @@ void css_set_style (Css *mrg, const char *style)
       float width = PROP(width);
       if (width == 0.0f)
       {
-	 float max_width = PROP(max_width);
-	 float min_width = PROP(min_width);
-	 if (max_width != 0.0f)
+         float max_width = PROP(max_width);
+         float min_width = PROP(min_width);
+         if (max_width != 0.0f)
            width = ctx_minf (max_width, avail_width);
-	 else
-	   width = avail_width; // should not happen?
-	 if (min_width != 0.0f)
-	 {
-	   if (width < min_width) width = min_width;
-	 }
+         else
+           width = avail_width; // should not happen?
+         if (min_width != 0.0f)
+         {
+           if (width < min_width) width = min_width;
+         }
 
       }
 
@@ -75519,7 +76217,7 @@ void ctx_style_defaults (Css *mrg)
     ctx_color_free (color);
   }
 
-  css_stylesheet_clear (mrg);
+  ctx_stylesheet_clear (mrg);
   _ctx_initial_style (mrg);
 
   if (mrg->style_global->length)
@@ -75575,7 +76273,7 @@ static int is_block_item (CtxStyle *style)
            ||style->display == CTX_DISPLAY_LIST_ITEM
            ||style->display == CTX_DISPLAY_FLOW_ROOT
            ||style->display == CTX_DISPLAY_INLINE_BLOCK
-	   ));
+           ));
 }
 
 float mrg_ddpx (Css *mrg)
@@ -75646,7 +76344,7 @@ void _mrg_layout_pre (Css *mrg)
   // newline hacks
   if (mrg->state->style_node.element_hash == SQZ_br
       || ( mrg->unresolved_line && is_block_item (style))
-		  )
+                  )
   {
     _mrg_nl (mrg);
   }
@@ -75737,7 +76435,7 @@ void _mrg_layout_pre (Css *mrg)
     float right_margin_pad_and_border = padding_right + margin_right + border_right_width;
 
     if (mrg_x (mrg) + width + left_margin_pad_and_border + right_margin_pad_and_border
-		    >= dynamic_edge_right)
+                    >= dynamic_edge_right)
        _mrg_nl (mrg);
 
     if (left_margin_pad_and_border != 0.0f)
@@ -75762,7 +76460,7 @@ void _mrg_layout_pre (Css *mrg)
     mrg->state->block_start_y = mrg_y (mrg);
  //   mrg->floats = 0;
   }
-	  
+          
 
   /* the list-item is a cheap hack; can be implemented directly
    * in later versions of css
@@ -75869,7 +76567,7 @@ void _mrg_layout_pre (Css *mrg)
          * down, the new correct
          */
 #if 0
-        if(0)	
+        if(0)   
         mrg_set_xy (mrg, mrg->state->original_x = left + width + padding_left + border_right_width + padding_right + margin_right + margin_left + border_left_width,
             mrg_y (mrg) + padding_top + border_top_width);
 #endif
@@ -75885,9 +76583,9 @@ void _mrg_layout_pre (Css *mrg)
       mrg->state->drawlist_start_offset--;
       {
         if (left == 0.0f) // XXX 0.0 should also be a valid value!
-	  left = mrg->x;
+          left = mrg->x;
         if (top == 0.0f)  // XXX 0.0 should also be a valid value!
-	  top = mrg->y;
+          top = mrg->y;
 
         //mrg->floats = 0;
         css_set_edge_left (mrg, left + margin_left + border_left_width + padding_left);
@@ -75906,7 +76604,7 @@ void _mrg_layout_pre (Css *mrg)
           width = mrg_edge_right (mrg) - mrg_edge_left (mrg);
         }
 
-	ctx_translate (mrg_ctx(mrg), 0, css_panel_scroll (mrg));
+        ctx_translate (mrg_ctx(mrg), 0, css_panel_scroll (mrg));
         ctx_scale (mrg_ctx(mrg), mrg_ddpx (mrg), mrg_ddpx (mrg));
         //mrg->floats = 0;
 
@@ -76107,8 +76805,8 @@ static void mrg_path_fill_stroke (Css *mrg, ItkCssDef **defs)
   ctx_get_color (ctx, SQZ_stroke_color, stroke_color);
 
   int has_stroke = (PROP(stroke_width) > 0.001f &&
-		    (!ctx_color_is_transparent (stroke_color)
-		     || (stroke != NULL)));
+                    (!ctx_color_is_transparent (stroke_color)
+                     || (stroke != NULL)));
 
   if (fill && fill[0] == 'u' && strstr(fill, "url("))
   {
@@ -76752,13 +77450,15 @@ float mrg_draw_string (Css *mrg, CtxStyle *style,
                        const char *string,
                        int utf8_len)
 {
-  //float x = mrg->x;
-  float y = mrg->y;
+  float y;
   float new_x, old_x;
   char *temp_string = NULL;
   Ctx *cr = mrg_ctx (mrg);
 
-  ctx_current_point (cr, &old_x, NULL);
+  //css_set_xy (mrg, new_x, y);
+  old_x = mrg->x;
+  y = mrg->y;
+  ctx_move_to (cr, old_x, y + style->font_size);
 
   if (utf8_len < 0)
     utf8_len = ctx_utf8_strlen (string);
@@ -76776,46 +77476,6 @@ float mrg_draw_string (Css *mrg, CtxStyle *style,
     *(char *)t = 0;
     string = temp_string;
   }
-#if 0
-  if (mrg_is_terminal (mrg) && mrg_em (mrg) <= CPX * 4 / mrg->ddpx)
-  {
-    const char *t;
-    int i;
-
-    /* XXX: include transforms */
-    int offset;
-    double u = x , v = y;
-    cairo_matrix_t matrix;
-    cairo_get_matrix (mrg_ctx (mrg), &matrix);
-    cairo_matrix_transform_point (&matrix, &u, &v);
-
-    //u = ctx_floorf(u);
-    //v = ctx_floorf(v);
-    
-    offset = (int)(v/CPX) * ((int)(mrg->width/CPX) * 4) + (int)(u/CPX) * 4;
-
-    old_x = x;
-    for (i = 0, t = string; *t; i++)
-    {
-      if ( v >= 0 && u >= 0 &&
-          (int)u/CPX < (int)(mrg->width/CPX) &&
-          (int)v/CPX < (int)(mrg->height/CPX))
-      {
-        int styleno = offset/4;
-        memcpy (&mrg->glyphs[offset], t, ctx_utf8_len (*t));
-        mrg->styles[styleno] = mrg->state->fg +
-                               mrg->state->bg * 8 +
-                               (mrg->state->style.text_decoration & 
-                                (CTX_TEXT_DECORATION_BOLD|CTX_TEXT_DECORATION_DIM|CTX_TEXT_DECORATION_UNDERLINE|CTX_TEXT_DECORATION_REVERSE)) * 64;;
-      }
-      t += ctx_utf8_len (*t);
-      offset += 4;
-      x += CPX / mrg->ddpx;
-    }
-    new_x = x;
-  }
-  else 
-#endif
   //if (mrg->in_paint)
   {
     ctx_font_size (cr, style->font_size);
@@ -76842,7 +77502,6 @@ float mrg_draw_string (Css *mrg, CtxStyle *style,
     ctx_color_free (color);
     }
     //ctx_move_to   (cr, x, y - _mrg_text_shift (mrg));
-    ctx_current_point (cr, &old_x, NULL);
 
     /* when syntax highlighting,.. should do it as a coloring
      * directly here..
@@ -76851,6 +77510,8 @@ float mrg_draw_string (Css *mrg, CtxStyle *style,
     const char *syntax_highlight = PROPS(syntax_highlight);
     if (!syntax_highlight) syntax_highlight = "";
 
+//  ctx_current_point (cr, &old_x, NULL);
+    //ctx_move_to (cr, old_x, y);// - style->font_size);
     if (syntax_highlight[0] == 0)
       ctx_text (cr, string);
     else if (!strcmp (syntax_highlight, "C"))
@@ -76862,8 +77523,10 @@ float mrg_draw_string (Css *mrg, CtxStyle *style,
 
     if (style->text_decoration & CTX_TEXT_DECORATION_UNDERLINE)
       {
-        ctx_rel_move_to (cr, -(new_x-old_x), 0);
-        ctx_rel_line_to (cr, new_x-old_x, 0);
+        //ctx_rel_move_to (cr, -(new_x-old_x), 0);
+        //ctx_rel_line_to (cr, new_x-old_x, 0);
+        ctx_move_to (cr, old_x, y + style->font_size * 1.1f);
+        ctx_line_to (cr, new_x, y + style->font_size * 1.1f);
         ctx_stroke (cr);
       }
     if (style->text_decoration & CTX_TEXT_DECORATION_LINETHROUGH)
@@ -76878,7 +77541,8 @@ float mrg_draw_string (Css *mrg, CtxStyle *style,
         ctx_line_to (cr, new_x, y - style->font_size);
         ctx_stroke (cr);
       }
-    //ctx_move_to (cr, new_x, y);
+    //css_set_xy (mrg, new_x, y);
+    //ctx_move_to (cr, new_x, y + style->font_size * style->line_height);
   }
 #if 0
   else
@@ -76893,20 +77557,20 @@ float mrg_draw_string (Css *mrg, CtxStyle *style,
     float em = mrg_em (mrg);
     int no = mrg->text_listen_count-1;
     float x, y;
-
-    ctx_current_point (cr, &x, &y);
-
+    x = mrg->x; y=mrg->y;
     ctx_reset_path (cr);
     ctx_rectangle (cr,
-        old_x, y - em, new_x - old_x + 1, em * mrg->state->style.line_height);
+        old_x, y, new_x - old_x + 1, em * mrg->state->style.line_height);
     ctx_listen (cr,
                 mrg->text_listen_types[no],
                 mrg->text_listen_cb[no],
                 mrg->text_listen_data1[no],
                 mrg->text_listen_data2[no]);
     ctx_reset_path (cr);
-    ctx_move_to (cr, x, y);
+    css_set_xy (mrg, x, y);
   }
+  //css_set_xy (mrg, new_x, y);
+  //ctx_move_to (cr, new_x, y + style->font_size);
 
   if (temp_string)
     free (temp_string);
@@ -77395,7 +78059,7 @@ static int css_print_wrap (Css        *mrg,
           break;
         default:
           word[wl++]= data[c];
-	  wl = ctx_mini (wl, MAX_WORDL-1);
+          wl = ctx_mini (wl, MAX_WORDL-1);
           word[wl]  = '\0';
           break;
       }
@@ -78372,7 +79036,7 @@ void _mrg_layout_post (Css *mrg, CtxFloatRectangle *ret_rect)
 
     if (!style->float_ && (style->display == CTX_DISPLAY_BLOCK ||
                            style->display == CTX_DISPLAY_FLOW_ROOT ||
-		           style->display == CTX_DISPLAY_LIST_ITEM))
+                           style->display == CTX_DISPLAY_LIST_ITEM))
     {
       vmarg = margin_bottom;
 
@@ -78577,11 +79241,11 @@ mrg_parse_transform (Css *mrg, CtxMatrix *matrix, const char *str_in)
       {
         case '+':case '-':case '.':case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7': case '8': case '9':
         {
-		char *olds = s;
+                char *olds = s;
         number[numbers] = strtod (s, &s);
-	if (s == olds) return 0;
-	//panic--;
-	//if (panic < 0) return 0;
+        if (s == olds) return 0;
+        //panic--;
+        //if (panic < 0) return 0;
         }
         s--;
         numbers++;
@@ -78612,10 +79276,10 @@ mrg_parse_transform (Css *mrg, CtxMatrix *matrix, const char *str_in)
         case '+':case '-':case '.':case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7': case '8': case '9':
         {char *olds=s;
         number[numbers] = strtod (s, &s);
-	if (s == olds) return 0;
+        if (s == olds) return 0;
         }
         s--;
-	if (numbers<11)
+        if (numbers<11)
           numbers++;
       }
     }
@@ -78640,12 +79304,12 @@ mrg_parse_transform (Css *mrg, CtxMatrix *matrix, const char *str_in)
       {
         case '+':case '-':case '.':case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7': case '8': case '9':
          {
-	   char *olds = s;
+           char *olds = s;
            number[numbers] = strtod (s, &s);
-	   if (s == olds) return 0;
+           if (s == olds) return 0;
            s--;
-	}
-	if (numbers < 11)
+        }
+        if (numbers < 11)
         numbers++;
       }
     }
@@ -78667,10 +79331,10 @@ mrg_parse_transform (Css *mrg, CtxMatrix *matrix, const char *str_in)
       {
         case '+':case '-':case '.':case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7': case '8': case '9':
         {
-	char *prevs = s;
+        char *prevs = s;
         number[numbers] = strtod (s, &s);
-	if (prevs == s) return 0;
-	if (numbers < 11)
+        if (prevs == s) return 0;
+        if (numbers < 11)
           numbers++;
         }
       }
@@ -78692,7 +79356,7 @@ mrg_parse_transform (Css *mrg, CtxMatrix *matrix, const char *str_in)
   }
     str = strchr (str, ')');
     if (str) {
-	str++;
+        str++;
         while (*str == ' ')str++;
     }
   }
@@ -78773,7 +79437,7 @@ again:
             s++;
             goto again;
           }
-	  /* FALLTHROUGH */
+          /* FALLTHROUGH */
         case 'A':
           if (numbers == 7)
           {
@@ -78781,13 +79445,13 @@ again:
             s++;
             goto again;
           }
-	  /* FALLTHROUGH */
+          /* FALLTHROUGH */
         case 'm':
           if (numbers == 2)
           {
             ctx_rel_move_to (ctx, number[0], number[1]);
-	    cx += number[0];
-	    cy += number[1];
+            cx += number[0];
+            cy += number[1];
             pcx = cx; pcy = cy;
             s++;
             goto again;
@@ -78797,7 +79461,7 @@ again:
           if (numbers == 1)
           {
             ctx_rel_line_to (ctx, number[0], 0.0);
-	    cx += number[0];
+            cx += number[0];
             pcx = cx; pcy = cy;
             s++;
             goto again;
@@ -78807,7 +79471,7 @@ again:
           if (numbers == 1)
           {
             ctx_rel_line_to (ctx, 0.0, number[0]);
-	    cy += number[0];
+            cy += number[0];
             pcx = cx; pcy = cy;
             s++;
             goto again;
@@ -78817,8 +79481,8 @@ again:
           if (numbers == 2)
           {
             ctx_rel_line_to (ctx, number[0], number[1]);
-	    cx += number[0];
-	    cy += number[1];
+            cx += number[0];
+            cy += number[1];
             pcx = cx; pcy = cy;
             s++;
             goto again;
@@ -78831,23 +79495,23 @@ again:
                                     number[2], number[3],
                                     number[4], number[5]);
             pcx = cx + number[2];
-	    pcy = cy + number[3];
-	    cx += number[4];
-	    cy += number[5];
+            pcy = cy + number[3];
+            cx += number[4];
+            cy += number[5];
             s++;
             goto again;
           }
           break;
-	case 's':
+        case 's':
           if (numbers == 4)
           {
             ctx_curve_to (ctx, 2 * cx - pcx, 2 * cy - pcy,
                                 number[0] + cx, number[1] + cy,
                                 number[2] + cx, number[3] + cy);
-	    pcx = number[0] + cx;
-	    pcy = number[1] + cy;
-	    cx += number[2];
-	    cy += number[3];
+            pcx = number[0] + cx;
+            pcy = number[1] + cy;
+            cx += number[2];
+            cy += number[3];
             s++;
             goto again;
           }
@@ -78856,9 +79520,9 @@ again:
           if (numbers == 2)
           {
             ctx_move_to (ctx, number[0], number[1]);
-	    cx = number[0];
-	    cy = number[1];
-	    pcx = cx; pcy = cy;
+            cx = number[0];
+            cy = number[1];
+            pcx = cx; pcy = cy;
             s++;
             goto again;
           }
@@ -78867,8 +79531,8 @@ again:
           if (numbers == 1)
           {
             ctx_line_to (ctx, number[0], cy);
-	    cx = number[0];
-	    pcx = cx; pcy = cy;
+            cx = number[0];
+            pcx = cx; pcy = cy;
             s++;
             goto again;
           }
@@ -78877,8 +79541,8 @@ again:
           if (numbers == 1)
           {
             ctx_line_to (ctx, cx, number[0]);
-	    cy = number[0];
-	    pcx = cx; pcy = cy;
+            cy = number[0];
+            pcx = cx; pcy = cy;
             s++;
             goto again;
           }
@@ -78887,9 +79551,9 @@ again:
           if (numbers == 2)
           {
             ctx_line_to (ctx, number[0], number[1]);
-	    cx = number[0];
-	    cy = number[1];
-	    pcx = cx; pcy = cy;
+            cx = number[0];
+            cy = number[1];
+            pcx = cx; pcy = cy;
             s++;
             goto again;
           }
@@ -78900,10 +79564,10 @@ again:
             ctx_curve_to (ctx, number[0], number[1],
                                 number[2], number[3],
                                 number[4], number[5]);
-	    pcx = number[2];
-	    pcy = number[3];
-	    cx = number[4];
-	    cy = number[5];
+            pcx = number[2];
+            pcy = number[3];
+            cx = number[4];
+            cy = number[5];
             s++;
             goto again;
           }
@@ -78916,10 +79580,10 @@ again:
             ctx_curve_to (ctx, ax, ay,
                                 number[0], number[1],
                                 number[2], number[3]);
-	    pcx = number[0];
-	    pcy = number[1];
-	    cx = number[2];
-	    cy = number[3];
+            pcx = number[0];
+            pcy = number[1];
+            cx = number[2];
+            cy = number[3];
             s++;
             goto again;
           }
@@ -79519,7 +80183,7 @@ void css_xml_render (Css *mrg,
   ItkCssDef *defs = NULL;
 
   if (mrg->uri_base)
-	  free (mrg->uri_base);
+          free (mrg->uri_base);
   mrg->uri_base = NULL;
   if (uri_base)
     mrg->uri_base = strdup (uri_base);
@@ -79554,19 +80218,19 @@ void css_xml_render (Css *mrg,
         break;
       case t_att:
 #if 0
-	for (int i = 0; data[i]; i++)
-	  if (data[i]=='-')data[i]='_';
+        for (int i = 0; data[i]; i++)
+          if (data[i]=='-')data[i]='_';
 #endif
         att = ctx_strhash (data);
         break;
       case t_val:
-	if (in_defs)
-	{
+        if (in_defs)
+        {
           ctx_set_string (mrg->ctx, att, data);
-	}
-	break;
+        }
+        break;
       case t_endtag:
-	{
+        {
         //int i;
         uint32_t data_hash = ctx_strhash (data);
      // for (i = 0; data[i]; i++)
@@ -79574,188 +80238,188 @@ void css_xml_render (Css *mrg,
         in_style = (data_hash == SQZ_style);
 
         if (data_hash == SQZ_defs)
-	{
-	  in_defs = 1;
-	}
+        {
+          in_defs = 1;
+        }
 
-	if (in_defs)
-	{
+        if (in_defs)
+        {
 
-	  switch (data_hash)
-	  {
-	    case SQZ_stop:
+          switch (data_hash)
+          {
+            case SQZ_stop:
             {
-	       const char *offset     = ctx_get_string (mrg->ctx, SQZ_offset);
-	       const char *stop_color = ctx_get_string (mrg->ctx, SQZ_stop_color);
-	       const char *stop_opacity = ctx_get_string (mrg->ctx, SQZ_stop_opacity);
+               const char *offset     = ctx_get_string (mrg->ctx, SQZ_offset);
+               const char *stop_color = ctx_get_string (mrg->ctx, SQZ_stop_color);
+               const char *stop_opacity = ctx_get_string (mrg->ctx, SQZ_stop_opacity);
 
-	       float off = 0.0;
-	       float rgba[4] = {0,0,0,1.0f};
-	       if (!stop_color)
-		 break;
+               float off = 0.0;
+               float rgba[4] = {0,0,0,1.0f};
+               if (!stop_color)
+                 break;
 
-	       if (!strcmp (stop_color, "red"))
-	       {
-		 rgba[0] = 1.0f;
-	       }
-	       else if (!strcmp (stop_color, "gold"))
-	       {
-		 rgba[0] = 1.0f;
-		 rgba[1] = 0.7f;
-	       }
-	       else
-	       {
+               if (!strcmp (stop_color, "red"))
+               {
+                 rgba[0] = 1.0f;
+               }
+               else if (!strcmp (stop_color, "gold"))
+               {
+                 rgba[0] = 1.0f;
+                 rgba[1] = 0.7f;
+               }
+               else
+               {
                   CtxColor *color = ctx_color_new ();
                   ctx_color_set_from_string (mrg->ctx, color, stop_color);
                   ctx_color_get_rgba (ctx_get_state (mrg->ctx), color, rgba);
-	       }
+               }
 
-	       if (stop_opacity)
-	       {
-	         if (strchr(stop_opacity, '%'))
-		   rgba[3] *= (atof (stop_opacity) / 100.0f);
-	         else 
-		   rgba[3] *= (atof (stop_opacity));
-	       }
+               if (stop_opacity)
+               {
+                 if (strchr(stop_opacity, '%'))
+                   rgba[3] *= (atof (stop_opacity) / 100.0f);
+                 else 
+                   rgba[3] *= (atof (stop_opacity));
+               }
 
-	       if (offset)
-	       {
-	         if (strchr(offset, '%'))
-		   off = atof (offset) / 100.0f;
-	         else 
-		   off = atof (offset);
-	       }
+               if (offset)
+               {
+                 if (strchr(offset, '%'))
+                   off = atof (offset) / 100.0f;
+                 else 
+                   off = atof (offset);
+               }
 
-	       if (str)
-	      ctx_string_append_printf (str, "addStop %.3f %.3f %.3f %.3f %.3f\n",
-		   off, rgba[0], rgba[1], rgba[2], rgba[3]);
-	    }
-	    break;
-	    case SQZ_radialGradient:
-	    {
-	      const char *id = ctx_get_string (mrg->ctx, SQZ_id);
+               if (str)
+              ctx_string_append_printf (str, "addStop %.3f %.3f %.3f %.3f %.3f\n",
+                   off, rgba[0], rgba[1], rgba[2], rgba[3]);
+            }
+            break;
+            case SQZ_radialGradient:
+            {
+              const char *id = ctx_get_string (mrg->ctx, SQZ_id);
 #define GRAD_PROP_STR(name, def_val) \
-	      const char *name = def_val;\
-	      if (ctx_is_set(mrg->ctx, SQZ_##name)) name = PROPS(name);
+              const char *name = def_val;\
+              if (ctx_is_set(mrg->ctx, SQZ_##name)) name = PROPS(name);
 #define GRAD_PROP_X(name, def_val) \
-	      float name; const char *str_##name = def_val;\
-	      if (ctx_is_set(mrg->ctx, SQZ_##name)) str_##name = PROPS(name);\
-	      name = mrg_parse_px_x (mrg, str_##name, NULL);
+              float name; const char *str_##name = def_val;\
+              if (ctx_is_set(mrg->ctx, SQZ_##name)) str_##name = PROPS(name);\
+              name = mrg_parse_px_x (mrg, str_##name, NULL);
 #define GRAD_PROP_Y(name, def_val) \
-	      float name; const char *str_##name = def_val;\
-	      if (ctx_is_set(mrg->ctx, SQZ_##name)) str_##name = PROPS(name);\
-	      name = mrg_parse_px_y (mrg, str_##name, NULL);
-	      
+              float name; const char *str_##name = def_val;\
+              if (ctx_is_set(mrg->ctx, SQZ_##name)) str_##name = PROPS(name);\
+              name = mrg_parse_px_y (mrg, str_##name, NULL);
+              
 
               // TODO : gradientUnits='userSpaceOnUse'  
               // TODO : gradientUnits='objectBoundingBox'  (default)
               // SQZ_gradientUnits
               // SQZ_gradientTransform
-	      // SQZ_spreadMethod  =  pad, reflect, repeat
-	      //
-	      // SQZ_fy,
-	      // SQZ_fx,
-	      // SQZ_fr,
-	      if (id)
-	      {
-	   // GRAD_PROP_STR(gradientUnits, "userSpaceOnUse");
-	   // GRAD_PROP_STR(spreadMethod, "pad");
-	        const char *transform = ctx_get_string (mrg->ctx, SQZ_gradientTransform);
+              // SQZ_spreadMethod  =  pad, reflect, repeat
+              //
+              // SQZ_fy,
+              // SQZ_fx,
+              // SQZ_fr,
+              if (id)
+              {
+           // GRAD_PROP_STR(gradientUnits, "userSpaceOnUse");
+           // GRAD_PROP_STR(spreadMethod, "pad");
+                const char *transform = ctx_get_string (mrg->ctx, SQZ_gradientTransform);
 
-	      GRAD_PROP_X(cx, "50%");
-	      GRAD_PROP_Y(cy, "50%");
-	      GRAD_PROP_Y(r,  "100%");
-	      GRAD_PROP_Y(fr, "0%");
-	      GRAD_PROP_X(fx, "50%"); // XXX should be inherited from cx/cy
-	      GRAD_PROP_Y(fy, "50%"); // not 50% ..
-	    
-	      css_svg_add_def (&defs, ctx_strhash (id));
+              GRAD_PROP_X(cx, "50%");
+              GRAD_PROP_Y(cy, "50%");
+              GRAD_PROP_Y(r,  "100%");
+              GRAD_PROP_Y(fr, "0%");
+              GRAD_PROP_X(fx, "50%"); // XXX should be inherited from cx/cy
+              GRAD_PROP_Y(fy, "50%"); // not 50% ..
+            
+              css_svg_add_def (&defs, ctx_strhash (id));
 
-	       str = css_svg_add_def (&defs, ctx_strhash (id));
-	       ctx_string_append_printf (str, " radialGradient %f %f %f %f %f %f\n",
-			       cx,cy,r,fx,fy,fr);
+               str = css_svg_add_def (&defs, ctx_strhash (id));
+               ctx_string_append_printf (str, " radialGradient %f %f %f %f %f %f\n",
+                               cx,cy,r,fx,fy,fr);
 
-	       ctx_string_append_printf (str, " rgba ");
-	       if (transform)
-	       {
+               ctx_string_append_printf (str, " rgba ");
+               if (transform)
+               {
                  CtxMatrix matrix;
                  if (mrg_parse_transform (mrg, &matrix, transform))
-		 {
-	       ctx_string_append_printf (str, " sourceTransform %f %f %f %f %f %f %f %f %f\n",
-		        matrix.m[0][0], matrix.m[0][1], matrix.m[0][2],
+                 {
+               ctx_string_append_printf (str, " sourceTransform %f %f %f %f %f %f %f %f %f\n",
+                        matrix.m[0][0], matrix.m[0][1], matrix.m[0][2],
                         matrix.m[1][0], matrix.m[1][1], matrix.m[1][2],
                         matrix.m[2][0], matrix.m[2][1], matrix.m[2][2]
-		    );
-		 }
-		 
-	       }
-	      }
-	    }
-	    break;
-	    case SQZ_linearGradient:
-	    {
-	      const char *id = ctx_get_string (mrg->ctx, SQZ_id);
+                    );
+                 }
+                 
+               }
+              }
+            }
+            break;
+            case SQZ_linearGradient:
+            {
+              const char *id = ctx_get_string (mrg->ctx, SQZ_id);
 
-	      if (id)
-	      {
-	        //GRAD_PROP_STR(gradientUnits, "userSpaceOnUse");
-	        //GRAD_PROP_STR(spreadMethod, "pad");
-	        const char *transform = ctx_get_string (mrg->ctx, SQZ_gradientTransform);
-	        GRAD_PROP_X(x1, "0%");
-	        GRAD_PROP_Y(y1, "0%");
-	        GRAD_PROP_X(x2, "100%");
-	        GRAD_PROP_Y(y2, "0%");
+              if (id)
+              {
+                //GRAD_PROP_STR(gradientUnits, "userSpaceOnUse");
+                //GRAD_PROP_STR(spreadMethod, "pad");
+                const char *transform = ctx_get_string (mrg->ctx, SQZ_gradientTransform);
+                GRAD_PROP_X(x1, "0%");
+                GRAD_PROP_Y(y1, "0%");
+                GRAD_PROP_X(x2, "100%");
+                GRAD_PROP_Y(y2, "0%");
 
-	       str = css_svg_add_def (&defs, ctx_strhash (id));
-	       ctx_string_append_printf (str, " linearGradient %f %f %f %f\n",
-			       x1,y1,x2,y2);
-	       ctx_string_append_printf (str, " rgba ");
-	       if (transform)
-	       {
+               str = css_svg_add_def (&defs, ctx_strhash (id));
+               ctx_string_append_printf (str, " linearGradient %f %f %f %f\n",
+                               x1,y1,x2,y2);
+               ctx_string_append_printf (str, " rgba ");
+               if (transform)
+               {
                  CtxMatrix matrix;
                  if (mrg_parse_transform (mrg, &matrix, transform))
-		 {
-	            ctx_string_append_printf (str, " sourceTransform %f %f %f %f %f %f %f %f %f\n",
-		        matrix.m[0][0], matrix.m[0][1], matrix.m[0][2],
+                 {
+                    ctx_string_append_printf (str, " sourceTransform %f %f %f %f %f %f %f %f %f\n",
+                        matrix.m[0][0], matrix.m[0][1], matrix.m[0][2],
                         matrix.m[1][0], matrix.m[1][1], matrix.m[1][2],
                         matrix.m[2][0], matrix.m[2][1], matrix.m[2][2]
-		    );
-		 }
-		 
-	       }
-	      }
-	    }
-	    break;
-	  }
+                    );
+                 }
+                 
+               }
+              }
+            }
+            break;
+          }
 
-	}
+        }
 
-	if (in_style)
-	{
+        if (in_style)
+        {
           if (mrg->css_parse_state)
                   free (mrg->css_parse_state);
           mrg->css_parse_state = NULL;
-	}
-	}
+        }
+        }
         break;
       case t_tag:
 
-	if (in_defs)
-	  ctx_save (mrg->ctx);
-	break;
+        if (in_defs)
+          ctx_save (mrg->ctx);
+        break;
 
       case t_closetag:
       case t_closeemptytag:
-	{
+        {
           uint32_t data_hash = ctx_strhash (data);
           if (data_hash == SQZ_defs)
-	    in_defs = 0;
-	  if (in_defs)
-	  {
-	    ctx_restore (mrg->ctx);
-	  }
-	}
-	break;
+            in_defs = 0;
+          if (in_defs)
+          {
+            ctx_restore (mrg->ctx);
+          }
+        }
+        break;
       default:
         break;
     }
@@ -79845,11 +80509,11 @@ void css_xml_render (Css *mrg,
         }
         else
         {
-	  if (mrg->in_svg)
-	  {
-	    ctx_string_append_str(svg_text, data);
-	  }
-	  else
+          if (mrg->in_svg)
+          {
+            ctx_string_append_str(svg_text, data);
+          }
+          else
           css_print (mrg, data);
         }
         whitespaces = 0;
@@ -79862,15 +80526,15 @@ void css_xml_render (Css *mrg,
         }
         else
         {
-	  if (mrg->in_svg)
-	  {
-	    //if (whitespaces == 0)
-	    {
-	      ctx_string_append_str (svg_text, data);
-	    }
-	    whitespaces ++;
-	  }
-	  else
+          if (mrg->in_svg)
+          {
+            //if (whitespaces == 0)
+            {
+              ctx_string_append_str (svg_text, data);
+            }
+            whitespaces ++;
+          }
+          else
           switch (ctx_style (mrg)->white_space)
           {
             case CTX_WHITE_SPACE_PRE: /* handles as pre-wrap for now */
@@ -79894,11 +80558,11 @@ void css_xml_render (Css *mrg,
             case CTX_WHITE_SPACE_NORMAL: 
               whitespaces ++;
               if (whitespaces == 1)
-	      {
-		int save = mrg->unresolved_line;
+              {
+                int save = mrg->unresolved_line;
                 css_print (mrg, " ");
-		mrg->unresolved_line = save;
-	      }
+                mrg->unresolved_line = save;
+              }
               break;
           }
         }
@@ -79906,30 +80570,30 @@ void css_xml_render (Css *mrg,
       case t_tag:
         //htmlctx->attributes = 0;
         //ctx_save (mrg->ctx);
-	{
+        {
           uint32_t data_hash = ctx_strhash (data);
           tagpos = pos;
           ctx_string_clear (style);
           ctx_set_string (mrg->ctx, SQZ_style, "");
           ctx_set_string (mrg->ctx, SQZ_transform, "");
 
-	  if (data_hash == SQZ_html)
-	  {
-  	  }
-	  else if (data_hash == SQZ_defs)
-	  {
-	    in_defs = 1;
-	  }
-	  else if (data_hash == SQZ_svg)
-	  {
-	     mrg->in_svg++;
-	  }
-	}
+          if (data_hash == SQZ_html)
+          {
+          }
+          else if (data_hash == SQZ_defs)
+          {
+            in_defs = 1;
+          }
+          else if (data_hash == SQZ_svg)
+          {
+             mrg->in_svg++;
+          }
+        }
         break;
       case t_att:
 #if 0
-	for (int i = 0; data[i]; i++)
-	  if (data[i]=='-')data[i]='_';
+        for (int i = 0; data[i]; i++)
+          if (data[i]=='-')data[i]='_';
 #endif
         att = ctx_strhash (data);
         break;
@@ -79987,10 +80651,10 @@ void css_xml_render (Css *mrg,
         {
           uint32_t data_hash = ctx_strhash (data);
 #if 0
-	  int prev_is_self_closing = 0;
+          int prev_is_self_closing = 0;
 
-	  if (depth) switch (tag[depth-1])
-	  {
+          if (depth) switch (tag[depth-1])
+          {
             case SQZ_p:
             case SQZ_li:
             case SQZ_dt:
@@ -80002,30 +80666,30 @@ void css_xml_render (Css *mrg,
             case SQZ_tfoot:
             case SQZ_colgroup:
             case SQZ_th:
-	      prev_is_self_closing = 1;
-	      break;
-	  }
+              prev_is_self_closing = 1;
+              break;
+          }
 
-	  if (prev_is_self_closing)
-	  {
+          if (prev_is_self_closing)
+          {
              int is_block = 0;
-	     switch (data_hash)
-	     {
-	        case SQZ_tr:
-	        case SQZ_li:
-	        case SQZ_p:
-	        case SQZ_div:
-	        //case SQZ_td:
-		  is_block = 1;
-		  break;
-	     }
-	     if (is_block)
-	     {
+             switch (data_hash)
+             {
+                case SQZ_tr:
+                case SQZ_li:
+                case SQZ_p:
+                case SQZ_div:
+                //case SQZ_td:
+                  is_block = 1;
+                  break;
+             }
+             if (is_block)
+             {
                css_end (mrg, NULL);
                depth--;
-	     }
+             }
 
-	  }
+          }
 
 #else
 
@@ -80058,7 +80722,7 @@ void css_xml_render (Css *mrg,
 
         tag[depth] = data_hash;
         depth ++;
-	depth = ctx_mini(depth, CTX_MAX_STATE_DEPTH-1);
+        depth = ctx_mini(depth, CTX_MAX_STATE_DEPTH-1);
 
         {
           char combined[512]="";
@@ -80081,7 +80745,7 @@ void css_xml_render (Css *mrg,
             }
           }
 
-	  combined[511]=0;
+          combined[511]=0;
           snprintf (combined, 511, "%s%s%s%s%s%s",
               data,
               klass?".":"",
@@ -80089,7 +80753,7 @@ void css_xml_render (Css *mrg,
               id?"#":"",
               id?id:"", pseudo);
 
-	  //fprintf (stderr,"[%s]", combined);
+          //fprintf (stderr,"[%s]", combined);
           if (klass)
             free (klass);
             /* collect XML attributes and convert into CSS declarations */
@@ -80132,7 +80796,7 @@ void css_xml_render (Css *mrg,
                 ctx_apply_matrix (mrg_ctx (mrg), &matrix);
             }
           mrg_parse_polygon (mrg, PROPS(d));
-	  ctx_close_path (mrg->ctx);
+          ctx_close_path (mrg->ctx);
           mrg_path_fill_stroke (mrg, &defs);
         }
         else if (data_hash == SQZ_polyline)
@@ -80151,7 +80815,7 @@ void css_xml_render (Css *mrg,
         else if (data_hash == SQZ_path)
         {
           const char *transform;
-	  ctx_reset_path (mrg_ctx (mrg)); // XXX: eeeek!
+          ctx_reset_path (mrg_ctx (mrg)); // XXX: eeeek!
           if ((transform = PROPS(transform)))
             {
               CtxMatrix matrix;
@@ -80163,7 +80827,7 @@ void css_xml_render (Css *mrg,
         }
 
         else if (data_hash == SQZ_line)
-	{
+        {
           const char *transform;
           if ((transform = PROPS(transform)))
             {
@@ -80171,14 +80835,14 @@ void css_xml_render (Css *mrg,
               if (mrg_parse_transform (mrg, &matrix, transform))
                 ctx_apply_matrix (mrg_ctx (mrg), &matrix);
             }
-	  // SQZ_x1
-	  // SQZ_y1
-	  // SQZ_x2
-	  // SQZ_y2
-	  ctx_move_to (mrg->ctx, PROP(x1), PROP(y1));
-	  ctx_line_to (mrg->ctx, PROP(x2), PROP(y2));
+          // SQZ_x1
+          // SQZ_y1
+          // SQZ_x2
+          // SQZ_y2
+          ctx_move_to (mrg->ctx, PROP(x1), PROP(y1));
+          ctx_line_to (mrg->ctx, PROP(x2), PROP(y2));
           mrg_path_fill_stroke (mrg, &defs);
-	}
+        }
         else if (data_hash == SQZ_ellipse)
         {
           const char *transform;
@@ -80188,11 +80852,11 @@ void css_xml_render (Css *mrg,
               if (mrg_parse_transform (mrg, &matrix, transform))
                 ctx_apply_matrix (mrg_ctx (mrg), &matrix);
             }
-	  ctx_save (mrg->ctx);
-	  ctx_translate (mrg->ctx, PROP(cx), PROP(cy));
-	  ctx_scale (mrg->ctx, PROP(rx), PROP(ry));
-	  ctx_arc (mrg->ctx, 0.0f, 0.0f, 1.0f, 0.0f, M_PI*2, 0);
-	  ctx_restore (mrg->ctx);
+          ctx_save (mrg->ctx);
+          ctx_translate (mrg->ctx, PROP(cx), PROP(cy));
+          ctx_scale (mrg->ctx, PROP(rx), PROP(ry));
+          ctx_arc (mrg->ctx, 0.0f, 0.0f, 1.0f, 0.0f, M_PI*2, 0);
+          ctx_restore (mrg->ctx);
           mrg_path_fill_stroke (mrg, &defs);
         }
 
@@ -80205,7 +80869,7 @@ void css_xml_render (Css *mrg,
               if (mrg_parse_transform (mrg, &matrix, transform))
                 ctx_apply_matrix (mrg_ctx (mrg), &matrix);
             }
-	  ctx_arc (mrg->ctx, PROP(cx), PROP(cy), PROP(r), 0.0f, M_PI*2.0f, 0);
+          ctx_arc (mrg->ctx, PROP(cx), PROP(cy), PROP(r), 0.0f, M_PI*2.0f, 0);
           mrg_path_fill_stroke (mrg, &defs);
         }
 
@@ -80224,16 +80888,16 @@ void css_xml_render (Css *mrg,
               if (mrg_parse_transform (mrg, &matrix, transform))
                 ctx_apply_matrix (mrg_ctx (mrg), &matrix);
             }
-	  if (rx > 0.001f)
+          if (rx > 0.001f)
             ctx_round_rectangle (mrg_ctx (mrg), x, y, width, height, rx);
-	  else
+          else
             ctx_rectangle (mrg_ctx (mrg), x, y, width, height);
           mrg_path_fill_stroke (mrg, &defs);
         }
 
         else if (data_hash == SQZ_text)
         {
-	  ctx_string_set (svg_text, "");
+          ctx_string_set (svg_text, "");
         }
 
         if (data_hash == SQZ_a)
@@ -80339,22 +81003,22 @@ void css_xml_render (Css *mrg,
           //ctx_restore (mrg->ctx);
           depth--;
 
-	if (data_hash == SQZ_defs)
-	{
-	  in_defs = 0;
-	}
-	else if (data_hash == SQZ_svg)
-	{
-	  mrg->in_svg--;
-	}
+        if (data_hash == SQZ_defs)
+        {
+          in_defs = 0;
+        }
+        else if (data_hash == SQZ_svg)
+        {
+          mrg->in_svg--;
+        }
         else if (data_hash == SQZ_text)
-	{
-	  ctx_move_to (mrg->ctx, PROP(x), PROP(y));
+        {
+          ctx_move_to (mrg->ctx, PROP(x), PROP(y));
 
-	  //fprintf (stderr, "%f %f\n", PROP(text_align), PROP(text_anchor));
-	  ctx_font_size (mrg->ctx, PROP(font_size));
-	  ctx_text (mrg->ctx, svg_text->str);
-	}
+          //fprintf (stderr, "%f %f\n", PROP(text_align), PROP(text_anchor));
+          ctx_font_size (mrg->ctx, PROP(font_size));
+          ctx_text (mrg->ctx, svg_text->str);
+        }
 
           if (depth<0)depth=0; // XXX
 #if 1
@@ -80435,6 +81099,8 @@ void css_xml_render (Css *mrg,
           }
 #endif
         }
+        else
+          should_be_empty = 0;
         break;
     }
   }
@@ -80513,45 +81179,45 @@ int css_xml_extent (Css *mrg, uint8_t *contents, float *width, float *height, fl
       case t_tag:
         //htmlctx->attributes = 0;
         //ctx_save (mrg->ctx);
-	{
+        {
           uint32_t data_hash = ctx_strhash (data);
 
-	  in_svg = 0;
-	  if (data_hash == SQZ_html)
-	  {
-  	  }
-	  else if (data_hash == SQZ_svg)
-	  {
-	     in_svg = 1;
-	  }
-	}
+          in_svg = 0;
+          if (data_hash == SQZ_html)
+          {
+          }
+          else if (data_hash == SQZ_svg)
+          {
+             in_svg = 1;
+          }
+        }
         break;
       case t_att:
 #if 0
-	for (int i = 0; data[i]; i++)
-	  if (data[i]=='-')data[i]='_';
+        for (int i = 0; data[i]; i++)
+          if (data[i]=='-')data[i]='_';
 #endif
         att = ctx_strhash (data);
 
         break;
       case t_val:
-	if (in_svg && att == SQZ_viewBox)
-	{
+        if (in_svg && att == SQZ_viewBox)
+        {
             if(vb_x) *vb_x = _ctx_str_get_float (data, 0);
             if(vb_y) *vb_y = _ctx_str_get_float (data, 1);
             if(vb_width) *vb_width = _ctx_str_get_float (data, 2);
             if(vb_height) *vb_height = _ctx_str_get_float (data, 3);
-	}
-	else if (in_svg && att == SQZ_width)
-	{
-	    c_width = mrg_parse_px_x (mrg, data, NULL);
+        }
+        else if (in_svg && att == SQZ_width)
+        {
+            c_width = mrg_parse_px_x (mrg, data, NULL);
             if(width) *width = c_width;
-	}
-	else if (in_svg && att == SQZ_height)
-	{
-	    c_height = mrg_parse_px_y (mrg, data, NULL);
+        }
+        else if (in_svg && att == SQZ_height)
+        {
+            c_height = mrg_parse_px_y (mrg, data, NULL);
             if(height) *height = c_height;
-	}
+        }
         break;
       case t_endtag:
         in_svg = 0;
@@ -80792,19 +81458,19 @@ mrg_get_contents_default (const char  *referer,
     if (!strcmp (entry->uri, uri))
     {
       if (!entry->contents)
-	{
-	  *contents = NULL;
+        {
+          *contents = NULL;
           if (length) *length = 0;
   free (uri);
           return -1;
-	}
+        }
 
       *contents = malloc (entry->length + 1);
       memcpy (*contents, entry->contents, entry->length);
       (*contents)[entry->length]=0;
       free (uri);
       if (length)
-	*length = entry->length;
+        *length = entry->length;
       if (*length)
       {
         return 0;
@@ -81139,7 +81805,7 @@ Css *css_new (Ctx *ctx)
   css_init (mrg, ctx, ctx_width(ctx), ctx_height(ctx));
 
 
-  //css_stylesheet_clear (mrg);
+  //ctx_stylesheet_clear (mrg);
   ctx_style_defaults (mrg);
 
   //printf ("%f %i %i\n", mrg->state->style.font_size, mrg_width(mrg), mrg_height(mrg));
@@ -81266,7 +81932,7 @@ void css_reset (Css *itk)
   //mrg_clear (itk);
   ctx_clear_bindings (itk->ctx);
 #if 0
-  css_stylesheet_clear ((Css*)itk);
+  ctx_stylesheet_clear ((Css*)itk);
   ctx_style_defaults ((Css*)itk);
 #endif
 }

@@ -100,7 +100,6 @@ void CtxGraphicsComponent::setup() {
 void CtxGraphicsComponent::update() {
   const uint32_t now = millis();
   ESP_LOGV(TAG, "Starting draw on display.");
-
   ctx_start_frame(ctx_);
   if (test_screen_) {
     ESP_LOGV(TAG, "Do logo.");
@@ -114,19 +113,20 @@ void CtxGraphicsComponent::update() {
       cmd(dr);
     }
   }
+  add_time_sample(detail::timing{now, millis(), 0, 0, ctx_width(ctx_), ctx_height(ctx_)});
   ctx_end_frame(ctx_);
+  ESP_LOGV(TAG, "Finished draw on display in %d ms", millis() - now);
 
   if (trace_times_) {
     report_times(now);
   }
-  ESP_LOGV(TAG, "Finished draw on display in %d ms", millis() - now);
 }
 
 void CtxGraphicsComponent::report_times(uint32_t start) {
   ESP_LOGD(TAG, "frame draw  at %d with %d samples in %d ms", start, timings_.size(), millis() - start);
   auto last = start;
   for (auto &s : timings_) {
-    ESP_LOGD(TAG, "start: %d, duration: %d, elapsed: %d (%d,%d - %dx%d)", s.start, s.end - s.start, s.start - last, s.x,
+    ESP_LOGD(TAG, "start: %d, draw: %d, render: %d (%d,%d - %dx%d)", s.start, s.end - s.start, s.start - last, s.x,
              s.y, s.w, s.h);
     last = s.end;
   }

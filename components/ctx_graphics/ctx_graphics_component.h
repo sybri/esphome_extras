@@ -1,8 +1,8 @@
 #pragma once
+#include <esphome/core/defines.h>
 #include "esphome/core/component.h"
 #include "esphome/core/color.h"
 #include "esphome/components/display/display.h"
-#include "ctx.h"
 #include "ctx_drawing.h"
 
 #include <vector>

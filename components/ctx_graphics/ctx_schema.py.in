@@ -112,3 +112,4 @@ CtxLambda = ctx_graphics_ns.class_("Lambda")
 async def makeLambdaValue(config,typeid):
   s = await cg.process_lambda(config, [(CtxDrawingRef, "it")], return_type=cg.void)
   return [MockObj("it")._lambda(s)]
+

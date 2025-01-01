@@ -86,7 +86,8 @@ class CtxDrawing {
   CtxDrawing() = delete;
   void operator=(const CtxDrawing &) = delete;
 
-  CtxDrawing &lambda(std::function<void(CtxDrawing &)> f) {
+template<typename F>
+  CtxDrawing &lambda(const F f) {
     f(*this);
     return *this;
   }
@@ -117,7 +118,6 @@ class CtxDrawing {
     }
     return *this;
   }
-
 #endif
 
 #ifdef USE_TEXT_SENSOR

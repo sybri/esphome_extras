@@ -112,6 +112,194 @@ CtxLambda = ctx_graphics_ns.class_("Lambda")
 async def makeLambdaValue(config,typeid):
   s = await cg.process_lambda(config, [(CtxDrawingRef, "it")], return_type=cg.void)
   return [MockObj("it")._lambda(s)]
+
+CTX_DEFINES={
+   "ctx_sdl":("CTX_SDL",0 ),
+   "ctx_babl":("CTX_BABL",0 ),
+   "ctx_enable_cm":("CTX_ENABLE_CM",0 ),
+   "ctx_audio":("CTX_AUDIO",0),
+   "ctx_vt":("CTX_VT",0),
+   "ctx_screenshot":("CTX_SCREENSHOT",0),
+   "ctx_braille_text":("CTX_BRAILLE_TEXT",0),
+   "ctx_enable_cmyk":("CTX_ENABLE_CMYK",1),
+   "ctx_pdf":("CTX_PDF",0),
+   "ctx_inlined_normal":("CTX_INLINED_NORMAL",1),
+   "ctx_static_fonts":("CTX_STATIC_FONTS",0),
+   "ctx_fragment_specialize":("CTX_FRAGMENT_SPECIALIZE",1),
+   "ctx_fast_fill_rect":("CTX_FAST_FILL_RECT",1),
+   "ctx_rasterizer_switch_dispatch":("CTX_RASTERIZER_SWITCH_DISPATCH",1),
+   "ctx_fonts_from_file":("CTX_FONTS_FROM_FILE",0),
+   "ctx_font_engine_ctx_fs":("CTX_FONT_ENGINE_CTX_FS",0),
+   "ctx_term":("CTX_TERM",0),
+   "ctx_termimg":("CTX_TERMIMG",0),
+   "ctx_dither":("CTX_DITHER",1),
+   "ctx_css":("CTX_CSS",1),
+   "ctx_events":("CTX_EVENTS",0),
+   "ctx_rasterizer":("CTX_RASTERIZER",1),
+   "ctx_parser":("CTX_PARSER",1),
+   "ctx_formatter":("CTX_FORMATTER",1),
+   "ctx_harfbuzz":("CTX_HARFBUZZ",0 ),
+   "ctx_curl":("CTX_CURL",0 ),
+   "ctx_alsa":("CTX_ALSA",0 ),
+   "ctx_kms":("CTX_KMS",0 ),
+   "ctx_fb":("CTX_FB",0 ),
+   "ctx_enable_rgb332":("CTX_ENABLE_RGB332",0),
+   "ctx_32bit_segments":("CTX_32BIT_SEGMENTS",0),
+   "ctx_avoid_clipped_subdivision":("CTX_AVOID_CLIPPED_SUBDIVISION",0),
+   "ctx_baremetal":("CTX_BAREMETAL",1),
+   "ctx_composite_o2":("CTX_COMPOSITE_O2",1),
+   "ctx_enable_gray1":("CTX_ENABLE_GRAY1",1),
+   "ctx_enable_gray2":("CTX_ENABLE_GRAY2",1),
+   "ctx_enable_gray4":("CTX_ENABLE_GRAY4",1),
+   "ctx_enable_rgb565_byteswapped":("CTX_ENABLE_RGB565_BYTESWAPPED",1),
+   "ctx_enable_rgb565":("CTX_ENABLE_RGB565",1),
+   "ctx_gradient_cache_elements":("CTX_GRADIENT_CACHE_ELEMENTS",128),
+   "ctx_gstate_protect":("CTX_GSTATE_PROTECT",1),
+   "ctx_limit_formats":("CTX_LIMIT_FORMATS",1),
+   "ctx_max_cbs":("CTX_MAX_CBS",8),
+   "ctx_max_dashes":("CTX_MAX_DASHES",32),
+   "ctx_max_devices":("CTX_MAX_DEVICES",1),
+   "ctx_max_edges":("CTX_MAX_EDGES",127),
+   "ctx_max_gradient_stops":("CTX_MAX_GRADIENT_STOPS",10),
+   "ctx_max_keybindings":("CTX_MAX_KEYBINDINGS",24),
+   "ctx_max_keydb":("CTX_MAX_KEYDB",16),
+   "ctx_max_listen_fds":("CTX_MAX_LISTEN_FDS",1),
+   "ctx_max_pending":("CTX_MAX_PENDING",64),
+   "ctx_max_states":("CTX_MAX_STATES",16),
+   "ctx_native_graya8":("CTX_NATIVE_GRAYA8",0),
+   "ctx_one_font_engine":("CTX_ONE_FONT_ENGINE",0),
+   "ctx_font_engine_ctx":("CTX_FONT_ENGINE_CTX",1),
+   "ctx_parser_fixed_temp":("CTX_PARSER_FIXED_TEMP",1),
+   "ctx_terminal_events":("CTX_TERMINAL_EVENTS",0),
+   "ctx_tiled":("CTX_TILED",0),
+   "ctx_vt_style_size":("CTX_VT_STYLE_SIZE",32),
+   "ctx_1bit_clip":("CTX_1BIT_CLIP",1),
+   "ctx_enable_clip":("CTX_ENABLE_CLIP",1),
+   "ctx_blending_and_compositing":("CTX_BLENDING_AND_COMPOSITING",1),
+   "ctx_compositing_groups":("CTX_COMPOSITING_GROUPS",1),
+   "ctx_protocol_u8_color":("CTX_PROTOCOL_U8_COLOR",1),
+}
+CONF_SDL = "ctx_sdl"
+CONF_BABL = "ctx_babl"
+CONF_ENABLE_CM = "ctx_enable_cm"
+CONF_AUDIO = "ctx_audio"
+CONF_VT = "ctx_vt"
+CONF_SCREENSHOT = "ctx_screenshot"
+CONF_BRAILLE_TEXT = "ctx_braille_text"
+CONF_ENABLE_CMYK = "ctx_enable_cmyk"
+CONF_PDF = "ctx_pdf"
+CONF_INLINED_NORMAL = "ctx_inlined_normal"
+CONF_STATIC_FONTS = "ctx_static_fonts"
+CONF_FRAGMENT_SPECIALIZE = "ctx_fragment_specialize"
+CONF_FAST_FILL_RECT = "ctx_fast_fill_rect"
+CONF_RASTERIZER_SWITCH_DISPATCH = "ctx_rasterizer_switch_dispatch"
+CONF_FONTS_FROM_FILE = "ctx_fonts_from_file"
+CONF_FONT_ENGINE_CTX_FS = "ctx_font_engine_ctx_fs"
+CONF_TERM = "ctx_term"
+CONF_TERMIMG = "ctx_termimg"
+CONF_DITHER = "ctx_dither"
+CONF_CSS = "ctx_css"
+CONF_EVENTS = "ctx_events"
+CONF_RASTERIZER = "ctx_rasterizer"
+CONF_PARSER = "ctx_parser"
+CONF_FORMATTER = "ctx_formatter"
+CONF_HARFBUZZ = "ctx_harfbuzz"
+CONF_CURL = "ctx_curl"
+CONF_ALSA = "ctx_alsa"
+CONF_KMS = "ctx_kms"
+CONF_FB = "ctx_fb"
+CONF_ENABLE_RGB332 = "ctx_enable_rgb332"
+CONF_32BIT_SEGMENTS = "ctx_32bit_segments"
+CONF_AVOID_CLIPPED_SUBDIVISION = "ctx_avoid_clipped_subdivision"
+CONF_BAREMETAL = "ctx_baremetal"
+CONF_COMPOSITE_O2 = "ctx_composite_o2"
+CONF_ENABLE_GRAY1 = "ctx_enable_gray1"
+CONF_ENABLE_GRAY2 = "ctx_enable_gray2"
+CONF_ENABLE_GRAY4 = "ctx_enable_gray4"
+CONF_ENABLE_RGB565_BYTESWAPPED = "ctx_enable_rgb565_byteswapped"
+CONF_ENABLE_RGB565 = "ctx_enable_rgb565"
+CONF_GRADIENT_CACHE_ELEMENTS = "ctx_gradient_cache_elements"
+CONF_GSTATE_PROTECT = "ctx_gstate_protect"
+CONF_LIMIT_FORMATS = "ctx_limit_formats"
+CONF_MAX_CBS = "ctx_max_cbs"
+CONF_MAX_DASHES = "ctx_max_dashes"
+CONF_MAX_DEVICES = "ctx_max_devices"
+CONF_MAX_EDGES = "ctx_max_edges"
+CONF_MAX_GRADIENT_STOPS = "ctx_max_gradient_stops"
+CONF_MAX_KEYBINDINGS = "ctx_max_keybindings"
+CONF_MAX_KEYDB = "ctx_max_keydb"
+CONF_MAX_LISTEN_FDS = "ctx_max_listen_fds"
+CONF_MAX_PENDING = "ctx_max_pending"
+CONF_MAX_STATES = "ctx_max_states"
+CONF_NATIVE_GRAYA8 = "ctx_native_graya8"
+CONF_ONE_FONT_ENGINE = "ctx_one_font_engine"
+CONF_FONT_ENGINE_CTX = "ctx_font_engine_ctx"
+CONF_PARSER_FIXED_TEMP = "ctx_parser_fixed_temp"
+CONF_TERMINAL_EVENTS = "ctx_terminal_events"
+CONF_TILED = "ctx_tiled"
+CONF_VT_STYLE_SIZE = "ctx_vt_style_size"
+CONF_1BIT_CLIP = "ctx_1bit_clip"
+CONF_ENABLE_CLIP = "ctx_enable_clip"
+CONF_BLENDING_AND_COMPOSITING = "ctx_blending_and_compositing"
+CONF_COMPOSITING_GROUPS = "ctx_compositing_groups"
+CONF_PROTOCOL_U8_COLOR = "ctx_protocol_u8_color"
+CtxCbConfig = ctx_graphics_ns.struct("CtxCbConfig")
+
+
+CtxParserConfig = ctx_graphics_ns.struct("CtxParserConfig")
+
+
+CssPal = ctx_graphics_ns.struct("CssPal")
+
+
+max_align_t = ctx_graphics_ns.struct("max_align_t")
+
+
+mz_internal_state = ctx_graphics_ns.struct("mz_internal_state")
+
+
+mz_stream_s = ctx_graphics_ns.struct("mz_stream_s")
+
+
+CtxCommandState = ctx_graphics_ns.struct("CtxCommandState")
+
+
+CtxCbBackend = ctx_graphics_ns.struct("CtxCbBackend")
+
+
+CtxFixedBezier = ctx_graphics_ns.struct("CtxFixedBezier")
+
+
+ColorDef = ctx_graphics_ns.struct("ColorDef")
+
+
+CtxResolvedFont = ctx_graphics_ns.struct("CtxResolvedFont")
+
+
+CtxShape = ctx_graphics_ns.struct("CtxShape")
+
+
+CtxDeferredCommand = ctx_graphics_ns.struct("CtxDeferredCommand")
+
+
+CtxFloatData = ctx_graphics_ns.struct("CtxFloatData")
+
+
+CssState = ctx_graphics_ns.struct("CssState")
+
+
+state_entry = ctx_graphics_ns.struct("state_entry")
+
+
+CtxStyleEntry = ctx_graphics_ns.struct("CtxStyleEntry")
+
+
+CtxStyleMatch = ctx_graphics_ns.struct("CtxStyleMatch")
+
+
+CssEntity = ctx_graphics_ns.struct("CssEntity")
+
+
 CtxFillRule = ctx_graphics_ns.enum("CtxFillRule")
 ENUM_FILL_RULE = {
   "winding": CtxFillRule.CTX_FILL_RULE_WINDING,
@@ -168,15 +356,25 @@ ENUM_FLAGS = {
   "rgb332": CtxFlags.CTX_FLAG_RGB332,
   "gray2": CtxFlags.CTX_FLAG_GRAY2,
   "gray4": CtxFlags.CTX_FLAG_GRAY4,
+  "damage_control": CtxFlags.CTX_FLAG_DAMAGE_CONTROL,
   "show_fps": CtxFlags.CTX_FLAG_SHOW_FPS,
   "keep_data": CtxFlags.CTX_FLAG_KEEP_DATA,
   "intra_update": CtxFlags.CTX_FLAG_INTRA_UPDATE,
   "stay_low": CtxFlags.CTX_FLAG_STAY_LOW,
-  "double_buffer": CtxFlags.CTX_FLAG_DOUBLE_BUFFER,
+  "render_thread": CtxFlags.CTX_FLAG_RENDER_THREAD,
   "pointer": CtxFlags.CTX_FLAG_POINTER,
   "handle_escapes": CtxFlags.CTX_FLAG_HANDLE_ESCAPES,
   "forward_events": CtxFlags.CTX_FLAG_FORWARD_EVENTS,
   "sync": CtxFlags.CTX_FLAG_SYNC,
+  "full_fb": CtxFlags.CTX_FLAG_FULL_FB,
+}
+
+
+CtxFormatterFlag = ctx_graphics_ns.enum("CtxFormatterFlag")
+ENUM_FORMATTER_FLAG = {
+  "none": CtxFormatterFlag.CTX_FORMATTER_FLAG_NONE,
+  "longform": CtxFormatterFlag.CTX_FORMATTER_FLAG_LONGFORM,
+  "flush": CtxFormatterFlag.CTX_FORMATTER_FLAG_FLUSH,
 }
 
 
@@ -621,7 +819,9 @@ ENUM_LIST_STYLE = {
 }
 
 
-CSS_STYLE_COLOR_SCHEMA = cv.templatable(cv.string)
+CSS_STYLE_COLOR_SCHEMA = cv.Schema({
+   cv.Required("name"): cv.templatable(cv.string)
+})
 
 
 CTX_APPLY_TRANSFORM_SCHEMA = cv.Schema({
@@ -633,7 +833,7 @@ CTX_APPLY_TRANSFORM_SCHEMA = cv.Schema({
    cv.Required("f"): cv.templatable(cv.float_),
    cv.Required("g"): cv.templatable(cv.float_),
    cv.Required("h"): cv.templatable(cv.float_),
-   cv.Required("i"): cv.templatable(cv.float_),
+   cv.Required("i"): cv.templatable(cv.float_)
 })
 
 
@@ -643,7 +843,7 @@ CTX_ARC_SCHEMA = cv.Schema({
    cv.Required("radius"): cv.templatable(cv.float_),
    cv.Required("angle1"): cv.templatable(cv.float_),
    cv.Required("angle2"): cv.templatable(cv.float_),
-   cv.Required("direction"): cv.templatable(cv.int_),
+   cv.Required("direction"): cv.templatable(cv.int_)
 })
 
 
@@ -652,14 +852,23 @@ CTX_ARC_TO_SCHEMA = cv.Schema({
    cv.Required("y1"): cv.templatable(cv.float_),
    cv.Required("x2"): cv.templatable(cv.float_),
    cv.Required("y2"): cv.templatable(cv.float_),
-   cv.Required("radius"): cv.templatable(cv.float_),
+   cv.Required("radius"): cv.templatable(cv.float_)
 })
 
 
-CTX_BLEND_MODE_SCHEMA = cv.enum(ENUM_BLEND)
+CTX_BLEND_MODE_SCHEMA = cv.Schema({
+   cv.Required("mode"): cv.enum(ENUM_BLEND)
+})
 
 
-CTX_CB_SET_MEMORY_BUDGET_SCHEMA = cv.templatable(cv.int_)
+CTX_CB_SET_FLAGS_SCHEMA = cv.Schema({
+   cv.Required("flags"): cv.templatable(cv.int_)
+})
+
+
+CTX_CB_SET_MEMORY_BUDGET_SCHEMA = cv.Schema({
+   cv.Required("buffer_size"): cv.templatable(cv.int_)
+})
 
 
 CTX_CLIP_SCHEMA = cv.Schema({})
@@ -672,7 +881,7 @@ CTX_CMYK_SCHEMA = cv.Schema({
    cv.Required("c"): cv.templatable(cv.float_),
    cv.Required("m"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
-   cv.Required("k"): cv.templatable(cv.float_),
+   cv.Required("k"): cv.templatable(cv.float_)
 })
 
 
@@ -680,7 +889,7 @@ CTX_CMYK_STROKE_SCHEMA = cv.Schema({
    cv.Required("c"): cv.templatable(cv.float_),
    cv.Required("m"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
-   cv.Required("k"): cv.templatable(cv.float_),
+   cv.Required("k"): cv.templatable(cv.float_)
 })
 
 
@@ -689,7 +898,7 @@ CTX_CMYKA_SCHEMA = cv.Schema({
    cv.Required("m"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
    cv.Required("k"): cv.templatable(cv.float_),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
 
 
@@ -698,18 +907,20 @@ CTX_CMYKA_STROKE_SCHEMA = cv.Schema({
    cv.Required("m"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
    cv.Required("k"): cv.templatable(cv.float_),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
 
 
-CTX_COMPOSITING_MODE_SCHEMA = cv.enum(ENUM_COMPOSITING_MODE)
+CTX_COMPOSITING_MODE_SCHEMA = cv.Schema({
+   cv.Required("mode"): cv.enum(ENUM_COMPOSITING_MODE)
+})
 
 
 CTX_CONIC_GRADIENT_SCHEMA = cv.Schema({
    cv.Required("cx"): cv.templatable(cv.float_),
    cv.Required("cy"): cv.templatable(cv.float_),
    cv.Required("start_angle"): cv.templatable(cv.float_),
-   cv.Required("cycles"): cv.templatable(cv.float_),
+   cv.Required("cycles"): cv.templatable(cv.float_)
 })
 
 
@@ -719,7 +930,7 @@ CTX_CURVE_TO_SCHEMA = cv.Schema({
    cv.Required("x1"): cv.templatable(cv.float_),
    cv.Required("y1"): cv.templatable(cv.float_),
    cv.Required("x2"): cv.templatable(cv.float_),
-   cv.Required("y2"): cv.templatable(cv.float_),
+   cv.Required("y2"): cv.templatable(cv.float_)
 })
 
 
@@ -727,7 +938,7 @@ CTX_DCMYK_SCHEMA = cv.Schema({
    cv.Required("c"): cv.templatable(cv.float_),
    cv.Required("m"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
-   cv.Required("k"): cv.templatable(cv.float_),
+   cv.Required("k"): cv.templatable(cv.float_)
 })
 
 
@@ -735,7 +946,7 @@ CTX_DCMYK_STROKE_SCHEMA = cv.Schema({
    cv.Required("c"): cv.templatable(cv.float_),
    cv.Required("m"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
-   cv.Required("k"): cv.templatable(cv.float_),
+   cv.Required("k"): cv.templatable(cv.float_)
 })
 
 
@@ -744,7 +955,7 @@ CTX_DCMYKA_SCHEMA = cv.Schema({
    cv.Required("m"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
    cv.Required("k"): cv.templatable(cv.float_),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
 
 
@@ -753,7 +964,39 @@ CTX_DCMYKA_STROKE_SCHEMA = cv.Schema({
    cv.Required("m"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
    cv.Required("k"): cv.templatable(cv.float_),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
+})
+
+
+CTX_DEFINE_TEXTURE_SCHEMA = cv.Schema({
+   cv.Required("eid"): cv.string,
+   cv.Required("width"): cv.int_,
+   cv.Required("height"): cv.int_,
+   cv.Required("stride"): cv.int_,
+   cv.Required("format"): cv.int_,
+   cv.Required("data"): cv.ensure_list(cv.uint8_t)
+})
+
+
+CTX_DRAW_IMAGE_SCHEMA = cv.Schema({
+   cv.Required("path"): cv.templatable(cv.string),
+   cv.Required("x"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("w"): cv.templatable(cv.float_),
+   cv.Required("h"): cv.templatable(cv.float_)
+})
+
+
+CTX_DRAW_IMAGE_CLIPPED_SCHEMA = cv.Schema({
+   cv.Required("path"): cv.templatable(cv.string),
+   cv.Required("x"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("w"): cv.templatable(cv.float_),
+   cv.Required("h"): cv.templatable(cv.float_),
+   cv.Required("sx"): cv.templatable(cv.float_),
+   cv.Required("sy"): cv.templatable(cv.float_),
+   cv.Required("swidth"): cv.templatable(cv.float_),
+   cv.Required("sheight"): cv.templatable(cv.float_)
 })
 
 
@@ -762,7 +1005,7 @@ CTX_DRAW_TEXTURE_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
    cv.Required("w"): cv.templatable(cv.float_),
-   cv.Required("h"): cv.templatable(cv.float_),
+   cv.Required("h"): cv.templatable(cv.float_)
 })
 
 
@@ -775,130 +1018,172 @@ CTX_DRAW_TEXTURE_CLIPPED_SCHEMA = cv.Schema({
    cv.Required("clip_x"): cv.templatable(cv.float_),
    cv.Required("clip_y"): cv.templatable(cv.float_),
    cv.Required("clip_width"): cv.templatable(cv.float_),
-   cv.Required("clip_height"): cv.templatable(cv.float_),
+   cv.Required("clip_height"): cv.templatable(cv.float_)
 })
 
 
 CTX_DRGBA_SCHEMA = cv.Schema({
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
 
 
 CTX_DRGBA_STROKE_SCHEMA = cv.Schema({
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
+
+
+CTX_DROP_EID_SCHEMA = cv.Schema({
+   cv.Required("eid"): cv.templatable(cv.string)
+})
+
+
+CTX_END_FRAME_SCHEMA = cv.Schema({})
 
 
 CTX_END_GROUP_SCHEMA = cv.Schema({})
 
 
-CTX_EXTEND_SCHEMA = cv.enum(ENUM_EXTEND)
+CTX_EXTEND_SCHEMA = cv.Schema({
+   cv.Required("extend"): cv.enum(ENUM_EXTEND)
+})
 
 
 CTX_FILL_SCHEMA = cv.Schema({})
 
 
-CTX_FILL_RULE_SCHEMA = cv.enum(ENUM_FILL_RULE)
+CTX_FILL_RULE_SCHEMA = cv.Schema({
+   cv.Required("fill_rule"): cv.enum(ENUM_FILL_RULE)
+})
 
 
-CTX_FONT_SCHEMA = cv.templatable(cv.string)
+CTX_FONT_SCHEMA = cv.Schema({
+   cv.Required("family_name"): cv.templatable(cv.string)
+})
 
 
-CTX_FONT_FAMILY_SCHEMA = cv.templatable(cv.string)
+CTX_FONT_FAMILY_SCHEMA = cv.Schema({
+   cv.Required("name"): cv.templatable(cv.string)
+})
 
 
-CTX_FONT_SIZE_SCHEMA = cv.templatable(cv.float_)
+CTX_FONT_SIZE_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
-CTX_GLOBAL_ALPHA_SCHEMA = cv.templatable(cv.float_)
+CTX_GLOBAL_ALPHA_SCHEMA = cv.Schema({
+   cv.Required("global_alpha"): cv.templatable(cv.float_)
+})
 
 
 CTX_GRADIENT_ADD_STOP_RGBA_SCHEMA = cv.Schema({
    cv.Required("pos"): cv.templatable(cv.float_),
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
 
 
 CTX_GRADIENT_ADD_STOP_STRING_SCHEMA = cv.Schema({
    cv.Required("pos"): cv.templatable(cv.float_),
-   cv.Required("string"): cv.templatable(cv.string),
+   cv.Required("string"): cv.templatable(cv.string)
 })
 
 
 CTX_GRADIENT_ADD_STOP_U8_SCHEMA = cv.Schema({
    cv.Required("pos"): cv.templatable(cv.float_),
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.uint8_t),
+   cv.Required("a"): cv.templatable(cv.uint8_t)
 })
 
 
-CTX_GRAY_SCHEMA = cv.templatable(cv.float_)
+CTX_GRAY_SCHEMA = cv.Schema({
+   cv.Required("gray"): cv.templatable(cv.float_)
+})
 
 
-CTX_GRAY_STROKE_SCHEMA = cv.templatable(cv.float_)
+CTX_GRAY_STROKE_SCHEMA = cv.Schema({
+   cv.Required("gray"): cv.templatable(cv.float_)
+})
 
 
 CTX_IDENTITY_SCHEMA = cv.Schema({})
 
 
-CTX_IMAGE_SMOOTHING_SCHEMA = cv.templatable(cv.int_)
+CTX_IMAGE_SMOOTHING_SCHEMA = cv.Schema({
+   cv.Required("enabled"): cv.templatable(cv.int_)
+})
 
 
-CTX_LINE_CAP_SCHEMA = cv.enum(ENUM_LINE_CAP)
+CTX_LINE_CAP_SCHEMA = cv.Schema({
+   cv.Required("cap"): cv.enum(ENUM_LINE_CAP)
+})
 
 
-CTX_LINE_DASH_SCHEMA = cv.ensure_list(cv.float_)
+CTX_LINE_DASH_SCHEMA = cv.Schema({
+   cv.Required("dashes"): cv.ensure_list(cv.float_)
+})
 
 
-CTX_LINE_DASH_OFFSET_SCHEMA = cv.templatable(cv.float_)
+CTX_LINE_DASH_OFFSET_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
-CTX_LINE_HEIGHT_SCHEMA = cv.templatable(cv.float_)
+CTX_LINE_HEIGHT_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
-CTX_LINE_JOIN_SCHEMA = cv.enum(ENUM_LINE_JOIN)
+CTX_LINE_JOIN_SCHEMA = cv.Schema({
+   cv.Required("join"): cv.enum(ENUM_LINE_JOIN)
+})
 
 
 CTX_LINE_TO_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
-CTX_LINE_WIDTH_SCHEMA = cv.templatable(cv.float_)
+CTX_LINE_WIDTH_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
 CTX_LINEAR_GRADIENT_SCHEMA = cv.Schema({
    cv.Required("x0"): cv.templatable(cv.float_),
    cv.Required("y0"): cv.templatable(cv.float_),
    cv.Required("x1"): cv.templatable(cv.float_),
-   cv.Required("y1"): cv.templatable(cv.float_),
+   cv.Required("y1"): cv.templatable(cv.float_)
 })
 
 
 CTX_LOGO_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.float_),
    cv.Required("y"): cv.templatable(cv.float_),
-   cv.Required("dim"): cv.templatable(cv.float_),
+   cv.Required("dim"): cv.templatable(cv.float_)
 })
 
 
-CTX_MITER_LIMIT_SCHEMA = cv.templatable(cv.float_)
+CTX_MITER_LIMIT_SCHEMA = cv.Schema({
+   cv.Required("limit"): cv.templatable(cv.float_)
+})
 
 
 CTX_MOVE_TO_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
 CTX_PAINT_SCHEMA = cv.Schema({})
 
 
-CTX_PARSE_SCHEMA = cv.templatable(cv.string)
+CTX_PARSE_SCHEMA = cv.Schema({
+   cv.Required("string"): cv.templatable(cv.string)
+})
 
 
 CTX_PRESERVE_SCHEMA = cv.Schema({})
@@ -908,7 +1193,7 @@ CTX_QUAD_TO_SCHEMA = cv.Schema({
    cv.Required("cx"): cv.templatable(cv.float_),
    cv.Required("cy"): cv.templatable(cv.float_),
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
@@ -918,7 +1203,7 @@ CTX_RADIAL_GRADIENT_SCHEMA = cv.Schema({
    cv.Required("r0"): cv.templatable(cv.float_),
    cv.Required("x1"): cv.templatable(cv.float_),
    cv.Required("y1"): cv.templatable(cv.float_),
-   cv.Required("r1"): cv.templatable(cv.float_),
+   cv.Required("r1"): cv.templatable(cv.float_)
 })
 
 
@@ -926,7 +1211,7 @@ CTX_RECTANGLE_SCHEMA = cv.Schema({
    cv.Required("x0"): cv.templatable(cv.float_),
    cv.Required("y0"): cv.templatable(cv.float_),
    cv.Required("w"): cv.templatable(cv.float_),
-   cv.Required("h"): cv.templatable(cv.float_),
+   cv.Required("h"): cv.templatable(cv.float_)
 })
 
 
@@ -935,7 +1220,7 @@ CTX_REL_ARC_TO_SCHEMA = cv.Schema({
    cv.Required("y1"): cv.templatable(cv.float_),
    cv.Required("x2"): cv.templatable(cv.float_),
    cv.Required("y2"): cv.templatable(cv.float_),
-   cv.Required("radius"): cv.templatable(cv.float_),
+   cv.Required("radius"): cv.templatable(cv.float_)
 })
 
 
@@ -945,19 +1230,19 @@ CTX_REL_CURVE_TO_SCHEMA = cv.Schema({
    cv.Required("x1"): cv.templatable(cv.float_),
    cv.Required("y1"): cv.templatable(cv.float_),
    cv.Required("x2"): cv.templatable(cv.float_),
-   cv.Required("y2"): cv.templatable(cv.float_),
+   cv.Required("y2"): cv.templatable(cv.float_)
 })
 
 
 CTX_REL_LINE_TO_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
 CTX_REL_MOVE_TO_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
@@ -965,7 +1250,7 @@ CTX_REL_QUAD_TO_SCHEMA = cv.Schema({
    cv.Required("cx"): cv.templatable(cv.float_),
    cv.Required("cy"): cv.templatable(cv.float_),
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
@@ -975,37 +1260,43 @@ CTX_RESET_PATH_SCHEMA = cv.Schema({})
 CTX_RESTORE_SCHEMA = cv.Schema({})
 
 
-CTX_RGB_SCHEMA = cv.use_id(color.ColorStruct)
+CTX_RGB_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct)
+})
 
 
-CTX_RGB_STROKE_SCHEMA = cv.use_id(color.ColorStruct)
+CTX_RGB_STROKE_SCHEMA = cv.Schema({
+   cv.Required("c"): cv.use_id(color.ColorStruct)
+})
 
 
 CTX_RGBA_SCHEMA = cv.Schema({
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
 
 
 CTX_RGBA8_SCHEMA = cv.Schema({
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.uint8_t),
+   cv.Required("a"): cv.templatable(cv.uint8_t)
 })
 
 
 CTX_RGBA8_STROKE_SCHEMA = cv.Schema({
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.uint8_t),
+   cv.Required("a"): cv.templatable(cv.uint8_t)
 })
 
 
 CTX_RGBA_STROKE_SCHEMA = cv.Schema({
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
 
 
-CTX_ROTATE_SCHEMA = cv.templatable(cv.float_)
+CTX_ROTATE_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
 CTX_ROUND_RECTANGLE_SCHEMA = cv.Schema({
@@ -1013,7 +1304,7 @@ CTX_ROUND_RECTANGLE_SCHEMA = cv.Schema({
    cv.Required("y0"): cv.templatable(cv.float_),
    cv.Required("w"): cv.templatable(cv.float_),
    cv.Required("h"): cv.templatable(cv.float_),
-   cv.Required("radius"): cv.templatable(cv.float_),
+   cv.Required("radius"): cv.templatable(cv.float_)
 })
 
 
@@ -1022,7 +1313,7 @@ CTX_SAVE_SCHEMA = cv.Schema({})
 
 CTX_SCALE_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
@@ -1030,28 +1321,47 @@ CTX_SET_PIXEL_U8_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.uint16_t),
    cv.Required("y"): cv.templatable(cv.uint16_t),
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.uint8_t),
+   cv.Required("a"): cv.templatable(cv.uint8_t)
 })
 
 
 CTX_SET_SIZE_SCHEMA = cv.Schema({
    cv.Required("width"): cv.templatable(cv.int_),
-   cv.Required("height"): cv.templatable(cv.int_),
+   cv.Required("height"): cv.templatable(cv.int_)
 })
 
 
-CTX_SHADOW_BLUR_SCHEMA = cv.templatable(cv.float_)
+CTX_SET_TRANSFORM_SCHEMA = cv.Schema({
+   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("b"): cv.templatable(cv.float_),
+   cv.Required("c"): cv.templatable(cv.float_),
+   cv.Required("d"): cv.templatable(cv.float_),
+   cv.Required("e"): cv.templatable(cv.float_),
+   cv.Required("f"): cv.templatable(cv.float_),
+   cv.Required("g"): cv.templatable(cv.float_),
+   cv.Required("h"): cv.templatable(cv.float_),
+   cv.Required("i"): cv.templatable(cv.float_)
+})
 
 
-CTX_SHADOW_OFFSET_X_SCHEMA = cv.templatable(cv.float_)
+CTX_SHADOW_BLUR_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
-CTX_SHADOW_OFFSET_Y_SCHEMA = cv.templatable(cv.float_)
+CTX_SHADOW_OFFSET_X_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
+
+
+CTX_SHADOW_OFFSET_Y_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
 CTX_SHADOW_RGBA_SCHEMA = cv.Schema({
    cv.Required("c"): cv.use_id(color.ColorStruct),
-   cv.Required("a"): cv.templatable(cv.float_),
+   cv.Required("a"): cv.templatable(cv.float_)
 })
 
 
@@ -1064,7 +1374,7 @@ CTX_SOURCE_TRANSFORM_SCHEMA = cv.Schema({
    cv.Required("f"): cv.templatable(cv.float_),
    cv.Required("g"): cv.templatable(cv.float_),
    cv.Required("h"): cv.templatable(cv.float_),
-   cv.Required("i"): cv.templatable(cv.float_),
+   cv.Required("i"): cv.templatable(cv.float_)
 })
 
 
@@ -1074,34 +1384,44 @@ CTX_START_GROUP_SCHEMA = cv.Schema({})
 CTX_STROKE_SCHEMA = cv.Schema({})
 
 
-CTX_STROKE_POS_SCHEMA = cv.templatable(cv.float_)
+CTX_STROKE_POS_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
 CTX_STROKE_SOURCE_SCHEMA = cv.Schema({})
 
 
-CTX_TEXT_SCHEMA = cv.templatable(cv.string)
+CTX_TEXT_SCHEMA = cv.Schema({
+   cv.Required("string"): cv.templatable(cv.string)
+})
 
 
-CTX_TEXT_ALIGN_SCHEMA = cv.enum(ENUM_TEXT_ALIGN)
+CTX_TEXT_ALIGN_SCHEMA = cv.Schema({
+   cv.Required("text_align"): cv.enum(ENUM_TEXT_ALIGN)
+})
 
 
-CTX_TEXT_BASELINE_SCHEMA = cv.enum(ENUM_TEXT_BASELINE)
+CTX_TEXT_BASELINE_SCHEMA = cv.Schema({
+   cv.Required("text_baseline"): cv.enum(ENUM_TEXT_BASELINE)
+})
 
 
-CTX_TEXT_DIRECTION_SCHEMA = cv.enum(ENUM_TEXT_DIRECTION)
+CTX_TEXT_DIRECTION_SCHEMA = cv.Schema({
+   cv.Required("text_direction"): cv.enum(ENUM_TEXT_DIRECTION)
+})
 
 
 CTX_TEXTURE_SCHEMA = cv.Schema({
    cv.Required("eid"): cv.templatable(cv.string),
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
 CTX_TRANSLATE_SCHEMA = cv.Schema({
    cv.Required("x"): cv.templatable(cv.float_),
-   cv.Required("y"): cv.templatable(cv.float_),
+   cv.Required("y"): cv.templatable(cv.float_)
 })
 
 
@@ -1109,20 +1429,24 @@ CTX_VIEW_BOX_SCHEMA = cv.Schema({
    cv.Required("x0"): cv.templatable(cv.float_),
    cv.Required("y0"): cv.templatable(cv.float_),
    cv.Required("w"): cv.templatable(cv.float_),
-   cv.Required("h"): cv.templatable(cv.float_),
+   cv.Required("h"): cv.templatable(cv.float_)
 })
 
 
-CTX_WRAP_LEFT_SCHEMA = cv.templatable(cv.float_)
+CTX_WRAP_LEFT_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
-CTX_WRAP_RIGHT_SCHEMA = cv.templatable(cv.float_)
+CTX_WRAP_RIGHT_SCHEMA = cv.Schema({
+   cv.Required("x"): cv.templatable(cv.float_)
+})
 
 
 CssStyleColor = ctx_graphics_ns.class_("CssStyleColor")
 @register_ctx_draw_command("css_style_color", CssStyleColor, CSS_STYLE_COLOR_SCHEMA)
 async def makeCssStyleColor(config,typeid):
-   name = await cg.templatable(config, [], cg.std_string)
+   name = await cg.templatable(config["name"], [], cg.std_string)
    return [MockObj("it").cssStyleColor(name)]
 
 
@@ -1167,14 +1491,21 @@ async def makeCtxArcTo(config,typeid):
 CtxBlendMode = ctx_graphics_ns.class_("CtxBlendMode")
 @register_ctx_draw_command("blend_mode", CtxBlendMode, CTX_BLEND_MODE_SCHEMA)
 async def makeCtxBlendMode(config,typeid):
-   mode = config
+   mode = await cg.get_variable(config["mode"])
    return [MockObj("it").blendMode(mode)]
+
+
+CtxCbSetFlags = ctx_graphics_ns.class_("CtxCbSetFlags")
+@register_ctx_draw_command("cb_set_flags", CtxCbSetFlags, CTX_CB_SET_FLAGS_SCHEMA)
+async def makeCtxCbSetFlags(config,typeid):
+   flags = await cg.templatable(config["flags"], [], cg.int_)
+   return [MockObj("it").cbSetFlags(flags)]
 
 
 CtxCbSetMemoryBudget = ctx_graphics_ns.class_("CtxCbSetMemoryBudget")
 @register_ctx_draw_command("cb_set_memory_budget", CtxCbSetMemoryBudget, CTX_CB_SET_MEMORY_BUDGET_SCHEMA)
 async def makeCtxCbSetMemoryBudget(config,typeid):
-   buffer_size = await cg.templatable(config, [], cg.int_)
+   buffer_size = await cg.templatable(config["buffer_size"], [], cg.int_)
    return [MockObj("it").cbSetMemoryBudget(buffer_size)]
 
 
@@ -1235,7 +1566,7 @@ async def makeCtxCmykaStroke(config,typeid):
 CtxCompositingMode = ctx_graphics_ns.class_("CtxCompositingMode")
 @register_ctx_draw_command("compositing_mode", CtxCompositingMode, CTX_COMPOSITING_MODE_SCHEMA)
 async def makeCtxCompositingMode(config,typeid):
-   mode = config
+   mode = await cg.get_variable(config["mode"])
    return [MockObj("it").compositingMode(mode)]
 
 
@@ -1303,6 +1634,44 @@ async def makeCtxDcmykaStroke(config,typeid):
    return [MockObj("it").dcmykaStroke(c,m,y,k,a)]
 
 
+CtxDefineTexture = ctx_graphics_ns.class_("CtxDefineTexture")
+@register_ctx_draw_command("define_texture", CtxDefineTexture, CTX_DEFINE_TEXTURE_SCHEMA)
+async def makeCtxDefineTexture(config,typeid):
+   eid = await cg.get_variable(config["eid"])
+   width = await cg.get_variable(config["width"])
+   height = await cg.get_variable(config["height"])
+   stride = await cg.get_variable(config["stride"])
+   format = await cg.get_variable(config["format"])
+   data = await cg.get_variable(config["data"])
+   return [MockObj("it").defineTexture(eid,width,height,stride,format,data)]
+
+
+CtxDrawImage = ctx_graphics_ns.class_("CtxDrawImage")
+@register_ctx_draw_command("draw_image", CtxDrawImage, CTX_DRAW_IMAGE_SCHEMA)
+async def makeCtxDrawImage(config,typeid):
+   path = await cg.templatable(config["path"], [], cg.std_string)
+   x = await cg.templatable(config["x"], [], cg.float_)
+   y = await cg.templatable(config["y"], [], cg.float_)
+   w = await cg.templatable(config["w"], [], cg.float_)
+   h = await cg.templatable(config["h"], [], cg.float_)
+   return [MockObj("it").drawImage(path,x,y,w,h)]
+
+
+CtxDrawImageClipped = ctx_graphics_ns.class_("CtxDrawImageClipped")
+@register_ctx_draw_command("draw_image_clipped", CtxDrawImageClipped, CTX_DRAW_IMAGE_CLIPPED_SCHEMA)
+async def makeCtxDrawImageClipped(config,typeid):
+   path = await cg.templatable(config["path"], [], cg.std_string)
+   x = await cg.templatable(config["x"], [], cg.float_)
+   y = await cg.templatable(config["y"], [], cg.float_)
+   w = await cg.templatable(config["w"], [], cg.float_)
+   h = await cg.templatable(config["h"], [], cg.float_)
+   sx = await cg.templatable(config["sx"], [], cg.float_)
+   sy = await cg.templatable(config["sy"], [], cg.float_)
+   swidth = await cg.templatable(config["swidth"], [], cg.float_)
+   sheight = await cg.templatable(config["sheight"], [], cg.float_)
+   return [MockObj("it").drawImageClipped(path,x,y,w,h,sx,sy,swidth,sheight)]
+
+
 CtxDrawTexture = ctx_graphics_ns.class_("CtxDrawTexture")
 @register_ctx_draw_command("draw_texture", CtxDrawTexture, CTX_DRAW_TEXTURE_SCHEMA)
 async def makeCtxDrawTexture(config,typeid):
@@ -1345,6 +1714,19 @@ async def makeCtxDrgbaStroke(config,typeid):
    return [MockObj("it").drgbaStroke(c,a)]
 
 
+CtxDropEid = ctx_graphics_ns.class_("CtxDropEid")
+@register_ctx_draw_command("drop_eid", CtxDropEid, CTX_DROP_EID_SCHEMA)
+async def makeCtxDropEid(config,typeid):
+   eid = await cg.templatable(config["eid"], [], cg.std_string)
+   return [MockObj("it").dropEid(eid)]
+
+
+CtxEndFrame = ctx_graphics_ns.class_("CtxEndFrame")
+@register_ctx_draw_command("end_frame", CtxEndFrame, CTX_END_FRAME_SCHEMA)
+async def makeCtxEndFrame(config,typeid):
+   return [MockObj("it").endFrame()]
+
+
 CtxEndGroup = ctx_graphics_ns.class_("CtxEndGroup")
 @register_ctx_draw_command("end_group", CtxEndGroup, CTX_END_GROUP_SCHEMA)
 async def makeCtxEndGroup(config,typeid):
@@ -1354,7 +1736,7 @@ async def makeCtxEndGroup(config,typeid):
 CtxExtend = ctx_graphics_ns.class_("CtxExtend")
 @register_ctx_draw_command("extend", CtxExtend, CTX_EXTEND_SCHEMA)
 async def makeCtxExtend(config,typeid):
-   extend = config
+   extend = await cg.get_variable(config["extend"])
    return [MockObj("it").extend(extend)]
 
 
@@ -1367,35 +1749,35 @@ async def makeCtxFill(config,typeid):
 CtxFillRule = ctx_graphics_ns.class_("CtxFillRule")
 @register_ctx_draw_command("fill_rule", CtxFillRule, CTX_FILL_RULE_SCHEMA)
 async def makeCtxFillRule(config,typeid):
-   fill_rule = config
+   fill_rule = await cg.get_variable(config["fill_rule"])
    return [MockObj("it").fillRule(fill_rule)]
 
 
 CtxFont = ctx_graphics_ns.class_("CtxFont")
 @register_ctx_draw_command("font", CtxFont, CTX_FONT_SCHEMA)
 async def makeCtxFont(config,typeid):
-   family_name = await cg.templatable(config, [], cg.std_string)
+   family_name = await cg.templatable(config["family_name"], [], cg.std_string)
    return [MockObj("it").font(family_name)]
 
 
 CtxFontFamily = ctx_graphics_ns.class_("CtxFontFamily")
 @register_ctx_draw_command("font_family", CtxFontFamily, CTX_FONT_FAMILY_SCHEMA)
 async def makeCtxFontFamily(config,typeid):
-   name = await cg.templatable(config, [], cg.std_string)
+   name = await cg.templatable(config["name"], [], cg.std_string)
    return [MockObj("it").fontFamily(name)]
 
 
 CtxFontSize = ctx_graphics_ns.class_("CtxFontSize")
 @register_ctx_draw_command("font_size", CtxFontSize, CTX_FONT_SIZE_SCHEMA)
 async def makeCtxFontSize(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").fontSize(x)]
 
 
 CtxGlobalAlpha = ctx_graphics_ns.class_("CtxGlobalAlpha")
 @register_ctx_draw_command("global_alpha", CtxGlobalAlpha, CTX_GLOBAL_ALPHA_SCHEMA)
 async def makeCtxGlobalAlpha(config,typeid):
-   global_alpha = await cg.templatable(config, [], cg.float_)
+   global_alpha = await cg.templatable(config["global_alpha"], [], cg.float_)
    return [MockObj("it").globalAlpha(global_alpha)]
 
 
@@ -1428,14 +1810,14 @@ async def makeCtxGradientAddStopU8(config,typeid):
 CtxGray = ctx_graphics_ns.class_("CtxGray")
 @register_ctx_draw_command("gray", CtxGray, CTX_GRAY_SCHEMA)
 async def makeCtxGray(config,typeid):
-   gray = await cg.templatable(config, [], cg.float_)
+   gray = await cg.templatable(config["gray"], [], cg.float_)
    return [MockObj("it").gray(gray)]
 
 
 CtxGrayStroke = ctx_graphics_ns.class_("CtxGrayStroke")
 @register_ctx_draw_command("gray_stroke", CtxGrayStroke, CTX_GRAY_STROKE_SCHEMA)
 async def makeCtxGrayStroke(config,typeid):
-   gray = await cg.templatable(config, [], cg.float_)
+   gray = await cg.templatable(config["gray"], [], cg.float_)
    return [MockObj("it").grayStroke(gray)]
 
 
@@ -1448,42 +1830,42 @@ async def makeCtxIdentity(config,typeid):
 CtxImageSmoothing = ctx_graphics_ns.class_("CtxImageSmoothing")
 @register_ctx_draw_command("image_smoothing", CtxImageSmoothing, CTX_IMAGE_SMOOTHING_SCHEMA)
 async def makeCtxImageSmoothing(config,typeid):
-   enabled = await cg.templatable(config, [], cg.int_)
+   enabled = await cg.templatable(config["enabled"], [], cg.int_)
    return [MockObj("it").imageSmoothing(enabled)]
 
 
 CtxLineCap = ctx_graphics_ns.class_("CtxLineCap")
 @register_ctx_draw_command("line_cap", CtxLineCap, CTX_LINE_CAP_SCHEMA)
 async def makeCtxLineCap(config,typeid):
-   cap = config
+   cap = await cg.get_variable(config["cap"])
    return [MockObj("it").lineCap(cap)]
 
 
 CtxLineDash = ctx_graphics_ns.class_("CtxLineDash")
 @register_ctx_draw_command("line_dash", CtxLineDash, CTX_LINE_DASH_SCHEMA)
 async def makeCtxLineDash(config,typeid):
-   dashes = config
+   dashes = await cg.get_variable(config["dashes"])
    return [MockObj("it").lineDash(dashes)]
 
 
 CtxLineDashOffset = ctx_graphics_ns.class_("CtxLineDashOffset")
 @register_ctx_draw_command("line_dash_offset", CtxLineDashOffset, CTX_LINE_DASH_OFFSET_SCHEMA)
 async def makeCtxLineDashOffset(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").lineDashOffset(x)]
 
 
 CtxLineHeight = ctx_graphics_ns.class_("CtxLineHeight")
 @register_ctx_draw_command("line_height", CtxLineHeight, CTX_LINE_HEIGHT_SCHEMA)
 async def makeCtxLineHeight(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").lineHeight(x)]
 
 
 CtxLineJoin = ctx_graphics_ns.class_("CtxLineJoin")
 @register_ctx_draw_command("line_join", CtxLineJoin, CTX_LINE_JOIN_SCHEMA)
 async def makeCtxLineJoin(config,typeid):
-   join = config
+   join = await cg.get_variable(config["join"])
    return [MockObj("it").lineJoin(join)]
 
 
@@ -1498,7 +1880,7 @@ async def makeCtxLineTo(config,typeid):
 CtxLineWidth = ctx_graphics_ns.class_("CtxLineWidth")
 @register_ctx_draw_command("line_width", CtxLineWidth, CTX_LINE_WIDTH_SCHEMA)
 async def makeCtxLineWidth(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").lineWidth(x)]
 
 
@@ -1524,7 +1906,7 @@ async def makeCtxLogo(config,typeid):
 CtxMiterLimit = ctx_graphics_ns.class_("CtxMiterLimit")
 @register_ctx_draw_command("miter_limit", CtxMiterLimit, CTX_MITER_LIMIT_SCHEMA)
 async def makeCtxMiterLimit(config,typeid):
-   limit = await cg.templatable(config, [], cg.float_)
+   limit = await cg.templatable(config["limit"], [], cg.float_)
    return [MockObj("it").miterLimit(limit)]
 
 
@@ -1545,7 +1927,7 @@ async def makeCtxPaint(config,typeid):
 CtxParse = ctx_graphics_ns.class_("CtxParse")
 @register_ctx_draw_command("parse", CtxParse, CTX_PARSE_SCHEMA)
 async def makeCtxParse(config,typeid):
-   string = await cg.templatable(config, [], cg.std_string)
+   string = await cg.templatable(config["string"], [], cg.std_string)
    return [MockObj("it").parse(string)]
 
 
@@ -1651,14 +2033,14 @@ async def makeCtxRestore(config,typeid):
 CtxRgb = ctx_graphics_ns.class_("CtxRgb")
 @register_ctx_draw_command("rgb", CtxRgb, CTX_RGB_SCHEMA)
 async def makeCtxRgb(config,typeid):
-   c = await cg.get_variable(config)
+   c = await cg.get_variable(config["c"])
    return [MockObj("it").rgb(c)]
 
 
 CtxRgbStroke = ctx_graphics_ns.class_("CtxRgbStroke")
 @register_ctx_draw_command("rgb_stroke", CtxRgbStroke, CTX_RGB_STROKE_SCHEMA)
 async def makeCtxRgbStroke(config,typeid):
-   c = await cg.get_variable(config)
+   c = await cg.get_variable(config["c"])
    return [MockObj("it").rgbStroke(c)]
 
 
@@ -1697,7 +2079,7 @@ async def makeCtxRgbaStroke(config,typeid):
 CtxRotate = ctx_graphics_ns.class_("CtxRotate")
 @register_ctx_draw_command("rotate", CtxRotate, CTX_ROTATE_SCHEMA)
 async def makeCtxRotate(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").rotate(x)]
 
 
@@ -1744,24 +2126,39 @@ async def makeCtxSetSize(config,typeid):
    return [MockObj("it").setSize(width,height)]
 
 
+CtxSetTransform = ctx_graphics_ns.class_("CtxSetTransform")
+@register_ctx_draw_command("set_transform", CtxSetTransform, CTX_SET_TRANSFORM_SCHEMA)
+async def makeCtxSetTransform(config,typeid):
+   a = await cg.templatable(config["a"], [], cg.float_)
+   b = await cg.templatable(config["b"], [], cg.float_)
+   c = await cg.templatable(config["c"], [], cg.float_)
+   d = await cg.templatable(config["d"], [], cg.float_)
+   e = await cg.templatable(config["e"], [], cg.float_)
+   f = await cg.templatable(config["f"], [], cg.float_)
+   g = await cg.templatable(config["g"], [], cg.float_)
+   h = await cg.templatable(config["h"], [], cg.float_)
+   i = await cg.templatable(config["i"], [], cg.float_)
+   return [MockObj("it").setTransform(a,b,c,d,e,f,g,h,i)]
+
+
 CtxShadowBlur = ctx_graphics_ns.class_("CtxShadowBlur")
 @register_ctx_draw_command("shadow_blur", CtxShadowBlur, CTX_SHADOW_BLUR_SCHEMA)
 async def makeCtxShadowBlur(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").shadowBlur(x)]
 
 
 CtxShadowOffsetX = ctx_graphics_ns.class_("CtxShadowOffsetX")
 @register_ctx_draw_command("shadow_offset_x", CtxShadowOffsetX, CTX_SHADOW_OFFSET_X_SCHEMA)
 async def makeCtxShadowOffsetX(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").shadowOffsetX(x)]
 
 
 CtxShadowOffsetY = ctx_graphics_ns.class_("CtxShadowOffsetY")
 @register_ctx_draw_command("shadow_offset_y", CtxShadowOffsetY, CTX_SHADOW_OFFSET_Y_SCHEMA)
 async def makeCtxShadowOffsetY(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").shadowOffsetY(x)]
 
 
@@ -1803,7 +2200,7 @@ async def makeCtxStroke(config,typeid):
 CtxStrokePos = ctx_graphics_ns.class_("CtxStrokePos")
 @register_ctx_draw_command("stroke_pos", CtxStrokePos, CTX_STROKE_POS_SCHEMA)
 async def makeCtxStrokePos(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").strokePos(x)]
 
 
@@ -1816,28 +2213,28 @@ async def makeCtxStrokeSource(config,typeid):
 CtxText = ctx_graphics_ns.class_("CtxText")
 @register_ctx_draw_command("text", CtxText, CTX_TEXT_SCHEMA)
 async def makeCtxText(config,typeid):
-   string = await cg.templatable(config, [], cg.std_string)
+   string = await cg.templatable(config["string"], [], cg.std_string)
    return [MockObj("it").text(string)]
 
 
 CtxTextAlign = ctx_graphics_ns.class_("CtxTextAlign")
 @register_ctx_draw_command("text_align", CtxTextAlign, CTX_TEXT_ALIGN_SCHEMA)
 async def makeCtxTextAlign(config,typeid):
-   text_align = config
+   text_align = await cg.get_variable(config["text_align"])
    return [MockObj("it").textAlign(text_align)]
 
 
 CtxTextBaseline = ctx_graphics_ns.class_("CtxTextBaseline")
 @register_ctx_draw_command("text_baseline", CtxTextBaseline, CTX_TEXT_BASELINE_SCHEMA)
 async def makeCtxTextBaseline(config,typeid):
-   text_baseline = config
+   text_baseline = await cg.get_variable(config["text_baseline"])
    return [MockObj("it").textBaseline(text_baseline)]
 
 
 CtxTextDirection = ctx_graphics_ns.class_("CtxTextDirection")
 @register_ctx_draw_command("text_direction", CtxTextDirection, CTX_TEXT_DIRECTION_SCHEMA)
 async def makeCtxTextDirection(config,typeid):
-   text_direction = config
+   text_direction = await cg.get_variable(config["text_direction"])
    return [MockObj("it").textDirection(text_direction)]
 
 
@@ -1871,13 +2268,13 @@ async def makeCtxViewBox(config,typeid):
 CtxWrapLeft = ctx_graphics_ns.class_("CtxWrapLeft")
 @register_ctx_draw_command("wrap_left", CtxWrapLeft, CTX_WRAP_LEFT_SCHEMA)
 async def makeCtxWrapLeft(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").wrapLeft(x)]
 
 
 CtxWrapRight = ctx_graphics_ns.class_("CtxWrapRight")
 @register_ctx_draw_command("wrap_right", CtxWrapRight, CTX_WRAP_RIGHT_SCHEMA)
 async def makeCtxWrapRight(config,typeid):
-   x = await cg.templatable(config, [], cg.float_)
+   x = await cg.templatable(config["x"], [], cg.float_)
    return [MockObj("it").wrapRight(x)]
 
