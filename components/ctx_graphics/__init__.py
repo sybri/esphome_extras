@@ -232,6 +232,7 @@ async def generate_font_code(config, type_id):
 async def generate_texture_code(config, type_id):
     var = cg.new_Pvariable(type_id)
     img = await cg.get_variable(config[CONF_IMAGE])
+    cg.add(var.set_id(cg.RawExpression(f'"{config[CONF_ID]}"')))
     cg.add(var.set_image(img))
     return var
 
