@@ -42,8 +42,7 @@ template<typename... Args> class UIComponents : public BaseUiComponent {
   }
 
  protected:
-  template<int... Is>
-  void draw_helper(display::Display &disp, const std::tuple<Args...> &t, seq<Is...> /*meta*/) {
+  template<int... Is> void draw_helper(display::Display &disp, const std::tuple<Args...> &t, seq<Is...> /*meta*/) {
     static_cast<void>(std::initializer_list<char>{(static_cast<void>(std::get<Is>(t)->draw(disp)), '0')...});
   }
 
@@ -66,14 +65,15 @@ class BaseElement : public Parented<BaseUiComponent> {
   void set_border(bool border) { border_ = border; }
   void set_visible(bool visible) { visible_ = visible; }
   bool get_visible() { return visible_; }
-  Color get_fg_color() const { return fg_color_.has_value() ? fg_color_.value() : parent_->default_fg();}
-  Color get_bg_color() const  { return bg_color_.has_value() ? bg_color_.value() : parent_->default_bg();};
+  Color get_fg_color() const { return fg_color_.has_value() ? fg_color_.value() : parent_->default_fg(); }
+  Color get_bg_color() const { return bg_color_.has_value() ? bg_color_.value() : parent_->default_bg(); };
+
  protected:
   void position_inside(int *content_x, int *content_y, int content_width, int content_height);
-  int x() const { return margin() + border_ ? x_ + 1 : x_; }
-  int y() const { return margin() + border_ ? y_ + 1 : y_; };
-  int width() const { return (-2 * margin()) + border_ ? width_ - 2 : width_; }
-  int height() const { return (-2 * margin()) + border_ ? height_ - 2 : height_; };
+  int x() const { return (margin() + border_) ? x_ + 1 : x_; }
+  int y() const { return (margin() + border_) ? y_ + 1 : y_; };
+  int width() const { return ((-2 * margin()) + border_) ? width_ - 2 : width_; }
+  int height() const { return ((-2 * margin()) + border_) ? height_ - 2 : height_; };
   virtual int margin() const { return 0; }
   optional<Color> fg_color_;
   optional<Color> bg_color_;
@@ -90,12 +90,11 @@ class BaseElement : public Parented<BaseUiComponent> {
 struct Primitives {
   enum Corner { TOP_RIGHT = 0x4, TOP_LEFT = 0x2, BOTTOM_LEFT = 0x1, BOTTOM_RIGHT = 0x8 };
 
-  static void quarter_circle(display::Display &disp, int xCenter, int yCenter, int radius,
-                             Primitives::Corner corner, const Color &color);
+  static void quarter_circle(display::Display &disp, int xCenter, int yCenter, int radius, Primitives::Corner corner,
+                             const Color &color);
   static void filled_quarter_circle(display::Display &disp, int xCenter, int yCenter, int radius, int corner,
                                     int offset, const Color &color);
-  static void round_rect(display::Display &disp, int x, int y, int width, int height, int radius,
-                         const Color &color);
+  static void round_rect(display::Display &disp, int x, int y, int width, int height, int radius, const Color &color);
   static void filled_round_rect(display::Display &disp, int x, int y, int width, int height, int radius,
                                 const Color &color);
 };
