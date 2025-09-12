@@ -21,6 +21,6 @@ void ui_components::ImageElement::draw(display::Display &disp) {
   ESP_LOGD(TAG, "Draw shape at %d,%d - %dx%d", x(), y(), width(), height());
   ESP_LOGD(TAG, "Draw image at %d,%d - %dx%d", image_x, image_y, image_width, image_height);
   // !!!HACK: Need to fix const all the way up to image from display. !!!
-  disp.image(image_x, image_y, (display::BaseImage *)(img), get_fg_color(), get_bg_color());
+  disp.image(image_x, image_y, (image::Image *)(img), get_fg_color(), get_bg_color());
 }
 }  // namespace esphome
