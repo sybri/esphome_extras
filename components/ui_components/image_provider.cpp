@@ -5,7 +5,7 @@ namespace esphome {
 ui_components::ImageProvider::ImageProvider(display::BaseImage *content) {
   dynamic_content_ = [this, content]() { return content; };
 }
-const display::BaseImage *ui_components::ImageProvider::get_image() { return dynamic_content_(); }
+display::BaseImage *ui_components::ImageProvider::get_image() { return dynamic_content_(); }
 #if defined(USE_ICON_PROVIDER)
 #if defined(USE_TEXT_SENSOR)
 ui_components::ImageProvider::ImageProvider(text_sensor::TextSensor *sensor_name, icon_provider::IconProvider *icon) {

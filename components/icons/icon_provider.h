@@ -11,13 +11,13 @@ namespace icon_provider {
 
 struct Icon {
   const std::string name;
-  const image::Image  *image;
+  display::BaseImage  *image;
 };
 
 class IconProvider : public Component {
  public:
   IconProvider(std::initializer_list<Icon> lut);
-  const image::Image *get_icon(const std::string &name);
+ display::BaseImage *get_icon(const std::string &name);
 
   void dump_config() override;
   float get_setup_priority() const override;

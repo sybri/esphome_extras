@@ -21,7 +21,7 @@ void IconProvider::dump_config() {
   }
 }
 
-const image::Image *IconProvider::get_icon(const std::string &name) {
+display::BaseImage *IconProvider::get_icon(const std::string &name) {
   auto needle = lut_.find(name);
   if (needle != lut_.end()) {
     return needle->second.image;  // fix in esphome
