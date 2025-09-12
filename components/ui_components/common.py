@@ -7,7 +7,6 @@ from esphome.const import CONF_TYPE_ID, CONF_WIDTH, CONF_HEIGHT, CONF_COLOR, CON
 from .. import icons
 import logging
 
-_LOGGER = logging.getLogger(__name__)
 
 CONF_X = "x"
 CONF_Y = "y"
@@ -48,7 +47,6 @@ ALIGNMENTS = {
     "BOTTOM_CENTER": TextAlign.BOTTOM_CENTER,
     "BOTTOM_RIGHT": TextAlign.BOTTOM_RIGHT,
 }
-
 
 
 def validate_is_text_source(value):
@@ -116,8 +114,9 @@ ELEMENTS_REGISTRY = Registry()
 
 
 def register_element(name, type, schema, *kwargs):
-    schema = cv.All(cv.Schema({cv.GenerateID(): cv.declare_id(type)}).extend(schema), *kwargs)
-    _LOGGER.debug(f"Register {name}")
+    schema = cv.All(
+        cv.Schema({cv.GenerateID(): cv.declare_id(type)}).extend(schema), *kwargs
+    )
     return ELEMENTS_REGISTRY.register(name, type, schema)
 
 
@@ -133,8 +132,6 @@ async def generate_elements(config):
 
 def element_types(config):
     cells = [d[CONF_TYPE_ID].type.operator("ptr") for d in config[CONF_ELEMENTS]]
-    _LOGGER.info(cells)
-
     return cells
 
 
