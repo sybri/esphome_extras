@@ -1,8 +1,9 @@
 #include "group_has_state.h"
 
+#define TAG "GroupHasState"
+
 #include "esphome/core/log.h"
 
-#define TAG GroupHasState
 
 void esphome::group_has_state::GroupHasState::dump_config() {
   ESP_LOGCONFIG(TAG, "Setup group_has_state tracker");
