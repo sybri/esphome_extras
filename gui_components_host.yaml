@@ -1,0 +1,119 @@
+esphome:
+  name: guitest
+external_components:
+  - source: components
+host:
+
+logger:
+  level: DEBUG
+
+font:
+  - file: "3rdparty/tiny.ttf"
+    id: text_normal
+
+image:
+  - file: 3rdparty/sample.jpg
+    id: image_1
+    type: RGB
+  - file: mdi:alert-outline
+    id: alert_image
+    type: grayscale
+    transparency: alpha_channel
+    resize: 80x80
+  - file: mdi:home-outline
+    id: house_image
+    type: grayscale
+    transparency: alpha_channel
+    resize: 80x80
+
+color:
+  - id: my_light_red
+    red: 100%
+    green: 20%
+    blue: 25%
+    white: 0%
+
+icons:
+  - icons:
+      - name: alert 
+        image: alert_image 
+      - name: house 
+        image: house_image 
+
+    id: icon_1
+
+
+ui_components:
+  id: gui_1
+  font: text_normal
+  background: my_light_red
+
+  elements:
+    - image:
+        image: image_1
+        x: 1
+        y: 1
+    - image:
+        image: !lambda |
+          return id(image_1);
+        x: 100
+        y: 1
+
+    - text:
+        x: 3
+        y: 12
+        text: !lambda |
+          return "this is a test";
+    - text:
+        x: 3
+        y: 12
+        text: foobar
+        font: text_normal
+    - text:
+        x: 3
+        y: 24
+        width: 50
+        entity_id: version_string
+        default: "No data"
+        font: text_normal
+    - template:
+        x: 3
+        y: 36
+        lambda: it.filled_rectangle(x,y,width,height,bg_color);
+    - shape:
+        x: 3
+        y: 48
+        width: 10
+        shape: LINE
+    - shape:
+        x: 3
+        y: 64
+        width: 10
+        height: 15
+        shape: LINE
+        radius: 3
+    - image:
+        x: 64
+        y: 64
+        icon:
+          entity_id: status_icon
+          icons: icon_1
+
+text_sensor:
+  - platform: version
+    name: "ESPHome Version No Timestamp"
+    id: version_string
+    hide_timestamp: True
+  - platform: template
+    name: "House"
+    id: status_icon
+    lambda: |-
+        return std::string("house");
+
+display:
+  - platform: sdl
+    dimensions:
+      width: 450
+      height: 600
+    lambda: |-
+      id(gui_1)->draw(it);
