@@ -1,0 +1,15 @@
+version,0,0,0:0.9.1
+scale,0,0,0:1.000000
+position,110,597,714:980
+boardp,62,207,669:332
+spare_on,0,0,0:1
+osc_on,0,0,0:0
+useAlias,0,0,0:0
+debug,1,1,0:
+osc_cfg,912,160,0:0.100000,0.000000,1,1,2.500000,1,2,0,0,0
+osc_ch1,0,0,0:2.000000,0.000000,1,#FF0000,0,2  EN
+osc_ch2,0,0,0:2.000000,0.000000,1,#00FF00,0,3  IO36
+IO Virtual Term,18,5,0:35,34,1,9600,1,754,28,1095,1043
+Text Box,26,174,0:12,5,4,https://lcgamboa.github.io/picsimlab_examples/board_ESP32_DevKitC.html#board_ESP32_DevKitC_ESP32_zephyr_esp32_led%Examplesource info
+LCD ili9341,20,359,0:30,37,12,15,31,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Push Buttons,52,239,0:4,3,6,5,8,7,0,0,1,0,6

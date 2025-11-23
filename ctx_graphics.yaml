@@ -1,0 +1,255 @@
+esphome:
+  name: emulator-test
+  friendly_name: emulator test
+  platformio_options:
+    board_build.flash_mode: dio
+   
+external_components:
+  - source: /esphome_extras/components
+  - source:
+      type: git
+      url: https://github.com/geiseri/esphome.git
+      ref: picsimlab_support
+    refresh: 30s
+    components: [esp32]
+
+esp32:
+  board: esp32dev
+  
+  framework:
+    type: arduino
+
+# Enable logging
+logger:
+  level: DEBUG
+# Enable Home Assistant API
+api:
+  encryption:
+    key: "TzVDZU9cORcrx3vL6YPe/qJOAeKPuzvKJmo9dZR++XU="
+
+wifi:
+  ssid: PICSimLabWifi
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Emulator-Test Fallback Hotspot"
+    password: "Rl1QEqJjGNtv"
+
+captive_portal:
+
+psram:
+
+image:
+  - file: https://upload.wikimedia.org/wikipedia/commons/f/f9/1_Wall_Street_panoramic.jpg
+    id: image_1
+    use_transparency: false
+    type: RGB565
+    resize: 50x50
+    dither: FLOYDSTEINBERG
+
+# Define a PWM output on the ESP32
+output:
+  - platform: ledc
+    pin: GPIO26
+    id: backlight_pwm
+
+# Define a monochromatic, dimmable light for the backlight
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Display Backlight"
+    id: back_light
+    restore_mode: ALWAYS_ON
+
+spi:
+  id: spi2
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+
+color:
+  - id: my_blue
+    blue: 100%
+  - id: my_red
+    red: 100%
+  - id: my_green
+    green: 100%
+  - id: my_white
+    red: 100%
+    blue: 100%
+    green: 100%
+  - id: my_yellow
+    hex: ffff00
+
+display:
+  - platform: ili9xxx
+    id: main_display 
+    model: ILI9341
+    spi_id: spi2
+    data_rate: 80MHz
+    cs_pin: GPIO19
+    dc_pin: GPIO13
+    reset_pin: GPIO14
+    spi_mode: mode3
+    update_interval: never
+    auto_clear_enabled: False
+    invert_colors: false
+
+binary_sensor:
+  - platform: gpio
+    pin: GPIO39
+    id: bit1
+  - platform: gpio
+    pin: GPIO36
+    id: bit2
+  - platform: gpio
+    pin: GPIO35
+    id: bit3
+  - platform: gpio
+    pin: GPIO34
+    id: bit4
+  - platform: gpio
+    pin: GPIO33
+    id: bit5
+  - platform: gpio
+    pin: GPIO32
+    id: bit6
+
+sensor:
+  - platform: uptime
+    type: seconds
+    id: uptime_0
+    update_interval: 10s
+    accuracy_decimals: 1
+  - platform: binary_sensor_map
+    id: group_0
+    name: 'Group Map 0'
+    type: sum
+    channels:
+      - binary_sensor: bit1
+        value: 1
+      - binary_sensor: bit2
+        value: 2
+      - binary_sensor: bit3
+        value: 4
+      - binary_sensor: bit4
+        value: 8
+      - binary_sensor: bit5
+        value: 16
+      - binary_sensor: bit6
+        value: 32
+    on_value: 
+      - if: 
+          condition:
+            lambda: 'return 0b000001 & (int)x;'
+          then:
+            - number.increment: x_pos
+      - if: 
+          condition:
+            lambda: 'return 0b000010 & (int)x;'
+          then:
+            - number.decrement: x_pos
+      - if: 
+          condition:
+            lambda: 'return 0b000100 & (int)x;'
+          then:
+            - number.increment: y_pos
+      - if: 
+          condition:
+            lambda: 'return 0b001000 & (int)x;'
+          then:
+            - number.decrement: y_pos
+number:
+  - platform: template
+    id: x_pos
+    optimistic: true
+    min_value: 0
+    max_value: 100
+    step: 2
+    on_value:
+      - component.update: main_display
+  - platform: template
+    id: y_pos
+    optimistic: true
+    min_value: 0
+    max_value: 100
+    step: 2
+    on_value:
+      - component.update: main_display
+
+
+
+ctx_graphics:
+  id: gui_1
+  display: main_display 
+  scratch_size: 10k
+  trace_times: true
+  show_fps: true
+  resources:
+    - font:
+        file: "gfonts://Cedarville+Cursive"
+        id: roboto_20
+    - font:
+        file: "gfonts://Material+Symbols+Outlined"
+        id: icons_50
+        glyphs: ["\U0000e425","\U0000eac9", "\U0000e89f"] # mdi-timer
+    - texture:
+        id: sample 
+        image: image_1
+  draw_commands:
+      - save
+      - rectangle:
+          x0: 0
+          y0: 0
+          w: 240
+          h: 240
+      - rgb: 
+          c: my_yellow
+      - fill
+      - restore 
+      - save
+      - scale: 
+          x: 1.5
+          y: 1.75
+      - draw_texture:
+          eid: sample 
+          x: 0
+          y: 0
+          w: 100
+          h: 100
+      - restore
+      - save 
+      - move_to:
+           x: 50
+           y: 50
+      - font: 
+          family_name: Cedarville Cursive
+      - font_size: 
+          x: 50
+      - rgb: 
+          c: my_green
+      - number: 
+           id: x_pos
+      - move_to:
+           y: !lambda |
+             return id(y_pos)->state + 100;
+           x: !lambda |
+             return id(x_pos)->state;
+      - text_sensor: 
+           id: status_text
+      - restore
+
+
+text_sensor:
+  - platform: wifi_info
+    scan_results:
+      name: "Scan Results"
+      id: scan_results
+  - platform: version
+    name: "ESPHome Version No Timestamp"
+    id: version_string
+    hide_timestamp: True
+  - platform: string_builder
+    id: status_text
+    template: |
+       Up for id(uptime_0)s
+    update_interval: 5s

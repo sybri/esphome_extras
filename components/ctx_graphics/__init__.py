@@ -1,0 +1,366 @@
+import hashlib
+import importlib
+import io
+import os
+import itertools
+import logging
+import re
+import shlex
+from typing import Optional
+from esphome import external_files
+from esphome.components import (
+    display,
+    color,
+    text,
+    text_sensor,
+    image,
+    text_sensor,
+    sensor,
+    binary_sensor,
+    select,
+    number,
+)
+from esphome.config import Config
+import esphome.config_validation as cv
+import esphome.codegen as cg
+from esphome.const import (
+    CONF_ID,
+    CONF_FILE,
+    CONF_ID,
+    CONF_LAMBDA,
+    CONF_PATH,
+    CONF_TYPE,
+    CONF_TYPE_ID,
+    CONF_WEIGHT,
+)
+from esphome.components.font import (
+    CONF_GLYPHS,
+    CONF_ITALIC,
+    DEFAULT_GLYPHS,
+    DOMAIN,
+    GFONTS_SCHEMA,
+    LOCAL_SCHEMA,
+    TYPE_GFONTS,
+    TYPE_LOCAL,
+    TYPE_WEB,
+    WEB_FONT_SCHEMA,
+    get_font_path,
+    validate_file_shorthand,
+    validate_weight_name,
+    validate_glyphs,
+)
+import esphome.components.font as Fonts
+from esphome.components.display import DisplayBuffer
+from esphome.core import CORE, ID, Lambda
+from esphome.cpp_generator import (
+    ArrayInitializer,
+    CallExpression,
+    LambdaExpression,
+    LineComment,
+    MockObj,
+    MockObjClass,
+    StructInitializer,
+)
+from esphome.cpp_helpers import extract_registry_entry_config
+from esphome.cpp_types import EntityBase
+from esphome.helpers import copy_file_if_changed, cpp_string_escape, snake_case
+from esphome.util import Registry, run_external_process
+from esphome.components.image import Image_
+from . import ctx_schema as ctx
+
+
+_LOGGER = logging.getLogger(__name__)
+
+
+DEPENDENCIES = ["display"]
+MULTI_CONF = False
+
+CONF_DISPLAY = "display"
+CONF_MAX_SCANLINE_LENGTH = "max_scanline_length"
+CONF_RESOURCES = "resources"
+CONF_IMAGE = "image"
+CONF_TEST_SCREEN = "test_screen"
+CONF_SCRATCH_SIZE = "scratch_size"
+CONF_TRACE_TIMES = "trace_times"
+CONF_SHOW_FPS = "show_fps"
+CONF_HASH_ROWS = "hash_rows"
+CONF_HASH_COLS = "hash_cols"
+CONF_BLENDING_AND_COMPOSITING = "enable_blending_and_compositing"
+CONF_PROTOCOL_U8_COLOR = "enable_u8_color"
+CONF_COMPOSITING_GROUPS = "enable_compositing_groups"
+CONF_RASTERIZER_AA = "rasterizer_aa"
+CONF_ALWAYS_USE_NEAREST_FOR_SCALE1 = "always_use_nearest_for_scale1"
+CONF_URL = "url"
+
+ctx_graphics_ns = cg.esphome_ns.namespace("ctx_graphics")
+CtxGraphicsComponent = ctx_graphics_ns.class_(
+    "CtxGraphicsComponent", cg.PollingComponent
+)
+FontResource = ctx_graphics_ns.class_("FontResource")
+TextureResource = ctx_graphics_ns.class_("TextureResource")
+SensorParams = ctx_graphics_ns.class_("SensorParams")
+BinarySensorParams = ctx_graphics_ns.class_("BinarySensorParams")
+NumberParams = ctx_graphics_ns.class_("NumberParams")
+
+
+TYPED_FILE_SCHEMA = cv.typed_schema(
+    {
+        TYPE_LOCAL: LOCAL_SCHEMA,
+        TYPE_GFONTS: GFONTS_SCHEMA,
+        TYPE_WEB: WEB_FONT_SCHEMA,
+    }
+)
+
+
+def _file_schema(value):
+    if isinstance(value, str):
+        return validate_file_shorthand(value)
+    return TYPED_FILE_SCHEMA(value)
+
+
+def get_font_local_path(file):
+    path = file[CONF_PATH]
+    ftype = file[CONF_TYPE]
+    local_path = external_files.compute_local_file_dir(
+        Fonts.DOMAIN,
+    ) / os.path.basename(path)
+
+    copy_file_if_changed(path, local_path)
+    _LOGGER.info(f"path {path} local {local_path}")
+    if ftype == TYPE_LOCAL:
+        return CORE.relative_config_path(file[CONF_PATH])
+    elif ftype in (TYPE_WEB, TYPE_GFONTS):
+        return local_path
+    else:
+        raise cv.Invalid(f"Could not load font: unknown type: {ftype}")
+
+
+def camel_to_snake(name):
+    name = re.sub("(.)([A-Z][a-z]+)", r"\1_\2", name)
+    return re.sub("([a-z0-9])([A-Z])", r"\1_\2", name).lower()
+
+
+FONT_SCHEMA = Fonts.FONT_SCHEMA.extend(
+    cv.Schema(
+        {
+            cv.Optional(CONF_WEIGHT, default="regular"): cv.Any(
+                cv.int_, validate_weight_name
+            ),
+            cv.Optional(CONF_ITALIC, default=False): cv.boolean,
+        }
+    )
+)
+TEXTURE_SCHEMA = cv.Schema(
+    {
+        cv.Required(CONF_ID): cv.declare_id(TextureResource),
+        cv.Required(CONF_IMAGE): cv.use_id(Image_),
+    }
+)
+
+
+def requires_argument_list(args):
+    def validate(value):
+        if len(args) != len(value):
+            raise cv.Invalid(
+                f"Wrong numbr of arguments {len(args)} found, wanted {len(value)}"
+            )
+        for idx, arg in enumerate(args):
+            arg(value[idx])
+        return value
+
+    return validate
+
+
+CTX_RESOURCE_REGISTRY = Registry()
+
+
+def register_ctx_resource(name, type, schema, *kwargs):
+    schema = cv.All(
+        cv.Schema({cv.GenerateID(): cv.declare_id(type)}).extend(schema), *kwargs
+    )
+    _LOGGER.debug(f"Register {name}")
+    return CTX_RESOURCE_REGISTRY.register(name, type, schema)
+
+
+def resourse_types(config, mock_type):
+    cells = [d[CONF_TYPE_ID].type.inherits_from(mock_type) for d in config]
+    # _LOGGER.info(cells)
+    return cells
+
+
+def resource_count(config, mock_type):
+    return resourse_types(config, mock_type).count(True)
+
+
+async def generate_resource_code(config):
+    res = await cg.build_registry_list(CTX_RESOURCE_REGISTRY, config[CONF_RESOURCES])
+    return res
+
+
+validate_resources = cv.validate_registry_entry(CONF_RESOURCES, CTX_RESOURCE_REGISTRY)
+
+
+@register_ctx_resource("font", FontResource, FONT_SCHEMA)
+async def generate_font_code(config, type_id):
+    _LOGGER.info(f"res f{importlib.resources.files(__package__)}")
+    var = cg.new_Pvariable(type_id)
+    path = get_font_local_path(config[CONF_FILE])
+
+    escaped_glyphs = shlex.quote("".join(config[CONF_GLYPHS]))
+
+    code = run_external_process(
+        f"{importlib.resources.files(__package__)}/ctx-fontdef",
+        str(path.absolute()),
+        f"ctx_font_{config[CONF_ID]}",
+        f"'{escaped_glyphs}'",
+        capture_stdout=True,
+    )
+    cg.add(cg.RawExpression(code))
+    cg.add(var.set_id(cg.RawExpression(f"ctx_font_{config[CONF_ID]}_name")))
+    cg.add(
+        var.set_glyphs(
+            cg.RawExpression(
+                f"&ctx_font_{config[CONF_ID]}, sizeof(ctx_font_{config[CONF_ID]})"
+            )
+        )
+    )
+
+    return var
+
+
+@register_ctx_resource("texture", TextureResource, TEXTURE_SCHEMA)
+async def generate_texture_code(config, type_id):
+    var = cg.new_Pvariable(type_id)
+    img = await cg.get_variable(config[CONF_IMAGE])
+    cg.add(var.set_id(cg.RawExpression(f'"{config[CONF_ID]}"')))
+    cg.add(var.set_image(img))
+    return var
+
+
+CONFIG_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(): cv.declare_id(CtxGraphicsComponent),
+        cv.GenerateID(CONF_DISPLAY): cv.use_id(display.Display),
+        cv.Required(CONF_RESOURCES): cv.All(
+            cv.ensure_list(validate_resources), cv.Length(min=1)
+        ),
+        cv.Required(ctx.CONF_DRAW_COMMANDS): cv.All(
+            cv.ensure_list(ctx.validate_draw_commands), cv.Length(min=1)
+        ),
+        cv.Optional(CONF_MAX_SCANLINE_LENGTH): cv.positive_int,
+        cv.Optional(CONF_TEST_SCREEN): cv.boolean,
+        cv.Optional(CONF_SCRATCH_SIZE, "32k"): cv.validate_bytes,
+        cv.Optional(CONF_TRACE_TIMES): cv.boolean,
+        cv.Optional(CONF_SHOW_FPS): cv.boolean,
+        cv.Optional(CONF_HASH_COLS): cv.int_range(min=1, max=10),
+        cv.Optional(CONF_HASH_ROWS): cv.int_range(min=1, max=10),
+        cv.Optional(CONF_RASTERIZER_AA): cv.one_of(3, 5, 15),
+        cv.Optional(ctx.CONF_DITHER): cv.boolean,
+        cv.Optional(CONF_PROTOCOL_U8_COLOR): cv.boolean,
+        cv.Optional(CONF_BLENDING_AND_COMPOSITING): cv.boolean,
+        cv.Optional(CONF_COMPOSITING_GROUPS): cv.boolean,
+        cv.Optional(CONF_ALWAYS_USE_NEAREST_FOR_SCALE1, True): cv.boolean,
+    }
+).extend(cv.polling_component_schema("5s"))
+
+
+async def to_code(config):
+
+    def maybe_enable(setting, flag, default_value=None):
+        if setting in config:
+            if config[setting] == True:
+                cg.add_define(flag, 1)
+            else:
+                cg.add_define(flag, 0)
+        elif default_value != None:
+            cg.add_define(flag, default_value)
+
+    for conf_define_name, conf_define_value in ctx.CTX_DEFINES.items():
+        maybe_enable(conf_define_name, *conf_define_value)
+
+    maybe_enable(
+        CONF_ALWAYS_USE_NEAREST_FOR_SCALE1, "CTX_ALWAYS_USE_NEAREST_FOR_SCALE1", 1
+    )
+    maybe_enable(CONF_MAX_SCANLINE_LENGTH, "CTX_MAX_FRAMEBUFFER_WIDTH", 480)
+    maybe_enable(CONF_MAX_SCANLINE_LENGTH, "CTX_MAX_SCANLINE_LENGTH", 480)
+    maybe_enable(CONF_RASTERIZER_AA, "CTX_RASTERIZER_AA", 3)
+    maybe_enable(CONF_HASH_COLS, "CTX_HASH_COLS", 5)
+    maybe_enable(CONF_HASH_ROWS, "CTX_HASH_ROWS", 5)
+
+    cg.add_define("CTX_PTY", 0)
+
+    if CORE.is_esp32 == True:
+        cg.add_define("CTX_ESP", 1)
+        cg.add_define("CTX_THREADS", 1)
+        cg.add_define("CTX_COMPOSITE_O3", 1)
+        cg.add_define("CTX_RASTERIZER_O2", 1)
+        cg.add_define("CTX_GROUP_MAX", 1)
+        cg.add_define("CTX_MIN_JOURNAL_SIZE", 1024)
+        cg.add_define("CTX_MAX_JOURNAL_SIZE", 2048)
+        cg.add_define("CTX_MIN_EDGE_LIST_SIZE", 1024)
+        cg.add_define("CTX_RASTERIZER_MAX_CIRCLE_SEGMENTS", 64)
+        cg.add_define("CTX_PARSER_MAXLEN", 512)
+        cg.add_define("CTX_STRINGPOOL_SIZE", 256)
+        cg.add_define("CTX_THREAD", 1)
+    else:
+        cg.add_define("CTX_ESP", 0)
+
+    if CORE.is_rp2040 == True:
+        cg.add_define("CTX_PICO", 1)
+        cg.add_define("CTX_THREAD", 0)
+
+        cg.add_define("CTX_RASTERIZER_MAX_CIRCLE_SEGMENTS", 36)
+        cg.add_define("CTX_MIN_EDGE_LIST_SIZE", 800)
+        cg.add_define("CTX_MAX_EDGE_LIST_SIZE", 800)
+        cg.add_define("CTX_MIN_JOURNAL_SIZE", 6000)
+        cg.add_define("CTX_MAX_JOURNAL_SIZE", 6000)
+
+        cg.add_define("CTX_BITPACK_PACKER", 0)
+        cg.add_define("CTX_RENDERSTREAM_STATIC", 0)
+        cg.add_define("CTX_BLOATY_FAST_PATHS", 0)
+
+        cg.add_define("CTX_PARSER_MAXLEN", 3 * 1024)
+        cg.add_define("CTX_RAW_KB_EVENTS", 0)
+        cg.add_define("CTX_STRINGPOOL_SIZE", 512)
+    else:
+        cg.add_define("CTX_PICO", 0)
+
+    cg.add_define(
+        "CTX_MAX_FONTS", resource_count(config[CONF_RESOURCES], FontResource) + 1
+    )
+    if resource_count(config[CONF_RESOURCES], TextureResource) > 0:
+        cg.add_define(
+            "CTX_MAX_TEXTURES",
+            resource_count(config[CONF_RESOURCES], TextureResource) + 1,
+        )
+        cg.add_define("CTX_USE_IMAGE")
+
+    resources = await generate_resource_code(config)
+
+    var = cg.new_Pvariable(config[CONF_ID])
+
+    for res in resources:
+        cg.add(var.add_resource(res))
+
+    disp = await cg.get_variable(config[CONF_DISPLAY])
+
+    cg.add(var.set_display(disp))
+
+    if CONF_TEST_SCREEN in config:
+        cg.add(var.set_test_screen(config[CONF_TEST_SCREEN]))
+    if CONF_SCRATCH_SIZE in config:
+        cg.add(var.set_scratch_size(config[CONF_SCRATCH_SIZE]))
+    if CONF_TRACE_TIMES in config:
+        cg.add(var.set_trace_times(config[CONF_TRACE_TIMES]))
+    if CONF_SHOW_FPS in config:
+        cg.add(var.set_show_fps(config[CONF_SHOW_FPS]))
+
+    cmds = await ctx.generate_draw_command_code(config)
+    cmds = list(itertools.chain.from_iterable(cmds))
+
+    cmdsLambda = LambdaExpression(
+        [f"{x};\n" for x in cmds], [(ctx.CtxDrawingRef, "it")], "=", cg.void
+    )
+
+    cg.add(var.set_draw_commands(cg.ArrayInitializer(cmdsLambda, multiline=True)))
+    await cg.register_component(var, config)
