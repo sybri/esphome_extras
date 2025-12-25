@@ -1,10 +1,11 @@
 #include "axp192_binary_sensor.h"
 #include "esphome/core/log.h"
 
-#define TAG this->get_component_source()
-
 namespace esphome {
 namespace axp192 {
+
+static const char* TAG = "axp192.binary_sensor";
+
 void Axp192BinarySensor::dump_config() {
   if (this->irq_sensor_.has_value()) {
     LOG_BINARY_SENSOR("IRQ", detail::to_hex(this->irq_sensor_.value()).c_str(), this);

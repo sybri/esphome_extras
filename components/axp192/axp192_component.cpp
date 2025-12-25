@@ -18,9 +18,11 @@
 
 #include "esphome/core/log.h"
 
-#define TAG this->get_component_source()
 namespace esphome {
 namespace axp192 {
+
+static const char* TAG = "axp192.component";
+
 namespace detail {
 
 // NOLINTNEXTLINE(readability-identifier-naming)
@@ -58,12 +60,12 @@ void Axp192Component::setup() {
 }
 
 void Axp192Component::dump_config() {
-  ESP_LOGCONFIG(this->get_component_source(), "AXP192:");
+  ESP_LOGCONFIG(TAG, "AXP192:");
   LOG_I2C_DEVICE(this);
   LOG_UPDATE_INTERVAL(this);
-  ESP_LOGCONFIG(this->get_component_source(), "Registers:");
+  ESP_LOGCONFIG(TAG, "Registers:");
   for (auto reg : this->registers_) {
-    ESP_LOGCONFIG(this->get_component_source(), "  %s %s", detail::to_hex(reg.first).c_str(),
+    ESP_LOGCONFIG(TAG, "  %s %s", detail::to_hex(reg.first).c_str(),
                   detail::format_bits(reg.second).c_str());
   }
 }
@@ -86,8 +88,8 @@ void Axp192Component::update() {
     {
       auto buffer = this->read_bytes<4>(0x0);
       if (buffer.has_value()) {
-        ESP_LOGV(this->get_component_source(), "Binary sensors");
-        detail::log_register_bits(this->get_component_source(), RegisterLocations::POWER_SUPPLY_STATUS, buffer.value());
+        ESP_LOGV(TAG, "Binary sensors");
+        detail::log_register_bits(TAG, RegisterLocations::POWER_SUPPLY_STATUS, buffer.value());
 
         // power supply
         bool acin_present = (buffer.value().at(0) & 0b10000000) != 0;
@@ -136,12 +138,12 @@ void Axp192Component::update() {
 #endif
 #ifdef USE_SENSOR
   if (!this->sensors_.empty()) {
-    ESP_LOGV(this->get_component_source(), "Value sensors:");
+    ESP_LOGV(TAG, "Value sensors:");
     // Scale values from section 9.7
     {
       auto buffer = this->read_bytes<10>(detail::to_int(RegisterLocations::ACIN_VOLTAGE_HIGH8));
       if (buffer.has_value()) {
-        detail::log_register_bits(this->get_component_source(), RegisterLocations::ACIN_VOLTAGE_HIGH8, buffer.value());
+        detail::log_register_bits(TAG, RegisterLocations::ACIN_VOLTAGE_HIGH8, buffer.value());
 
         auto acin_voltage = detail::encode_12bit(buffer.value().at(0), buffer.value().at(1));
         this->publish_helper_(SensorType::ACIN_VOLTAGE, remap<float, uint16_t>(acin_voltage, 0x0, 0xFFF, 0, 6.9615));
@@ -164,7 +166,7 @@ void Axp192Component::update() {
     {
       auto buffer = this->read_bytes<10>(detail::to_int(RegisterLocations::BATTERY_TEMP_HIGH8));
       if (buffer.has_value()) {
-        detail::log_register_bits(this->get_component_source(), RegisterLocations::BATTERY_TEMP_HIGH8, buffer.value());
+        detail::log_register_bits(TAG, RegisterLocations::BATTERY_TEMP_HIGH8, buffer.value());
         auto battery_temp = detail::encode_12bit(buffer.value().at(0), buffer.value().at(1));
         this->publish_helper_(SensorType::BATTERY_TEMP,
                               remap<float, uint16_t>(battery_temp, 0x0, 0xFFF, -144.7, 264.8));
@@ -186,7 +188,7 @@ void Axp192Component::update() {
     {
       auto buffer = this->read_bytes<16>(detail::to_int(RegisterLocations::BATTERY_POWER_HIGH8));
       if (buffer.has_value()) {
-        detail::log_register_bits(this->get_component_source(), RegisterLocations::BATTERY_POWER_HIGH8, buffer.value());
+        detail::log_register_bits(TAG, RegisterLocations::BATTERY_POWER_HIGH8, buffer.value());
 
         auto battery_power = encode_uint24(buffer.value().at(0), buffer.value().at(1), buffer.value().at(2));
         this->publish_helper_(SensorType::BATTERY_POWER, battery_power);
@@ -216,7 +218,7 @@ void Axp192Component::update() {
     // This is not giving the right value - mostly there to have some sample sensor...
     float vbat = axp_->GetBatVoltage();
     float batterylevel = 100.0 * ((vbat - 3.0) / (4.1 - 3.0));
-    ESP_LOGD(this->get_component_source(), "Got Battery Level=%f (%f)", batterylevel, vbat);
+    ESP_LOGD(TAG, "Got Battery Level=%f (%f)", batterylevel, vbat);
     if (batterylevel > 100.) {
       batterylevel = 100;
     }
@@ -236,12 +238,11 @@ void Axp192Component::update() {
   if (sensors_.contains("battery_current")) {
     sensors_.at("battery_current")->
   }
-  ESP_LOGD(
-      this->get_component_source(),
+  ESP_LOGD(TAG,
       "input: %x, power: %x, ac_in: %d, vbus_in: %d, bat_charge: %d, axp_overtemp: %d, charge_req: %d, bat_active: %d",
       input_status, power_status, ac_in, vbus_in, bat_charge, axp_overtemp, charge_req, bat_active);
 
-  ESP_LOGD(this->get_component_source(), "Col in: %u Col out: %u Charge: %fmAh cin: %f batc: %f",
+  ESP_LOGD(TAG, "Col in: %u Col out: %u Charge: %fmAh cin: %f batc: %f",
   axp_->GetCoulombchargeData(), axp_->GetCoulombdischargeData(), axp_->GetCoulombData(), axp_->GetBatChargeCurrent(),
   axp_->GetBatCurrent());
 */
@@ -351,10 +352,10 @@ void Axp192Component::set_ldoio0_mode(LDOio0Control mode) {
 void Axp192Component::debug_log_register_(RegisterLocations reg) {
   auto val = this->read_byte(detail::to_int(reg));
   if (val.has_value()) {
-    ESP_LOGD(this->get_component_source(), "Read %s from 0x%X", detail::format_bits(val.value()).c_str(),
+    ESP_LOGD(TAG, "Read %s from 0x%X", detail::format_bits(val.value()).c_str(),
              detail::to_int(reg));
   } else {
-    ESP_LOGD(this->get_component_source(), "Failed to read 0x%X", detail::to_int(reg));
+    ESP_LOGD(TAG, "Failed to read 0x%X", detail::to_int(reg));
   }
 }
 
@@ -430,7 +431,7 @@ bool Axp192Component::load_register(RegisterLocations reg) {
   auto contents = this->read_byte(detail::to_int(reg));
   if (contents.has_value()) {
     location->second = contents.value();
-    ESP_LOGVV(this->get_component_source(), "Read %s from 0x%02X", detail::format_bits(location->second).c_str(),
+    ESP_LOGVV(TAG, "Read %s from 0x%02X", detail::format_bits(location->second).c_str(),
               detail::to_int(reg));
   }
   return contents.has_value();
@@ -450,7 +451,7 @@ bool Axp192Component::save_register(RegisterLocations reg) {
 
   base |= location->second;
   if (this->write_byte(detail::to_int(reg), base)) {
-    ESP_LOGVV(this->get_component_source(), "Wrote %s to 0x%02X", detail::format_bits(base).c_str(),
+    ESP_LOGVV(TAG, "Wrote %s to 0x%02X", detail::format_bits(base).c_str(),
               detail::to_int(reg));
     return true;
   }
@@ -559,7 +560,7 @@ void Axp192Component::do_irqs_() {
   if (buffer.has_value()) {
     auto bits = encode_uint32(buffer.value()[0], buffer.value()[1], buffer.value()[2], buffer.value()[3]);
     if (bits != this->last_irq_buffer_) {
-      ESP_LOGV(this->get_component_source(),
+      ESP_LOGV(TAG,
                "IRQ Register Load: IRQ_STATUS_REGISTER1: 0x%08X, raw: 0x%02X, 0x%02X, 0x%02X, 0x%02X", bits,
                buffer.value()[0], buffer.value()[1], buffer.value()[2], buffer.value()[3]);
       this->last_irq_buffer_ = bits;
@@ -568,7 +569,7 @@ void Axp192Component::do_irqs_() {
         auto val = (detail::to_int(irq.first) & bits) != 0;
         this->publish_helper_(irq.first, val);
         if (val) {
-          ESP_LOGV(this->get_component_source(), "Accept: %s: 0x%08X, clear bits: 0x%08X",
+          ESP_LOGV(TAG, "Accept: %s: 0x%08X, clear bits: 0x%08X",
                    detail::to_hex(irq.first).c_str(), detail::to_int(irq.first), clear_bits);
           clear_bits |= detail::to_int(irq.first);
         }
@@ -586,7 +587,7 @@ void Axp192Component::do_irqs_() {
       if (output[3] > 0) {
         this->write_byte(detail::to_int(RegisterLocations::IRQ_STATUS_REGISTER4), output[3]);
       }
-      ESP_LOGV(this->get_component_source(),
+      ESP_LOGV(TAG,
                "IRQ Register Save: IRQ_STATUS_REGISTER1: 0x%08X, raw: 0x%02X, 0x%02X, 0x%02X, 0x%02X", clear_bits,
                output[0], output[1], output[2], output[3]);
     }
@@ -595,10 +596,10 @@ void Axp192Component::do_irqs_() {
 
 void Axp192Component::enable_irq(IrqType irq) {
 
-  ESP_LOGV(this->get_component_source(), "Enable IRQ %s bits: 0x%80X", detail::to_hex(irq).c_str(),
+  ESP_LOGV(TAG, "Enable IRQ %s bits: 0x%80X", detail::to_hex(irq).c_str(),
            detail::to_int(irq));
   if (detail::to_int(irq) > 0x800000) {
-    ESP_LOGV(this->get_component_source(), "IRQ Register Save: IRQ_ENABLE_REGISTER1 value: 0x%02X, mask: 0x%02X",
+    ESP_LOGV(TAG, "IRQ Register Save: IRQ_ENABLE_REGISTER1 value: 0x%02X, mask: 0x%02X",
              (detail::to_int(irq) >> 24) & 0xFF, ~(detail::to_int(irq) >> 24) & 0xFF);
     load_register(RegisterLocations::IRQ_ENABLE_REGISTER1);
     update_register(RegisterLocations::IRQ_ENABLE_REGISTER1, (detail::to_int(irq) >> 24) & 0xFF,
@@ -607,7 +608,7 @@ void Axp192Component::enable_irq(IrqType irq) {
     return;
   }
   if (detail::to_int(irq) > 0x8000) {
-    ESP_LOGV(this->get_component_source(), "IRQ Register Save: IRQ_ENABLE_REGISTER2 value: 0%02X, mask: 0%02X",
+    ESP_LOGV(TAG, "IRQ Register Save: IRQ_ENABLE_REGISTER2 value: 0%02X, mask: 0%02X",
              (detail::to_int(irq) >> 16) & 0xFF, ~(detail::to_int(irq) >> 16) & 0xFF);
     load_register(RegisterLocations::IRQ_ENABLE_REGISTER2);
     update_register(RegisterLocations::IRQ_ENABLE_REGISTER2, (detail::to_int(irq) >> 16) & 0xFF,
@@ -616,7 +617,7 @@ void Axp192Component::enable_irq(IrqType irq) {
     return;
   }
   if (detail::to_int(irq) > 0x80) {
-    ESP_LOGV(this->get_component_source(), "IRQ Register Save: IRQ_ENABLE_REGISTER3 value: 0%02X, mask: 0%02X",
+    ESP_LOGV(TAG, "IRQ Register Save: IRQ_ENABLE_REGISTER3 value: 0%02X, mask: 0%02X",
              (detail::to_int(irq) >> 8) & 0xFF, ~(detail::to_int(irq) >> 8) & 0xFF);
     load_register(RegisterLocations::IRQ_ENABLE_REGISTER3);
     update_register(RegisterLocations::IRQ_ENABLE_REGISTER3, (detail::to_int(irq) >> 8) & 0xFF,
@@ -624,7 +625,7 @@ void Axp192Component::enable_irq(IrqType irq) {
     save_register(RegisterLocations::IRQ_ENABLE_REGISTER3);
     return;
   }
-  ESP_LOGV(this->get_component_source(), "IRQ Register Save: IRQ_ENABLE_REGISTER4 value: 0%02X, mask: 0%02X",
+  ESP_LOGV(TAG, "IRQ Register Save: IRQ_ENABLE_REGISTER4 value: 0%02X, mask: 0%02X",
            detail::to_int(irq) & 0xFF, ~(detail::to_int(irq) & 0xFF));
   load_register(RegisterLocations::IRQ_ENABLE_REGISTER4);
   update_register(RegisterLocations::IRQ_ENABLE_REGISTER4, detail::to_int(irq) & 0xFF, ~(detail::to_int(irq)) & 0xFF);

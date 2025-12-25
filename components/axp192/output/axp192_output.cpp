@@ -1,14 +1,13 @@
 #include "axp192_output.h"
 #include "esphome/core/log.h"
 
-#define TAG this->get_component_source()
-
 namespace esphome {
 namespace axp192 {
 
+static const char* TAG = "axp192.output";
 
 void Axp192Output::dump_config() {
-  ESP_LOGCONFIG(this->get_component_source(), "Published Output:");
+  ESP_LOGCONFIG(TAG, "Published Output:");
   LOG_FLOAT_OUTPUT(this);
 }
 
